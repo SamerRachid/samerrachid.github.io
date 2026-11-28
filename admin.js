@@ -903,7 +903,28 @@ function adminView(){
 
  else if(ADM.tab==="admins"){
   var admins = ADM.admins||[];
-  body = '<button class="btn-n" id="aNewAdminBtn" style="margin-bottom:14px">'+t("createAdmin")+'</button>'+
+  var PR=ADM.promote||{}, prL=function(o){ return pickL(o) };
+  body = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn-n" id="aNewAdminBtn">'+t("createAdmin")+'</button>'+
+   '<button class="btn-n" id="aPromoteBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">'+prL({ar:"ترقية عضو موجود إلى مشرف",en:"Make an existing member an admin",de:"Bestehendes Mitglied zum Admin machen"})+'</button></div>'+
+   // owner 2026-11-28: find a member who already has an account and make them an admin, tied to the countries chosen here
+   (PR.open ? '<div class="blk" style="margin-bottom:16px"><h3>'+prL({ar:"ترقية عضو موجود إلى مشرف",en:"Make an existing member an admin",de:"Bestehendes Mitglied zum Admin machen"})+'</h3><div class="in">'+
+     '<div class="fl"><label>'+prL({ar:"ابحث عن العضو: رقم الهاتف أو الاسم أو رقم العضوية",en:"Find the member: phone, name or member number",de:"Mitglied suchen: Telefon, Name oder Mitgliedsnummer"})+'</label>'+
+      '<div style="display:flex;gap:8px"><input id="prQ" autocomplete="off" value="'+esc(PR.q||"")+'" style="flex:1"><button class="ab" id="prFind">'+prL({ar:"بحث",en:"Search",de:"Suchen"})+'</button></div></div>'+
+     (PR.res ? (PR.res.length ? '<div class="prres" style="display:flex;flex-direction:column;gap:6px;margin:4px 0 12px">'+PR.res.map(function(m){
+        var nm=((m.name||"")+" "+(m.family_name||"")).trim()||"—", on=PR.sel&&PR.sel.id===m.id;
+        return '<button type="button" class="ab'+(on?' ok':'')+'" data-prpick="'+esc(m.id)+'" style="display:flex;justify-content:space-between;gap:10px;text-align:start;width:100%">'+
+          '<span><b>'+esc(nm)+'</b> <small class="muted">'+esc(m.account_type||"")+'</small></span><span class="ltr" style="font-size:12.5px">'+esc(m.member_no||"")+' · '+esc(m.phone||"")+'</span></button>' }).join("")+'</div>'
+        : '<div class="hintx" style="margin:4px 0 12px">'+prL({ar:"لا يوجد عضو بهذا البحث (المشرفون الحاليون لا يظهرون هنا).",en:"No member found (current admins are not listed here).",de:"Kein Mitglied gefunden (bestehende Admins werden hier nicht gezeigt)."})+'</div>') : '')+
+     (PR.sel ? '<div class="fl"><label>'+t("permissionsL")+'</label>'+permPicker([],"prPerm")+'</div>'+
+       '<div class="fl"><label class="req">'+GX("admCountriesL")+'</label><div class="hintx" style="margin-bottom:6px">'+prL({ar:"اختر الدول التي يديرها هذا المشرف. يجب اختيار دولة واحدة على الأقل، ولا يرى إلا إعلانات ومحتوى هذه الدول.",en:"Choose the countries this admin manages. At least one is required; they only see these countries.",de:"Wählen Sie die Länder, die dieser Admin verwaltet. Mindestens eines ist Pflicht; er sieht nur diese Länder."})+'</div><div class="chkgrid">'+
+        (ADM.countries||[]).map(function(c){return '<label><input type="checkbox" class="prCountry" value="'+esc(c.code)+'"> '+flagOf(c.code)+' '+esc(countryName(c))+'</label>'}).join("")+
+       '</div></div>'+
+       (PR.sel.has_password===false?'<div class="hintx" style="color:var(--danger);margin-bottom:8px">'+prL({ar:"هذا العضو ليس له كلمة مرور بعد؛ بعد الترقية استعمل «إعادة تعيين كلمة المرور» ليستطيع الدخول.",en:"This member has no password yet; after promoting, use «Reset password» so they can sign in.",de:"Dieses Mitglied hat noch kein Passwort; nach der Beförderung «Passwort zurücksetzen» verwenden."})+'</div>':'') : '')+
+     '<div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap">'+
+      (PR.sel?'<button class="ab ok" id="prSave">'+prL({ar:"اجعله مشرفاً",en:"Make admin",de:"Zum Admin machen"})+'</button>':'')+
+      '<button class="ab" id="prCancel">'+t("cancel")+'</button>'+
+      '<span style="font-size:12.5px;color:var(--danger)">'+esc(PR.msg||"")+'</span></div>'+
+    '</div></div>' : '')+
    (ADM.newAdminOpen ? '<div class="blk" style="margin-bottom:16px"><h3>'+t("createAdmin")+'</h3><div class="in">'+
      '<div class="row"><div class="fl"><label class="req">'+GX("naNameL")+'</label><input id="naName" autocomplete="off"></div>'+
      '<div class="fl"><label class="req">'+t("mobile")+'</label><div class="pw">'+ccSelect("naCC",phoneCC())+
@@ -2305,12 +2326,34 @@ function wireAdmin(){
     var perms=$$(".naPerm:checked").map(function(c){return c.value});
     if(!name.trim()){ ADM.newAdminMsg=t("nameRequired"); render(); return }
     if(pass.length<6){ ADM.newAdminMsg=t("shortPass"); render(); return }
+    // owner 2026-11-28: every new admin is tied to chosen countries (none chosen is refused, never "all countries")
+    if(!$$(".naCountry:checked").length){ ADM.newAdminMsg=pickL({ar:"اختر دولة واحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}); render(); return }
     try{
       await rpc("bk_admin_create_admin",{p_token:ADM.token,p_phone:ph,p_name:name,p_family:"",p_pass:pass,p_permissions:perms,p_countries:$$(".naCountry:checked").map(function(c){return c.value})});
       ADM.newAdminOpen=false; ADM._adminsLoaded=false;
       var r=await rpc("bk_admin_list_admins",{p_token:ADM.token}); ADM.admins=r||[]; render();
     }catch(e){ ADM.newAdminMsg=e.message||"error"; render() }
   };
+  // make an existing member an admin: search → pick → permissions + countries (at least one) → bk_admin_promote_member
+  if($("#aPromoteBtn")) $("#aPromoteBtn").onclick=function(){ ADM.promote={open:true}; ADM.newAdminOpen=false; render(); var q=$("#prQ"); if(q) q.focus() };
+  if($("#prCancel")) $("#prCancel").onclick=function(){ ADM.promote=null; render() };
+  var prFind=async function(){ var P=ADM.promote||(ADM.promote={open:true}); P.q=(($("#prQ")||{}).value||"").trim(); P.sel=null; P.msg="";
+    if(P.q.length<2){ P.res=null; P.msg=pickL({ar:"اكتب حرفين على الأقل",en:"Type at least 2 characters",de:"Mindestens 2 Zeichen eingeben"}); render(); return }
+    try{ P.res=(await rpc("bk_admin_find_member_for_admin",{p_token:ADM.token,p_q:P.q}))||[] }catch(e){ P.res=null; P.msg=e.message||"error" }
+    render(); var q=$("#prQ"); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length) } };
+  if($("#prFind")) $("#prFind").onclick=prFind;
+  if($("#prQ")) $("#prQ").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); prFind() } };
+  $$("[data-prpick]").forEach(function(b){ b.onclick=function(){ var P=ADM.promote; if(!P||!P.res) return; var id=this.dataset.prpick;
+    P.sel=P.res.filter(function(m){ return m.id===id })[0]||null; P.msg=""; render() } });
+  if($("#prSave")) $("#prSave").onclick=async function(){ var P=ADM.promote; if(!P||!P.sel) return;
+    var perms=$$(".prPerm:checked").map(function(c){return c.value}), cs=$$(".prCountry:checked").map(function(c){return c.value});
+    if(!cs.length){ P.msg=pickL({ar:"اختر دولة واحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}); render(); return }
+    var nm=((P.sel.name||"")+" "+(P.sel.family_name||"")).trim();
+    if(!confirm(pickL({ar:"جعل «"+nm+"» مشرفاً؟",en:"Make «"+nm+"» an admin?",de:"«"+nm+"» zum Admin machen?"}))) return;
+    this.disabled=true;
+    try{ await rpc("bk_admin_promote_member",{p_token:ADM.token,p_user:P.sel.id,p_permissions:perms,p_countries:cs});
+      ADM.promote=null; ADM._adminsLoaded=false; var r=await rpc("bk_admin_list_admins",{p_token:ADM.token}); ADM.admins=r||[]; admToast(t("savedOk")); render();
+    }catch(e){ this.disabled=false; P.msg=e.message||"error"; render() } };
   $$("[data-editperms]").forEach(function(e){ e.onclick=function(){
     ADM.editPermsFor=this.dataset.editperms; render() }});
   if($("#aEditPermsCancel")) $("#aEditPermsCancel").onclick=function(){
@@ -2318,6 +2361,7 @@ function wireAdmin(){
   $$("[data-saveperms]").forEach(function(e){ e.onclick=async function(){
     var id=this.dataset.saveperms;
     var perms=$$(".editPerm:checked").map(function(c){return c.value});
+    if(!$$(".editCountry:checked").length){ admToast(pickL({ar:"اختر دولة واحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}),"bad"); return }
     try{
       await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:perms,p_countries:$$(".editCountry:checked").map(function(c){return c.value})});
       ADM.editPermsFor=null; ADM._adminsLoaded=false;
@@ -3702,9 +3746,11 @@ function stFileRow(f, actions, kindLabel){
 var AUDIT_ACT={bk_admin_edit_listing:"aa_edit_listing",bk_admin_set_status:"aa_set_status",bk_admin_delete_listing:"aa_delete_listing",bk_admin_photo_add:"aa_photo_add",bk_admin_photo_del:"aa_photo_del",
   bk_admin_feature_listing:"aa_feature",bk_admin_unfeature_listing:"aa_unfeature",bk_admin_promote:"aa_promote",bk_admin_promote_end:"aa_promote_end",bk_admin_block_user:"aa_block_user",bk_admin_edit_user:"aa_edit_user",
   bk_admin_delete_user:"aa_delete_user",bk_admin_reset_password:"aa_reset_password",bk_admin_login_as:"aa_login_as",bk_admin_set_level:"aa_set_level",bk_admin_reward_adjust:"aa_reward_adjust",bk_admin_save_ad:"aa_save_ad",
-  bk_admin_delete_ad:"aa_delete_ad",bk_admin_publish:"aa_publish",bk_admin_set_content:"aa_set_content",bk_admin_create_admin:"aa_create_admin",bk_admin_set_permissions:"aa_set_permissions",bk_admin_remove_admin:"aa_remove_admin",
+  bk_admin_delete_ad:"aa_delete_ad",bk_admin_publish:"aa_publish",bk_admin_set_content:"aa_set_content",bk_admin_create_admin:"aa_create_admin",bk_admin_promote_member:"aa_promote_member",bk_admin_set_permissions:"aa_set_permissions",bk_admin_remove_admin:"aa_remove_admin",
   bk_admin_country_set:"aa_country_set",bk_admin_wanted_set:"aa_wanted_set",bk_admin_wanted_delete:"aa_wanted_delete",bk_admin_send_notification:"aa_send_notification",bk_admin_campaign_send:"aa_campaign_send",
   bk_admin_area_save:"aa_area_save",bk_admin_area_delete:"aa_area_delete",bk_admin_backup:"aa_backup",bk_admin_restore_backup:"aa_restore_backup",bk_admin_verify_set:"aa_verify_set",bk_admin_agency_set:"aa_agency_set"};
+if(typeof GX_T!=="undefined") GX_T.admCountriesHint={ar:"اختر دولة واحدة على الأقل. المشرف لا يرى ولا يدير إلا الدول المختارة.",en:"Choose at least one country. The admin only sees and manages the chosen countries.",de:"Mindestens ein Land wählen. Der Admin sieht und verwaltet nur die gewählten Länder.",fr:"Choisissez au moins un pays. L'admin ne voit et ne gère que les pays choisis."};
+if(typeof GX_T!=="undefined"&&!GX_T.aa_promote_member) GX_T.aa_promote_member={ar:"ترقية عضو إلى مشرف",en:"Made a member an admin",de:"Mitglied zum Admin gemacht"};
 function auditActLabel(a){ var k=AUDIT_ACT[a]; return k?GX(k):String(a||"").replace(/^bk_admin_/,"").replace(/_/g," ") }
 function adminAuditBody(){
   var A=ADM.audit; if(A===undefined) return '<div class="blk"><div class="in adashempty">'+t("loading")+'</div></div>';
