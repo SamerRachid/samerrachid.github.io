@@ -901,61 +901,7 @@ function adminView(){
   '</div></div>';
  }
 
- else if(ADM.tab==="admins"){
-  var admins = ADM.admins||[];
-  var PR=ADM.promote||{}, prL=function(o){ return pickL(o) };
-  body = '<div style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:14px"><button class="btn-n" id="aNewAdminBtn">'+t("createAdmin")+'</button>'+
-   '<button class="btn-n" id="aPromoteBtn" style="background:var(--card);color:var(--ink);border:1px solid var(--line)">'+prL({ar:"ترقية عضو موجود إلى مشرف",en:"Make an existing member an admin",de:"Bestehendes Mitglied zum Admin machen"})+'</button></div>'+
-   // owner 2026-11-28: find a member who already has an account and make them an admin, tied to the countries chosen here
-   (PR.open ? '<div class="blk" style="margin-bottom:16px"><h3>'+prL({ar:"ترقية عضو موجود إلى مشرف",en:"Make an existing member an admin",de:"Bestehendes Mitglied zum Admin machen"})+'</h3><div class="in">'+
-     '<div class="fl"><label>'+prL({ar:"ابحث عن العضو: رقم الهاتف أو الاسم أو رقم العضوية",en:"Find the member: phone, name or member number",de:"Mitglied suchen: Telefon, Name oder Mitgliedsnummer"})+'</label>'+
-      '<div style="display:flex;gap:8px"><input id="prQ" autocomplete="off" value="'+esc(PR.q||"")+'" style="flex:1"><button class="ab" id="prFind">'+prL({ar:"بحث",en:"Search",de:"Suchen"})+'</button></div></div>'+
-     '<div id="prRes">'+prResHtml(PR)+'</div>'+
-     (PR.sel ? '<div class="fl"><label>'+t("permissionsL")+'</label>'+permPicker(PR.keepPerms||[],"prPerm")+'</div>'+
-       '<div class="fl"><label class="req">'+GX("admCountriesL")+'</label><div class="hintx" style="margin-bottom:6px">'+prL({ar:"اختر الدول التي يديرها هذا المشرف. يجب اختيار دولة واحدة على الأقل، ولا يرى إلا إعلانات ومحتوى هذه الدول.",en:"Choose the countries this admin manages. At least one is required; they only see these countries.",de:"Wählen Sie die Länder, die dieser Admin verwaltet. Mindestens eines ist Pflicht; er sieht nur diese Länder."})+'</div><div class="chkgrid">'+
-        (ADM.countries||[]).map(function(c){return '<label><input type="checkbox" class="prCountry" value="'+esc(c.code)+'"'+((PR.keepCs||[]).indexOf(c.code)>-1?" checked":"")+'> '+flagOf(c.code)+' '+esc(countryName(c))+'</label>'}).join("")+
-       '</div></div>'+
-       (PR.sel.has_password===false?'<div class="hintx" style="color:var(--danger);margin-bottom:8px">'+prL({ar:"هذا العضو ليس له كلمة مرور بعد؛ بعد الترقية استعمل «إعادة تعيين كلمة المرور» ليستطيع الدخول.",en:"This member has no password yet; after promoting, use «Reset password» so they can sign in.",de:"Dieses Mitglied hat noch kein Passwort; nach der Beförderung «Passwort zurücksetzen» verwenden."})+'</div>':'') : '')+
-     '<div style="display:flex;gap:10px;align-items:center;margin-top:6px;flex-wrap:wrap">'+
-      (PR.sel?'<button class="ab ok" id="prSave">'+(PR.sure?prL({ar:"اضغط مرة ثانية للتأكيد: «"+esc(((PR.sel.name||"")+" "+(PR.sel.family_name||"")).trim())+"» مشرف",en:"Click again to confirm",de:"Zur Bestätigung erneut klicken"}):prL({ar:"اجعله مشرفاً",en:"Make admin",de:"Zum Admin machen"}))+'</button>':'')+
-      '<button class="ab" id="prCancel">'+t("cancel")+'</button>'+
-      '<span style="font-size:12.5px;color:var(--danger)">'+esc(PR.msg||"")+'</span></div>'+
-    '</div></div>' : '')+
-   (ADM.newAdminOpen ? '<div class="blk" style="margin-bottom:16px"><h3>'+t("createAdmin")+'</h3><div class="in">'+
-     '<div class="row"><div class="fl"><label class="req">'+GX("naNameL")+'</label><input id="naName" autocomplete="off"></div>'+
-     '<div class="fl"><label class="req">'+t("mobile")+'</label><div class="pw">'+ccSelect("naCC",phoneCC())+
-      '<input id="naPhone" inputmode="numeric" autocomplete="off"></div></div></div>'+
-     '<div class="fl"><label class="req">'+t("password")+'</label><input id="naPass" type="text" autocomplete="off" placeholder="'+t("min6")+'"></div>'+
-     '<div class="fl"><label>'+t("permissionsL")+'</label>'+permPicker([],"naPerm")+'</div>'+
-     '<div class="fl"><label>'+GX("admCountriesL")+'</label><div class="hintx" style="margin-bottom:6px">'+GX("admCountriesHint")+'</div><div class="chkgrid">'+
-      (ADM.countries||[]).map(function(c){return '<label><input type="checkbox" class="naCountry" value="'+esc(c.code)+'"> '+flagOf(c.code)+' '+esc(countryName(c))+'</label>'}).join("")+
-     '</div></div>'+
-     '<div style="display:flex;gap:10px;align-items:center;margin-top:6px">'+
-     '<button class="ab ok" id="aNewAdminSave">'+t("save")+'</button>'+
-     '<button class="ab" id="aNewAdminCancel">'+t("cancel")+'</button>'+
-     '<span style="font-size:12.5px;color:var(--danger)">'+(ADM.newAdminMsg||"")+'</span></div>'+
-    '</div></div>' : '')+
-   '<div class="blk" style="margin-bottom:16px"><div class="in hintx" style="font-size:13px;line-height:1.8">'+GX("tmHowPair")+'</div></div>'+
-   (!admins.length ? '<div class="done2"><b>'+(ADM._adminsErr?esc(ADM._adminsErr):ADM._adminsDone?GX("noAdminsYet"):t("loading"))+'</b></div>' :
-   '<div class="tmlist">'+admins.map(function(a){
-      var nm=((a.name||"")+" "+(a.family_name||"")).trim(), editing=ADM.editPermsFor===a.id;
-      var perms=a.is_super_admin?'<span class="chip gold">'+t("allPermissions")+'</span>':((a.permissions||[]).length?a.permissions.map(function(p){ return '<span class="chip">'+permLabel(p)+'</span>' }).join(""):'<span class="chip muted">—</span>');
-      var countries=(a.admin_countries&&a.admin_countries.length)?a.admin_countries.map(function(cc){ return '<span class="chip">'+flagOf(cc)+' '+esc(countryName(countryOf(cc)||{code:cc})||cc)+'</span>' }).join(""):'<span class="chip gold">'+GX("tmAllCountries")+'</span>';
-      var card='<div class="tmcard'+(editing?' open':'')+'">'+
-        '<div class="tmid"><span class="ava2 big">'+esc((a.name||"?").charAt(0))+'</span><div><b>'+esc(nm)+'</b>'+(a.is_super_admin?' <span class="lvl lvl-vip">'+t("superAdmin")+'</span>':'')+
-          '<div class="usub"><span class="ltr">'+esc(a.member_no||"")+'</span> · <span class="ltr">'+esc(a.phone||"")+'</span>'+(a.last_seen_at?' · '+GX("tmLastSeen")+' '+when(a.last_seen_at):'')+'</div></div></div>'+
-        '<div class="tmcol"><small>'+GX("admCountriesL")+'</small><div class="chips">'+countries+'</div></div>'+
-        '<div class="tmcol"><small>'+t("permissionsL")+'</small><div class="chips">'+perms+'</div></div>'+
-        '<div class="tmcol"><small>Telegram</small>'+(a.tg_paired?'<span class="st st-live">✓ '+GX("tmPaired")+(a.tg_name?' · '+esc(a.tg_name):'')+'</span>':'<span class="st st-removed">'+GX("tmNotPaired")+'</span>')+
-          '<label class="xswitch" title="'+esc(GX("tmAlerts"))+'" style="margin-top:6px"><input type="checkbox" data-tmnotify="'+a.id+'"'+(a.notify_tg!==false?' checked':'')+(a.is_super_admin&&a.id!==ADM.meId?' disabled':'')+'><i></i></label><small style="display:block">'+GX("tmAlerts")+(a.recovery_left?' · '+GX("admMeRecLeft").replace("{n}",a.recovery_left):'')+'</small></div>'+
-        '<div class="tmacts">'+(a.is_super_admin?'':'<button class="ab" data-editperms="'+a.id+'">'+t("edit")+'</button>'+(can("passwords")?'<button class="ab" data-tmpw="'+a.id+'">'+t("resetPass")+'</button>':''))+
-          (a.tg_paired?'<button class="ab" data-tmunpair="'+a.id+'">'+GX("tmUnpair")+'</button>':'')+(a.is_super_admin?'':'<button class="ab bad" data-removeadmin="'+a.id+'">'+t("removeAdmin")+'</button>')+'</div>'+
-        (editing?'<div class="tmedit"><b>'+t("permissionsL")+'</b>'+permPicker(a.permissions||[],"editPerm")+
-          '<b style="display:block;margin-top:12px">'+GX("admCountriesL")+'</b><div class="hintx">'+GX("admCountriesHint")+'</div><div class="chkgrid" style="margin-top:6px">'+(ADM.countries||[]).map(function(c){ return '<label class="xcheck"><input type="checkbox" class="editCountry" value="'+esc(c.code)+'"'+((a.admin_countries||[]).indexOf(c.code)>-1?" checked":"")+'><span>'+flagOf(c.code)+' '+esc(countryName(c))+'</span></label>' }).join("")+'</div>'+
-          '<div class="xactions"><button class="ab ok" data-saveperms="'+a.id+'">'+t("save")+'</button><button class="ab" id="aEditPermsCancel">'+t("cancel")+'</button></div></div>':'')+
-        '</div>';
-      return card }).join("")+'</div>');
- }
+ else if(ADM.tab==="admins"){ body = admAdminsHtml(); }   // rebuilt 2026-11-28, see admAdminsHtml
  if(false){ body=(0,'<div class="atable"><table><thead><tr>'+
     [t("contactName"),t("mobile"),t("permissionsL"),GX("admCountriesL"),''].map(function(h){return '<th>'+h+'</th>'}).join("")+
     '</tr></thead><tbody>'+
@@ -1002,6 +948,7 @@ function adminView(){
    featured:GX("tPromote"), ads:t("adsTab"), banners:GX("tBanners"), engage:GX("tEngage"), placements:GX("tPlacements"), promopage:GX("tPromoPage"), services_adm:GX("tServicesAdm"), social:GX("tSocial"), projects_adm:GX("tProjects"),
    stats:GX("navAnalytics"), guides:GX("tGuides"), mainpage:t("mainPageTab"), design:GX("tDesign"), contact:GX("tContact"),
    settings:GX("navGeneral"), intake_cfg:GX("navBot"), countries:GX("countriesTab"), geo:GX("geoTab"), maps:GX("tMaps"), types:GX("ptTab"), admins:t("adminsTab"), audit:GX("tAudit"), storage:GX("tStorage"), danger:t("dangerTab")};
+ ADM._LBL=LBL;   // the admins page lists the pages a set of permissions opens
  // badges count only what waits for the admin (pending, unread, due) — never totals
  var BADGE={listings:td.pending_listings||s.pending||null, intake:td.intake_review||null, reports:s.openReports||null, wanted_adm:td.pending_wanted||null, users:td.verify_pending||null,
    feedback:s.openFeedback||null, tickets:openTk||null, msgs:ADM.alertsUnread||null, outreach:dueOut, social:(ADM._promoDue||[]).length||null};
@@ -2312,78 +2259,7 @@ function wireAdmin(){
     this.disabled=false; this.textContent=t("send");
   };
 
-  if($("#aNewAdminBtn")) $("#aNewAdminBtn").onclick=function(){
-    ADM.newAdminOpen=true; ADM.newAdminMsg=""; render() };
-  if($("#aNewAdminCancel")) $("#aNewAdminCancel").onclick=function(){
-    ADM.newAdminOpen=false; render() };
-  if($("#aNewAdminSave")) $("#aNewAdminSave").onclick=async function(){
-    var name=($("#naName")||{}).value||"", ph="+"+($("#naCC")||{}).value+(($("#naPhone")||{}).value||"").replace(/\D/g,"");
-    var pass=($("#naPass")||{}).value||"";
-    var perms=$$(".naPerm:checked").map(function(c){return c.value});
-    if(!name.trim()){ ADM.newAdminMsg=t("nameRequired"); render(); return }
-    if(pass.length<6){ ADM.newAdminMsg=t("shortPass"); render(); return }
-    // owner 2026-11-28: every new admin is tied to chosen countries (none chosen is refused, never "all countries")
-    if(!$$(".naCountry:checked").length){ ADM.newAdminMsg=pickL({ar:"اختر دولة واحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}); render(); return }
-    try{
-      await rpc("bk_admin_create_admin",{p_token:ADM.token,p_phone:ph,p_name:name,p_family:"",p_pass:pass,p_permissions:perms,p_countries:$$(".naCountry:checked").map(function(c){return c.value})});
-      ADM.newAdminOpen=false; ADM._adminsLoaded=false;
-      var r=await rpc("bk_admin_list_admins",{p_token:ADM.token}); ADM.admins=r||[]; render();
-    }catch(e){ ADM.newAdminMsg=e.message||"error"; render() }
-  };
-  // make an existing member an admin: search → pick → permissions + countries (at least one) → bk_admin_promote_member
-  if($("#aPromoteBtn")) $("#aPromoteBtn").onclick=function(){ ADM.promote={open:true}; ADM.newAdminOpen=false; render(); var q=$("#prQ"); if(q) q.focus() };
-  if($("#prCancel")) $("#prCancel").onclick=function(){ ADM.promote=null; render() };
-  var prFind=async function(){ var P=ADM.promote||(ADM.promote={open:true}); P.q=(($("#prQ")||{}).value||"").trim(); P.sel=null; P.msg=""; P.sure=false; P.keepPerms=null; P.keepCs=null;
-    if(P.q.length<2){ P.res=null; P.msg=pickL({ar:"اكتب حرفين على الأقل",en:"Type at least 2 characters",de:"Mindestens 2 Zeichen eingeben"}); render(); return }
-    try{ P.res=(await rpc("bk_admin_find_member_for_admin",{p_token:ADM.token,p_q:P.q}))||[] }catch(e){ P.res=null; P.msg=e.message||"error" }
-    render(); var q=$("#prQ"); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length) } };
-  if($("#prFind")) $("#prFind").onclick=prFind;
-  if($("#prQ")) $("#prQ").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); prFind() } };
-  var prWirePicks=function(){ $$("[data-prpick]").forEach(function(b){ b.onclick=function(){ var P=ADM.promote; if(!P||!P.res) return; var id=this.dataset.prpick;
-    P.sel=P.res.filter(function(m){ return m.id===id })[0]||null; P.msg=""; P.sure=false; P.keepPerms=null; P.keepCs=null; render() } }) };
-  prWirePicks();
-  // suggestions while typing (from the 2nd letter): only the result list is redrawn, the box keeps focus; the last answer wins
-  if($("#prQ")) $("#prQ").oninput=function(){ var P=ADM.promote||(ADM.promote={open:true}), q=this.value.trim(); clearTimeout(ADM._prT);
-    ADM._prT=setTimeout(async function(){ var seq=(ADM._prSeq=(ADM._prSeq||0)+1);
-      if(q.length<2){ P.res=null }
-      else { try{ var r=(await rpc("bk_admin_find_member_for_admin",{p_token:ADM.token,p_q:q}))||[]; if(seq!==ADM._prSeq) return; P.res=r }catch(e){ if(seq!==ADM._prSeq) return; P.res=null } }
-      P.q=q; if(P.sel && !(P.res||[]).some(function(m){ return m.id===P.sel.id })){ P.sel=null; P.sure=false; render(); var qb=$("#prQ"); if(qb){ qb.focus(); qb.setSelectionRange(qb.value.length,qb.value.length) } return }
-      var box=$("#prRes"); if(box){ box.innerHTML=prResHtml(P); prWirePicks() } }, 300) };
-  if($("#prSave")) $("#prSave").onclick=async function(){ var P=ADM.promote; if(!P||!P.sel) return;
-    var perms=$$(".prPerm:checked").map(function(c){return c.value}), cs=$$(".prCountry:checked").map(function(c){return c.value});
-    if(!cs.length){ P.msg=pickL({ar:"اختر دولة واحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}); render(); return }
-    // confirm on the page itself (window.confirm is answered «no» silently in the app's WebView and some browsers)
-    if(!P.sure){ P.sure=true; P.msg=""; P.keepPerms=perms; P.keepCs=cs; render(); return }
-    this.disabled=true;
-    try{ await rpc("bk_admin_promote_member",{p_token:ADM.token,p_user:P.sel.id,p_permissions:perms,p_countries:cs});
-      ADM.promote=null; ADM._adminsLoaded=false; var r=await rpc("bk_admin_list_admins",{p_token:ADM.token}); ADM.admins=r||[]; admToast(t("savedOk")); render();
-    }catch(e){ this.disabled=false; P.msg=e.message||"error"; render() } };
-  $$("[data-editperms]").forEach(function(e){ e.onclick=function(){
-    ADM.editPermsFor=this.dataset.editperms; render() }});
-  if($("#aEditPermsCancel")) $("#aEditPermsCancel").onclick=function(){
-    ADM.editPermsFor=null; render() };
-  $$("[data-saveperms]").forEach(function(e){ e.onclick=async function(){
-    var id=this.dataset.saveperms;
-    var perms=$$(".editPerm:checked").map(function(c){return c.value});
-    if(!$$(".editCountry:checked").length){ admToast(pickL({ar:"اختر دولة واحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}),"bad"); return }
-    try{
-      await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:perms,p_countries:$$(".editCountry:checked").map(function(c){return c.value})});
-      ADM.editPermsFor=null; ADM._adminsLoaded=false;
-      var r=await rpc("bk_admin_list_admins",{p_token:ADM.token}); ADM.admins=r||[]; render(); admToast(t("savedOk"));
-    }catch(e){ admToast(e.message||"error","bad") }
-  }});
-  $$("[data-tmnotify]").forEach(function(cb){ cb.onchange=async function(){ var id=this.dataset.tmnotify, on=this.checked, box=this; try{ if(id===ADM.meId) await rpc("bk_admin_me_set",{p_token:ADM.token,p_notify:on}); else await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:null,p_countries:null,p_notify:on}); admToast(t("savedOk")) }catch(e){ box.checked=!on; admToast(e.message||"error","bad") } } });
-  $$("[data-tmunpair]").forEach(function(b){ b.onclick=async function(){ if(!confirm(GX("tmUnpairConfirm"))) return; try{ await rpc("bk_admin_tg_unpair",{p_token:ADM.token,p_admin:this.dataset.tmunpair}); ADM._adminsLoaded=false; ADM._meLoaded=false; render() }catch(e){ admToast(e.message||"error","bad") } } });
-  $$("[data-tmpw]").forEach(function(b){ b.onclick=async function(){ var p=prompt(GX("tmNewPwPrompt")); if(p===null) return; if(p.length<6){ admToast(t("shortPass"),"bad"); return } try{ await rpc("bk_admin_reset_password",{p_token:ADM.token,p_user:this.dataset.tmpw,p_new_pass:p}); admToast(t("savedOk")) }catch(e){ admToast(e.message||"error","bad") } } });
-  $$("[data-removeadmin]").forEach(function(e){ e.onclick=async function(){
-    if(!confirm(t("confirmRemoveAdmin"))) return;
-    var btn=this;
-    try{
-      await rpc("bk_admin_remove_admin",{p_token:ADM.token,p_admin:btn.dataset.removeadmin});
-      ADM._adminsLoaded=false;
-      var r=await rpc("bk_admin_list_admins",{p_token:ADM.token}); ADM.admins=r||[]; render();
-    }catch(e){ alert(t("removeAdminFailed")+": "+(e.message||"error")) }
-  }});
+  if(ADM.tab==="admins") admAdminsWire();
 
   // profile moderation
   $$("[data-clravatar]").forEach(function(e){ e.onclick=function(){
@@ -3756,11 +3632,234 @@ var AUDIT_ACT={bk_admin_edit_listing:"aa_edit_listing",bk_admin_set_status:"aa_s
 if(typeof GX_T!=="undefined") GX_T.admCountriesHint={ar:"اختر دولة واحدة على الأقل. المشرف لا يرى ولا يدير إلا الدول المختارة.",en:"Choose at least one country. The admin only sees and manages the chosen countries.",de:"Mindestens ein Land wählen. Der Admin sieht und verwaltet nur die gewählten Länder.",fr:"Choisissez au moins un pays. L'admin ne voit et ne gère que les pays choisis."};
 if(typeof GX_T!=="undefined"&&!GX_T.aa_promote_member) GX_T.aa_promote_member={ar:"ترقية عضو إلى مشرف",en:"Made a member an admin",de:"Mitglied zum Admin gemacht"};
 // results of «ترقية عضو موجود إلى مشرف» (also redrawn alone while typing, so the search box keeps its focus)
-function prResHtml(PR){ var prL=function(o){ return pickL(o) }; PR=PR||{}; return (PR.res ? (PR.res.length ? '<div class="prres" style="display:flex;flex-direction:column;gap:6px;margin:4px 0 12px">'+PR.res.map(function(m){
-        var nm=((m.name||"")+" "+(m.family_name||"")).trim()||"—", on=PR.sel&&PR.sel.id===m.id;
-        return '<button type="button" class="ab'+(on?' ok':'')+'" data-prpick="'+esc(m.id)+'" style="display:flex;justify-content:space-between;gap:10px;text-align:start;width:100%">'+
-          '<span><b>'+esc(nm)+'</b> <small class="muted">'+esc(m.account_type||"")+'</small></span><span class="ltr" style="font-size:12.5px">'+esc(m.member_no||"")+' · '+esc(m.phone||"")+'</span></button>' }).join("")+'</div>'
-        : '<div class="hintx" style="margin:4px 0 12px">'+prL({ar:"لا يوجد عضو بهذا البحث (المشرفون الحاليون لا يظهرون هنا).",en:"No member found (current admins are not listed here).",de:"Kein Mitglied gefunden (bestehende Admins werden hier nicht gezeigt)."})+'</div>') : '') }
+// ── «المشرفون» page, rebuilt 2026-11-28 (owner: "what a mess… make it nice and easy" + "more specific control on permissions") ──
+// One «+ إضافة مشرف» button opens one form: 1 who (a member who already has an account, or a new person) · 2 countries
+// (at least one) · 3 permissions (each with what it does, sensitive ones marked, the pages the admin will see) → one save.
+// No window.confirm/prompt here: the desktop app's browser and the phone app answer them «no» silently, so risky
+// actions (remove, unpair Telegram, new password) ask on the admin's card itself. No .blk cards, so no section bar.
+function aaL(o){ return pickL(o) }
+var AA_SENSITIVE=["listings_delete","users_delete","users_edit","passwords","verify","login_as","notify","campaigns","settings","bot_cfg","storage","audit"];
+// doing implies seeing: ticking an «edit/delete» permission ticks its «view»; unticking «view» unticks what needs it
+var AA_NEEDS={listings_edit:"listings_view",listings_delete:"listings_view",users_edit:"users_view",users_delete:"users_view",passwords:"users_view",login_as:"users_view",verify:"users_view"};
+function aaCss(){ if(document.getElementById("aaCss")) return; var st=document.createElement("style"); st.id="aaCss";
+  st.textContent=[
+  ".aa-top{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-bottom:14px}",
+  ".aa-top .aa-tt{flex:1 1 240px;min-width:0;color:var(--grey);font-size:13px;line-height:1.6}.aa-top .aa-tt b{color:var(--ink);font-size:14px}",
+  ".aa-panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;margin-bottom:18px;box-shadow:0 6px 24px rgba(20,33,61,.07)}",
+  ".aa-ph{display:flex;align-items:center;justify-content:space-between;gap:10px}.aa-ph b{font-size:16px;color:var(--ink)}",
+  ".aa-step{display:flex;align-items:center;gap:8px;margin:20px 0 10px;font-weight:700;color:var(--ink);font-size:14px}",
+  ".aa-num{width:24px;height:24px;border-radius:50%;background:var(--navy);color:#fff;display:inline-flex;align-items:center;justify-content:center;font-size:12.5px;flex:none}",
+  ".aa-step.done .aa-num{background:var(--ok)}",
+  ".aa-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;padding:3px;gap:3px;background:var(--page)}",
+  ".aa-seg button{border:0;background:transparent;padding:8px 14px;border-radius:8px;font:600 13px var(--f);color:var(--grey);cursor:pointer}",
+  ".aa-seg button.on{background:var(--card);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.14)}",
+  ".aa-search{margin-top:12px;max-width:540px}.aa-search input{width:100%;box-sizing:border-box}",
+  ".aa-res{display:flex;flex-direction:column;gap:6px;margin-top:8px}",
+  ".aa-mem{display:flex;align-items:center;gap:10px;text-align:start;width:100%;border:1px solid var(--line);background:var(--card);border-radius:10px;padding:9px 12px;cursor:pointer;font:inherit;color:var(--ink)}",
+  ".aa-mem:hover,.aa-mem:focus-visible{border-color:var(--gold);outline:none}",
+  ".aa-mi{flex:1;min-width:0}.aa-mi small{display:block;color:var(--grey);font-size:12px;margin-top:2px}",
+  ".aa-picked{display:flex;align-items:center;gap:10px;max-width:540px;margin-top:12px;border:1.5px solid var(--ok);border-radius:10px;padding:10px 12px;color:var(--ink)}",
+  ".aa-new{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px;margin-top:12px;max-width:760px}",
+  ".aa-cs{display:flex;flex-wrap:wrap;gap:8px}",
+  ".aa-cs label{position:relative;display:inline-flex;align-items:center;gap:6px;border:1px solid var(--line);border-radius:999px;padding:7px 14px;cursor:pointer;font-size:13.5px;color:var(--ink);background:var(--card);user-select:none}",
+  ".aa-cs input{position:absolute;opacity:0;pointer-events:none}.aa-cs label.on{border-color:var(--navy);background:var(--navy);color:#fff}",
+  ".aa-cs label:focus-within{outline:2px solid var(--gold);outline-offset:2px}",
+  ".aa-hint{color:var(--grey);font-size:12.5px;margin-top:6px;line-height:1.6}",
+  ".aa-roles{display:flex;flex-wrap:wrap;align-items:center;gap:6px;margin-bottom:12px}.aa-roles>span{color:var(--grey);font-size:12.5px;margin-inline-end:4px}",
+  ".aa-pgs{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:10px}",
+  ".aa-pg{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}",
+  ".aa-pgh{display:flex;align-items:center;gap:8px;padding:10px 12px;background:var(--page);border-bottom:1px solid var(--line)}",
+  ".aa-pgh label{display:flex;align-items:center;gap:8px;flex:1;cursor:pointer;font-weight:700;color:var(--ink);font-size:13.5px}",
+  ".aa-pgn{font-size:12px;color:var(--grey);font-variant-numeric:tabular-nums}.aa-pgn.some{color:var(--navy);font-weight:700}",
+  ".aa-p{display:flex;align-items:flex-start;gap:9px;padding:9px 12px;cursor:pointer;border-top:1px solid var(--line)}.aa-p:first-child{border-top:0}",
+  ".aa-p:hover{background:var(--page)}.aa-p input{margin-top:3px;flex:none}.aa-p b{font-size:13px;color:var(--ink);font-weight:600}",
+  ".aa-p small{display:block;color:var(--grey);font-size:12px;line-height:1.5;margin-top:1px}",
+  ".aa-sens{display:inline-block;margin-inline-start:6px;padding:1px 7px;border-radius:999px;font-size:10.5px;font-style:normal;font-weight:700;color:#B42318;background:rgba(220,38,38,.10);vertical-align:1px}",
+  ".aa-pages{margin-top:12px;padding:10px 12px;border-radius:10px;background:var(--page);font-size:12.5px;color:var(--grey);line-height:1.9}.aa-pages b{color:var(--ink)}",
+  ".aa-pages .chip{margin:2px}",
+  ".aa-foot{display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin-top:20px;padding-top:16px;border-top:1px solid var(--line)}",
+  ".aa-sum{flex:1 1 260px;font-size:13.5px;color:var(--ink);line-height:1.8}.aa-err{flex-basis:100%;color:var(--danger);font-size:13px;font-weight:600}",
+  ".aa-ask{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-top:12px;padding:10px 12px;border-radius:10px;background:rgba(220,38,38,.07);border:1px solid rgba(220,38,38,.25);font-size:13px;color:var(--ink);flex-basis:100%}",
+  ".aa-ask.pw{background:var(--page);border-color:var(--line)}.aa-ask>span{flex:1 1 220px}.aa-ask input{flex:1 1 180px;min-width:0}",
+  ".tmcard.aa-flash{outline:2px solid var(--ok);outline-offset:2px;transition:outline-color .6s}",
+  ".aa-help{margin-top:18px;color:var(--grey);font-size:13px;line-height:1.8}.aa-help summary{cursor:pointer;font-weight:600;color:var(--ink)}"
+  ].join(""); document.head.appendChild(st) }
+function aaCname(cc){ return countryName(countryOf(cc)||{code:cc})||cc }
+function aaWho(A){ return A.mode==="new" ? String(A.name||"").trim() : (A.sel ? ((A.sel.name||"")+" "+(A.sel.family_name||"")).trim() : "") }
+function aaWhoOk(A){ return A.mode==="new" ? !!(aaWho(A) && String(A.phone||"").replace(/\D/g,"").length>=6 && String(A.pass||"").length>=6) : !!A.sel }
+function aaAcct(k){ return k==="agency"?aaL({ar:"مكتب عقاري",en:"Agency",de:"Büro"}):k==="broker"?aaL({ar:"وسيط",en:"Broker",de:"Makler"}):"" }
+function aaPermCount(n){ if(!n) return aaL({ar:"بدون صلاحيات",en:"no permissions",de:"keine Rechte"});
+  if(L!=="ar") return n+" "+aaL({en:"permissions",de:"Rechte"});
+  return n===1?"صلاحية وحدة":n===2?"صلاحيتين":n<=10?n+" صلاحيات":n+" صلاحية" }
+// the pages an admin with these permissions sees in the menu (same rule as canTab, without the super-only pages)
+function aaPagesFor(perms){ var lbl=ADM._LBL||{}, out=[];
+  Object.keys(TAB_PERM).forEach(function(k){ var p=TAB_PERM[k]; if(p==="super"||!lbl[k]) return; var ok=Array.isArray(p)?p.some(function(x){ return perms.indexOf(x)>-1 }):perms.indexOf(p)>-1; if(ok) out.push(lbl[k]) });
+  return out }
+function aaPagesHtml(perms){ var pg=aaPagesFor(perms);
+  return '<b>'+aaL({ar:"الصفحات اللي رح تطلعلو بالقائمة:",en:"Pages they will see in the menu:",de:"Seiten im Menü:"})+'</b> '+
+    (pg.length?pg.map(function(x){ return '<span class="chip">'+esc(x)+'</span>' }).join(""):aaL({ar:"ولا صفحة لسا (بيشوف الرئيسية بس).",en:"none yet (home only).",de:"noch keine (nur Start)."})) }
+// permissions, grouped: a group box ticks the whole group, every permission says what it does, sensitive ones are marked
+function aaPermsHtml(sel,cls){ sel=sel||[];
+  return '<div class="aa-roles"><span>'+aaL({ar:"ابدأ من قالب جاهز:",en:"Start from a template:",de:"Vorlage:"})+'</span>'+
+      Object.keys(ADM_ROLES).map(function(r){ return '<button type="button" class="ab" data-aarole="'+r+'" data-aacls="'+cls+'">'+GX("pRole_"+r)+'</button>' }).join("")+
+      '<button type="button" class="ab" data-aarole="" data-aacls="'+cls+'">'+aaL({ar:"مسح الكل",en:"Clear all",de:"Alle abwählen"})+'</button></div>'+
+    '<div class="aa-pgs">'+ADM_PERMS.map(function(g,gi){ var n=g[1].filter(function(p){ return sel.indexOf(p)>-1 }).length;
+      return '<div class="aa-pg"><div class="aa-pgh"><label><input type="checkbox" class="aaGrp" data-aacls="'+cls+'" data-grp="'+gi+'"'+(n===g[1].length?' checked':'')+'>'+GX(g[0])+'</label><span class="aa-pgn'+(n?' some':'')+'" data-grpn="'+gi+'">'+n+'/'+g[1].length+'</span></div>'+
+        '<div>'+g[1].map(function(p){ var d=GX_T["ph_"+p]?GX("ph_"+p):"", lb=permLabel(p);
+          return '<label class="aa-p"><input type="checkbox" class="'+cls+'" value="'+p+'" data-grp="'+gi+'"'+(sel.indexOf(p)>-1?' checked':'')+'><span><b>'+esc(lb)+'</b>'+(AA_SENSITIVE.indexOf(p)>-1?'<em class="aa-sens">'+aaL({ar:"حساسة",en:"sensitive",de:"heikel"})+'</em>':'')+(d&&d!==lb?'<small>'+esc(d)+'</small>':'')+'</span></label>' }).join("")+'</div></div>' }).join("")+'</div>'+
+    '<div class="aa-pages" data-aapages="'+cls+'">'+aaPagesHtml(sel)+'</div>' }
+function aaCountriesHtml(sel,cls){ return '<div class="aa-cs">'+(ADM.countries||[]).map(function(c){ var on=(sel||[]).indexOf(c.code)>-1;
+  return '<label class="'+(on?'on':'')+'"><input type="checkbox" class="'+cls+'" value="'+esc(c.code)+'"'+(on?' checked':'')+'>'+flagOf(c.code)+' '+esc(countryName(c))+'</label>' }).join("")+'</div>' }
+function aaResHtml(A){
+  if(A.loading) return '<div class="aa-hint">'+aaL({ar:"عم دوّر…",en:"Searching…",de:"Suche…"})+'</div>';
+  if(!A.res) return '<div class="aa-hint">'+aaL({ar:"بتطلع الأسماء وإنت عم تكتب، من تاني حرف. فيك تكتب جزء من الاسم، أو 4 أرقام من الهاتف، أو رقم العضوية.",en:"Names appear as you type (from the 2nd letter): part of a name, 4+ phone digits or the member number.",de:"Namen erscheinen beim Tippen (ab dem 2. Zeichen)."})+'</div>';
+  if(!A.res.length) return '<div class="aa-hint">'+aaL({ar:"ما لقيت عضو بهالبحث. جرّب جزء تاني من الاسم أو آخر 4 أرقام من الهاتف. (المشرفين الحاليين ما بيطلعوا هون.)",en:"No member found. Try another part of the name or the last 4 phone digits. (Current admins are not listed.)",de:"Kein Mitglied gefunden."})+'</div>';
+  return A.res.map(function(m){ var nm=((m.name||"")+" "+(m.family_name||"")).trim()||"—", ac=aaAcct(m.account_type);
+    return '<button type="button" class="aa-mem" data-aapick="'+esc(m.id)+'"><span class="ava2">'+esc((m.name||"?").charAt(0))+'</span><span class="aa-mi"><b>'+esc(nm)+'</b><small><span class="ltr">'+esc([m.member_no,m.phone].filter(Boolean).join(" · "))+'</span>'+(ac?' · '+esc(ac):'')+'</small></span></button>' }).join("") }
+function aaSumHtml(A){ var who=aaWho(A);
+  return (who?'<b>«'+esc(who)+'»</b> ':aaL({ar:"المشرف ",en:"The admin ",de:"Der Admin "}))+aaL({ar:"رح يدير: ",en:"will manage: ",de:"verwaltet: "})+
+    (A.cs.length?A.cs.map(function(c){ return flagOf(c)+' '+esc(aaCname(c)) }).join("، "):'<span style="color:var(--danger)">'+aaL({ar:"لسا ما اخترت دولة",en:"no country chosen yet",de:"noch kein Land"})+'</span>')+
+    ' · '+aaPermCount(A.perms.length) }
+function aaFormHtml(A){ var step=function(n,txt,done){ return '<div class="aa-step'+(done?' done':'')+'" id="aaStep'+n+'"><span class="aa-num">'+(done?'✓':n)+'</span>'+txt+'</div>' };
+  var h='<div class="aa-panel" id="aaPanel"><div class="aa-ph"><b>'+aaL({ar:"إضافة مشرف",en:"Add an admin",de:"Admin hinzufügen"})+'</b><button type="button" class="ab" id="aaClose">'+t("cancel")+'</button></div>';
+  h+=step(1,aaL({ar:"مين بدك تعمله مشرف؟",en:"Who should be an admin?",de:"Wer soll Admin werden?"}),aaWhoOk(A));
+  h+='<div class="aa-seg"><button type="button" data-aamode="member" class="'+(A.mode!=="new"?'on':'')+'">'+aaL({ar:"عضو عنده حساب على بلكون",en:"A member with an account",de:"Mitglied mit Konto"})+'</button><button type="button" data-aamode="new" class="'+(A.mode==="new"?'on':'')+'">'+aaL({ar:"شخص جديد (منعملّو حساب)",en:"A new person (new account)",de:"Neue Person (neues Konto)"})+'</button></div>';
+  if(A.mode!=="new"){
+    if(A.sel){ h+='<div class="aa-picked"><span class="ava2">'+esc((A.sel.name||"?").charAt(0))+'</span><span class="aa-mi"><b>'+esc(aaWho(A)||"—")+'</b><small><span class="ltr">'+esc([A.sel.member_no,A.sel.phone].filter(Boolean).join(" · "))+'</span>'+(aaAcct(A.sel.account_type)?' · '+esc(aaAcct(A.sel.account_type)):'')+'</small></span><button type="button" class="ab" id="aaUnpick">'+aaL({ar:"تغيير",en:"Change",de:"Ändern"})+'</button></div>'+
+        (A.sel.has_password===false?'<div class="aa-hint" style="color:var(--danger)">'+aaL({ar:"هالعضو ما عندو كلمة مرور. بعد الإضافة اكبس «كلمة المرور» على بطاقته وأعطيه وحدة ليقدر يدخل اللوحة.",en:"This member has no password; after adding, use «Password» on their card so they can sign in.",de:"Kein Passwort: danach «Passwort» auf der Karte nutzen."})+'</div>':'') }
+    else h+='<div class="aa-search"><input id="aaQ" type="search" autocomplete="off" placeholder="'+esc(aaL({ar:"اكتب الاسم أو رقم الهاتف أو رقم العضوية…",en:"Type a name, phone or member number…",de:"Name, Telefon oder Mitgliedsnummer…"}))+'" value="'+esc(A.q||"")+'"><div class="aa-res" id="aaRes">'+aaResHtml(A)+'</div></div>';
+  } else {
+    h+='<div class="aa-new"><div class="fl"><label class="req">'+GX("naNameL")+'</label><input id="aaName" autocomplete="off" value="'+esc(A.name||"")+'"></div>'+
+      '<div class="fl"><label class="req">'+t("mobile")+'</label><div class="pw">'+ccSelect("aaCC",A.cc||phoneCC())+'<input id="aaPhone" inputmode="numeric" autocomplete="off" value="'+esc(A.phone||"")+'"></div></div>'+
+      '<div class="fl"><label class="req">'+t("password")+'</label><input id="aaPass" type="text" autocomplete="off" placeholder="'+esc(t("min6"))+'" value="'+esc(A.pass||"")+'"></div></div>';
+  }
+  h+=step(2,aaL({ar:"شو الدول اللي بيديرها؟",en:"Which countries do they manage?",de:"Welche Länder verwaltet er?"}),A.cs.length>0)+
+    '<div id="aaCs">'+aaCountriesHtml(A.cs,"aaCountry")+'</div><div class="aa-hint">'+aaL({ar:"ما بيشوف ولا بيدير إلا الدول اللي بتختارها. لازم دولة وحدة على الأقل.",en:"They only see and manage the chosen countries. At least one is required.",de:"Sieht nur die gewählten Länder. Mindestens eines."})+'</div>';
+  h+=step(3,aaL({ar:"شو بيقدر يعمل؟",en:"What can they do?",de:"Was darf er?"}),A.perms.length>0)+
+    '<div id="aaPerms">'+aaPermsHtml(A.perms,"aaPerm")+'</div>';
+  h+='<div class="aa-foot"><div class="aa-sum" id="aaSum">'+aaSumHtml(A)+'</div><button type="button" class="btn-n" id="aaSave"'+(A.busy?' disabled':'')+'>'+(A.busy?'…':aaL({ar:"إضافة المشرف",en:"Add admin",de:"Admin hinzufügen"}))+'</button>'+
+    (A.msg?'<div class="aa-err" id="aaErr" role="alert">'+esc(A.msg)+'</div>':'')+'</div></div>';
+  return h }
+function aaPermChips(a){ if(a.is_super_admin) return '<span class="chip gold">'+t("allPermissions")+'</span>'; var p=a.permissions||[];
+  if(!p.length) return '<span class="chip muted">'+aaL({ar:"بدون صلاحيات",en:"No permissions",de:"Keine Rechte"})+'</span>';
+  return p.slice(0,5).map(function(x){ return '<span class="chip">'+permLabel(x)+'</span>' }).join("")+(p.length>5?'<span class="chip muted" title="'+esc(p.slice(5).map(permLabel).join("، "))+'">+'+(p.length-5)+'</span>':'') }
+function aaListHtml(admins){
+  if(!admins.length) return '<div class="done2"><b>'+(ADM._adminsErr?esc(ADM._adminsErr):ADM._adminsDone?GX("noAdminsYet"):t("loading"))+'</b></div>';
+  var ask=ADM.aaAsk||{};
+  return '<div class="tmlist">'+admins.map(function(a){
+    var nm=((a.name||"")+" "+(a.family_name||"")).trim()||"—", editing=ADM.editPermsFor===a.id, me=a.id===ADM.meId;
+    var countries=(a.admin_countries&&a.admin_countries.length)?a.admin_countries.map(function(cc){ return '<span class="chip">'+flagOf(cc)+' '+esc(aaCname(cc))+'</span>' }).join(""):'<span class="chip gold">'+GX("tmAllCountries")+'</span>';
+    var h='<div class="tmcard'+(editing?' open':'')+(ADM.aaFlash===a.id?' aa-flash':'')+'" data-aacard="'+esc(a.id)+'">'+
+      '<div class="tmid"><span class="ava2 big">'+esc((a.name||"?").charAt(0))+'</span><div><b>'+esc(nm)+'</b>'+(a.is_super_admin?' <span class="lvl lvl-vip">'+t("superAdmin")+'</span>':'')+
+        '<div class="usub"><span class="ltr">'+esc(a.member_no||"")+'</span> · <span class="ltr">'+esc(a.phone||"")+'</span>'+(a.last_seen_at?' · '+GX("tmLastSeen")+' '+when(a.last_seen_at):'')+'</div></div></div>'+
+      '<div class="tmcol"><small>'+GX("admCountriesL")+'</small><div class="chips">'+countries+'</div></div>'+
+      '<div class="tmcol"><small>'+t("permissionsL")+'</small><div class="chips">'+aaPermChips(a)+'</div></div>'+
+      '<div class="tmcol"><small>Telegram</small>'+(a.tg_paired?'<span class="st st-live">✓ '+GX("tmPaired")+(a.tg_name?' · '+esc(a.tg_name):'')+'</span>':'<span class="st st-removed">'+GX("tmNotPaired")+'</span>')+
+        '<label class="xswitch" title="'+esc(GX("tmAlerts"))+'" style="margin-top:6px"><input type="checkbox" data-tmnotify="'+a.id+'"'+(a.notify_tg!==false?' checked':'')+(a.is_super_admin&&!me?' disabled':'')+'><i></i></label><small style="display:block">'+GX("tmAlerts")+(a.recovery_left?' · '+GX("admMeRecLeft").replace("{n}",a.recovery_left):'')+'</small></div>'+
+      '<div class="tmacts">'+(a.is_super_admin?'':'<button type="button" class="ab" data-editperms="'+a.id+'">'+aaL({ar:"تعديل الصلاحيات",en:"Edit permissions",de:"Rechte bearbeiten"})+'</button>'+(can("passwords")?'<button type="button" class="ab" data-aaask="pw:'+a.id+'">'+aaL({ar:"كلمة المرور",en:"Password",de:"Passwort"})+'</button>':''))+
+        (a.tg_paired?'<button type="button" class="ab" data-aaask="unpair:'+a.id+'">'+GX("tmUnpair")+'</button>':'')+(a.is_super_admin?'':'<button type="button" class="ab bad" data-aaask="remove:'+a.id+'">'+t("removeAdmin")+'</button>')+'</div>';
+    if(ask.id===a.id){
+      if(ask.what==="remove") h+='<div class="aa-ask"><span>'+aaL({ar:"«{n}» رح يرجع عضو عادي. حسابو وإعلاناته بيضلوا متل ما هني.",en:"«{n}» goes back to a normal member; account and listings stay.",de:"«{n}» wird wieder normales Mitglied."}).replace("{n}",esc(nm))+'</span><button type="button" class="ab bad" data-aayes="remove:'+a.id+'">'+aaL({ar:"نعم، أزل الصلاحية",en:"Yes, remove",de:"Ja, entfernen"})+'</button><button type="button" class="ab" data-aano="1">'+aaL({ar:"لا",en:"No",de:"Nein"})+'</button></div>';
+      else if(ask.what==="unpair") h+='<div class="aa-ask"><span>'+aaL({ar:"فك ربط تيليغرام عن «{n}»؟ بتوقف تنبيهاته لحتى يربط من جديد.",en:"Unpair Telegram from «{n}»? Alerts stop until they pair again.",de:"Telegram trennen?"}).replace("{n}",esc(nm))+'</span><button type="button" class="ab bad" data-aayes="unpair:'+a.id+'">'+aaL({ar:"نعم، فك الربط",en:"Yes, unpair",de:"Ja, trennen"})+'</button><button type="button" class="ab" data-aano="1">'+aaL({ar:"لا",en:"No",de:"Nein"})+'</button></div>';
+      else if(ask.what==="pw") h+='<div class="aa-ask pw"><span>'+aaL({ar:"كلمة مرور جديدة لـ «{n}»:",en:"New password for «{n}»:",de:"Neues Passwort für «{n}»:"}).replace("{n}",esc(nm))+'</span><input id="aaPw" type="text" autocomplete="off" placeholder="'+esc(t("min6"))+'"><button type="button" class="ab ok" data-aayes="pw:'+a.id+'">'+t("save")+'</button><button type="button" class="ab" data-aano="1">'+t("cancel")+'</button></div>';
+    }
+    if(editing) h+='<div class="tmedit"><b>'+GX("admCountriesL")+'</b><div style="margin:8px 0 4px">'+aaCountriesHtml(a.admin_countries||[],"editCountry")+'</div><div class="aa-hint">'+GX("admCountriesHint")+'</div>'+
+      '<b style="display:block;margin:16px 0 8px">'+t("permissionsL")+'</b>'+aaPermsHtml(a.permissions||[],"editPerm")+
+      '<div class="xactions" style="margin-top:12px"><button type="button" class="ab ok" data-saveperms="'+a.id+'">'+t("save")+'</button><button type="button" class="ab" id="aEditPermsCancel">'+t("cancel")+'</button></div></div>';
+    return h+'</div>' }).join("")+'</div>' }
+function admAdminsHtml(){ aaCss(); var admins=ADM.admins||[], A=ADM.aa;
+  return '<div class="aa-top"><div class="aa-tt"><b>'+aaL({ar:"عدد المشرفين:",en:"Admins:",de:"Admins:"})+' <span class="ltr">'+admins.length+'</span></b><br>'+aaL({ar:"كل مشرف بيشوف وبيدير بس الدول والصفحات اللي بتختارها إلو.",en:"Each admin sees and manages only the countries and pages you choose.",de:"Jeder Admin sieht nur die gewählten Länder und Seiten."})+'</div>'+
+      (A?'':'<button type="button" class="btn-n" id="aaOpen">+ '+aaL({ar:"إضافة مشرف",en:"Add admin",de:"Admin hinzufügen"})+'</button>')+'</div>'+
+    (A?aaFormHtml(A):'')+aaListHtml(admins)+
+    '<details class="aa-help"><summary>'+aaL({ar:"كيف بيوصل المشرف تنبيهات تيليغرام؟",en:"How do admins get Telegram alerts?",de:"Telegram-Benachrichtigungen?"})+'</summary><div>'+GX("tmHowPair")+'</div></details>' }
+// keeps ADM.aa in step with what is on screen, so any redraw (even one started elsewhere) loses nothing
+function aaSync(){ var A=ADM.aa; if(!A) return; var g=function(id){ var e=$("#"+id); return e?e.value:undefined }, v;
+  if(A.mode==="new"){ if((v=g("aaName"))!==undefined) A.name=v; if((v=g("aaCC"))!==undefined) A.cc=v; if((v=g("aaPhone"))!==undefined) A.phone=v; if((v=g("aaPass"))!==undefined) A.pass=v }
+  else if((v=g("aaQ"))!==undefined) A.q=v;
+  if($("#aaCs")) A.cs=$$(".aaCountry:checked").map(function(c){ return c.value });
+  if($("#aaPerms")) A.perms=$$(".aaPerm:checked").map(function(c){ return c.value }) }
+// small live updates without a redraw: step ticks, group counts, the pages line, the summary
+function aaLive(){ var A=ADM.aa; if(A){ aaSync();
+    [[1,aaWhoOk(A)],[2,A.cs.length>0],[3,A.perms.length>0]].forEach(function(x){ var st=$("#aaStep"+x[0]); if(st){ st.classList.toggle("done",!!x[1]); st.querySelector(".aa-num").textContent=x[1]?"✓":x[0] } });
+    var s=$("#aaSum"); if(s) s.innerHTML=aaSumHtml(A) }
+  ["aaPerm","editPerm"].forEach(function(cls){ var box=$('[data-aapages="'+cls+'"]'); if(!box) return; var wrap=box.parentElement;
+    box.innerHTML=aaPagesHtml($$("input."+cls+":checked").map(function(c){ return c.value }));
+    ADM_PERMS.forEach(function(g,gi){ var all=wrap.querySelectorAll("input."+cls+'[data-grp="'+gi+'"]'), n=[].filter.call(all,function(c){ return c.checked }).length;
+      var gb=wrap.querySelector('.aaGrp[data-grp="'+gi+'"]'); if(gb){ gb.checked=n===all.length; gb.indeterminate=n>0&&n<all.length }
+      var gn=wrap.querySelector('[data-grpn="'+gi+'"]'); if(gn){ gn.textContent=n+"/"+all.length; gn.classList.toggle("some",n>0) } }) });
+  $$(".aa-cs label").forEach(function(l){ var i=l.querySelector("input"); if(i) l.classList.toggle("on",i.checked) }) }
+function aaErrText(m){ m=String(m||"");
+  if(/already an admin/i.test(m)) return aaL({ar:"هالشخص مشرف من قبل.",en:"This person is already an admin.",de:"Bereits Admin."});
+  if(/member not found/i.test(m)) return aaL({ar:"ما لقيت هالعضو. ابحث عنه من جديد.",en:"Member not found; search again.",de:"Mitglied nicht gefunden."});
+  if(/country/i.test(m)) return aaL({ar:"اختار دولة وحدة على الأقل.",en:"Choose at least one country.",de:"Mindestens ein Land wählen."});
+  return m||"error" }
+async function aaSave(){ var A=ADM.aa; if(!A||A.busy) return; aaSync(); A.msg="";
+  var bad=function(n,msg){ A.msg=msg; render(); var st=$("#aaStep"+n); if(st) st.scrollIntoView({block:"center",behavior:"smooth"}) };
+  if(A.mode!=="new" && !A.sel) return bad(1,aaL({ar:"اختار العضو من نتائج البحث أولاً.",en:"Pick the member from the search results first.",de:"Zuerst das Mitglied wählen."}));
+  if(A.mode==="new"){ if(!aaWho(A)) return bad(1,t("nameRequired")); if(String(A.phone||"").replace(/\D/g,"").length<6) return bad(1,aaL({ar:"اكتب رقم الهاتف كامل.",en:"Enter the full phone number.",de:"Telefonnummer eingeben."})); if(String(A.pass||"").length<6) return bad(1,t("shortPass")) }
+  if(!A.cs.length) return bad(2,aaL({ar:"اختار دولة وحدة على الأقل.",en:"Choose at least one country.",de:"Mindestens ein Land wählen."}));
+  A.busy=true; render(); var who=aaWho(A), selId=A.sel&&A.sel.id;
+  try{
+    if(A.mode==="new") await rpc("bk_admin_create_admin",{p_token:ADM.token,p_phone:"+"+String(A.cc||phoneCC()).replace(/\D/g,"")+String(A.phone).replace(/\D/g,"").replace(/^0+/,""),p_name:who,p_family:"",p_pass:A.pass,p_permissions:A.perms,p_countries:A.cs});
+    else await rpc("bk_admin_promote_member",{p_token:ADM.token,p_user:selId,p_permissions:A.perms,p_countries:A.cs});
+  }catch(e){ A.busy=false; A.msg=aaErrText(e.message); render(); return }
+  ADM.aa=null;
+  try{ ADM.admins=(await rpc("bk_admin_list_admins",{p_token:ADM.token}))||[]; ADM._adminsDone=true }catch(e){ ADM._adminsLoaded=false }
+  ADM.aaFlash=selId||((ADM.admins||[]).filter(function(a){ return ((a.name||"")+" "+(a.family_name||"")).trim()===who })[0]||{}).id||null;
+  render(); admToast(aaL({ar:"تمت الإضافة: «{n}» صار مشرف",en:"Done: «{n}» is now an admin",de:"Fertig: «{n}» ist jetzt Admin"}).replace("{n}",who));
+  var c=ADM.aaFlash&&$('[data-aacard="'+ADM.aaFlash+'"]'); if(c) c.scrollIntoView({block:"center",behavior:"smooth"});
+  setTimeout(function(){ ADM.aaFlash=null; $$(".tmcard.aa-flash").forEach(function(x){ x.classList.remove("aa-flash") }) },5000) }
+async function aaReloadAdmins(){ try{ ADM.admins=(await rpc("bk_admin_list_admins",{p_token:ADM.token}))||[]; ADM._adminsDone=true }catch(e){ ADM._adminsLoaded=false } render() }
+function admAdminsWire(){ var A=ADM.aa;
+  if($("#aaOpen")) $("#aaOpen").onclick=function(){ var sc=admScope(); ADM.aa={mode:"member",q:"",res:null,sel:null,cs:(sc&&sc!=="ALL")?[sc]:[],perms:[],name:"",phone:"",pass:"",cc:phoneCC()}; ADM.editPermsFor=null; ADM.aaAsk=null; render(); var q=$("#aaQ"); if(q) q.focus() };
+  if($("#aaClose")) $("#aaClose").onclick=function(){ ADM.aa=null; render() };
+  $$("[data-aamode]").forEach(function(b){ b.onclick=function(){ aaSync(); ADM.aa.mode=this.dataset.aamode; ADM.aa.msg=""; render(); var f=$(ADM.aa.mode==="new"?"#aaName":"#aaQ"); if(f) f.focus() } });
+  if($("#aaUnpick")) $("#aaUnpick").onclick=function(){ aaSync(); ADM.aa.sel=null; render(); var q=$("#aaQ"); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length) } };
+  var wirePicks=function(){ $$("[data-aapick]").forEach(function(b){ b.onclick=function(){ var id=this.dataset.aapick; aaSync(); ADM.aa.sel=(ADM.aa.res||[]).filter(function(m){ return m.id===id })[0]||null; ADM.aa.msg=""; render() } }) };
+  wirePicks();
+  // suggestions while typing (from the 2nd letter); only the list redraws so the box keeps focus; the newest answer wins
+  if($("#aaQ")) $("#aaQ").oninput=function(){ var P=ADM.aa, q=this.value.trim(); P.q=this.value; clearTimeout(ADM._aaT);
+    var box=$("#aaRes"); if(q.length<2){ P.res=null; P.loading=false; if(box) box.innerHTML=aaResHtml(P); return }
+    ADM._aaT=setTimeout(async function(){ var seq=(ADM._aaSeq=(ADM._aaSeq||0)+1); P.loading=true; var bx=$("#aaRes"); if(bx&&!P.res) bx.innerHTML=aaResHtml(P);
+      var r=null; try{ r=(await rpc("bk_admin_find_member_for_admin",{p_token:ADM.token,p_q:q}))||[] }catch(e){ r=[] }
+      if(seq!==ADM._aaSeq) return; P.loading=false; P.res=r; var b2=$("#aaRes"); if(b2){ b2.innerHTML=aaResHtml(P); wirePicks() } },250) };
+  if($("#aaQ")) $("#aaQ").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); var first=$("[data-aapick]"); if(first && (ADM.aa.res||[]).length===1) first.click() } };
+  if($("#aaSave")) $("#aaSave").onclick=aaSave;
+  // typing anywhere in the form keeps the state; ticks update the counts, the pages line and the summary
+  var panel=$("#aaPanel"); if(panel) panel.oninput=function(e){ if(e.target.type!=="checkbox") aaLive() };   // ticks go through their own change handlers (the input event comes first and would undo a group tick)
+  // role templates, group boxes and «doing needs seeing» for both the add form and the edit form
+  $$("[data-aarole]").forEach(function(b){ b.onclick=function(){ var set=ADM_ROLES[this.dataset.aarole]||[], cls=this.dataset.aacls; $$("input."+cls).forEach(function(c){ c.checked=set.indexOf(c.value)>-1 }); aaLive() } });
+  $$(".aaGrp").forEach(function(g){ g.onchange=function(){ var on=this.checked, cls=this.dataset.aacls, gi=this.dataset.grp, wrap=this.closest(".aa-pgs"); wrap.querySelectorAll("input."+cls+'[data-grp="'+gi+'"]').forEach(function(c){ c.checked=on });
+    if(on) ADM_PERMS[+gi][1].forEach(function(p){ var need=AA_NEEDS[p]; if(need){ var nb=wrap.querySelector("input."+cls+'[value="'+need+'"]'); if(nb) nb.checked=true } }); aaLive() } });
+  ["aaPerm","editPerm"].forEach(function(cls){ $$("input."+cls).forEach(function(c){ c.addEventListener("change",function(){ var wrap=this.closest(".aa-pgs"); if(!wrap) return;
+    if(this.checked && AA_NEEDS[this.value]){ var nb=wrap.querySelector("input."+cls+'[value="'+AA_NEEDS[this.value]+'"]'); if(nb) nb.checked=true }
+    if(!this.checked){ var v=this.value; Object.keys(AA_NEEDS).forEach(function(k){ if(AA_NEEDS[k]===v){ var d=wrap.querySelector("input."+cls+'[value="'+k+'"]'); if(d) d.checked=false } }) }
+    aaLive() }) }) });
+  $$(".aa-cs input").forEach(function(i){ i.addEventListener("change",aaLive) });
+  aaLive();
+  // existing admins: edit, and the on-card questions (remove / unpair / new password)
+  $$("[data-editperms]").forEach(function(e){ e.onclick=function(){ ADM.editPermsFor=ADM.editPermsFor===this.dataset.editperms?null:this.dataset.editperms; ADM.aaAsk=null; render() } });
+  if($("#aEditPermsCancel")) $("#aEditPermsCancel").onclick=function(){ ADM.editPermsFor=null; render() };
+  $$("[data-saveperms]").forEach(function(e){ e.onclick=async function(){ var id=this.dataset.saveperms, btn=this;
+    var perms=$$(".editPerm:checked").map(function(c){ return c.value }), cs=$$(".editCountry:checked").map(function(c){ return c.value });
+    if(!cs.length){ admToast(aaL({ar:"اختار دولة وحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}),"bad"); return }
+    btn.disabled=true;
+    try{ await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:perms,p_countries:cs}); ADM.editPermsFor=null; await aaReloadAdmins(); admToast(t("savedOk")) }
+    catch(e){ btn.disabled=false; admToast(e.message||"error","bad") } } });
+  $$("[data-tmnotify]").forEach(function(cb){ cb.onchange=async function(){ var id=this.dataset.tmnotify, on=this.checked, box=this; try{ if(id===ADM.meId) await rpc("bk_admin_me_set",{p_token:ADM.token,p_notify:on}); else await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:null,p_countries:null,p_notify:on}); admToast(t("savedOk")) }catch(e){ box.checked=!on; admToast(e.message||"error","bad") } } });
+  $$("[data-aaask]").forEach(function(b){ b.onclick=function(){ var p=this.dataset.aaask.split(":"); ADM.aaAsk={what:p[0],id:p[1]}; ADM.editPermsFor=null; render(); var i=$("#aaPw"); if(i) i.focus() } });
+  $$("[data-aano]").forEach(function(b){ b.onclick=function(){ ADM.aaAsk=null; render() } });
+  if($("#aaPw")) $("#aaPw").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); var y=$('[data-aayes^="pw:"]'); if(y) y.click() } };
+  $$("[data-aayes]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.aayes.split(":"), what=p[0], id=p[1], btn=this;
+    if(what==="pw"){ var pw=(($("#aaPw")||{}).value||""); if(pw.length<6){ admToast(t("shortPass"),"bad"); return } }
+    btn.disabled=true;
+    try{
+      if(what==="remove") await rpc("bk_admin_remove_admin",{p_token:ADM.token,p_admin:id});
+      else if(what==="unpair"){ await rpc("bk_admin_tg_unpair",{p_token:ADM.token,p_admin:id}); ADM._meLoaded=false }
+      else if(what==="pw") await rpc("bk_admin_reset_password",{p_token:ADM.token,p_user:id,p_new_pass:pw});
+      ADM.aaAsk=null; await aaReloadAdmins(); admToast(t("savedOk"));
+    }catch(e){ btn.disabled=false; admToast((what==="remove"?t("removeAdminFailed")+": ":"")+(e.message||"error"),"bad") } } });
+}
 function auditActLabel(a){ var k=AUDIT_ACT[a]; return k?GX(k):String(a||"").replace(/^bk_admin_/,"").replace(/_/g," ") }
 function adminAuditBody(){
   var A=ADM.audit; if(A===undefined) return '<div class="blk"><div class="in adashempty">'+t("loading")+'</div></div>';
