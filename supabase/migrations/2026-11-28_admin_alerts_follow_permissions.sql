@@ -1,0 +1,7 @@
+-- 2026-11-28 owner: zeinab (no «feedback»/«reports») saw complaints / contact-us in the bell.
+-- Applied via MCP as two migrations:
+--   admin_alerts_follow_permissions: bk_feedback / bk_report now alert only the super admin and admins holding
+--     «feedback» / «reports» for that country (before: every admin, every country, with the message text).
+--   admin_todo_follows_permissions: bk_admin_todo (bell counts + «latest» list) shows each kind only with its
+--     permission: listings_* / agencies / wanted / intake / verify / reports / feedback (super admin sees all).
+-- Full bodies: see pg_get_functiondef on the live project (identical to what was applied).
