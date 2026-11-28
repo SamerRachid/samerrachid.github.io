@@ -53,6 +53,87 @@ var ADM_ROLES={content:["listings_view","listings_edit","wanted","intake","repor
   analyst:["listings_view","users_view","stats"],
   manager:ADM_PERM_ALL.filter(function(p){ return p!=="audit" })};
 function permLabel(p){ return GX_T["p_"+p]?GX("p_"+p):t("perm_"+p) }
+// ── permissions v2 (2026-11-28, owner: "full control"): every page of the panel has its own level
+// (لا / عرض / تعديل / حذف; a level includes the ones before it) and the sensitive actions are separate switches.
+// Keys: "<page>.<level>" and "x.<switch>". The database checks the same keys on every call (admin_perm_map), so what
+// is ticked here is exactly what the admin can do, and a change applies at once.
+var AA_LV=[{ar:"لا",en:"None",de:"Keine"},{ar:"عرض",en:"View",de:"Ansehen"},{ar:"تعديل",en:"Edit",de:"Bearbeiten"},{ar:"حذف",en:"Delete",de:"Löschen"}];
+var AA_LVK=["","view","edit","delete"];
+var ADM_PAGES=[
+  [{ar:"الإعلانات",en:"Listings",de:"Anzeigen"},[
+    ["listings",3,{ar:"كل الإعلانات",en:"All listings",de:"Alle Anzeigen"},{ar:"تعديل = قبول، رفض، تعديل، إخفاء",en:"Edit = approve, reject, edit, hide",de:"Bearbeiten = freigeben, ablehnen, ändern"}],
+    ["intake",3,{ar:"مسودات البوت",en:"Bot drafts",de:"Bot-Entwürfe"},{ar:"الإعلانات الواصلة بالرسائل. تعديل = نشرها",en:"Listings sent by message. Edit = publish",de:"Per Nachricht gesendet"}],
+    ["wanted",3,{ar:"الطلبات (مطلوب)",en:"Wanted requests",de:"Gesuche"},null],
+    ["reports",3,{ar:"البلاغات",en:"Reports",de:"Meldungen"},{ar:"تعديل = الرد والإغلاق",en:"Edit = reply and close",de:"Bearbeiten = antworten"}],
+    ["photos",3,{ar:"مكتبة الوسائط (الاستوديو)",en:"Media library",de:"Medienbibliothek"},{ar:"حذف = حذف صور وفيديو الإعلانات",en:"Delete = delete listing photos and videos",de:"Löschen = Fotos und Videos löschen"}]]],
+  [{ar:"الأشخاص",en:"People",de:"Personen"},[
+    ["users",3,{ar:"الأعضاء",en:"Members",de:"Mitglieder"},{ar:"عرض = بيانات الأعضاء وأرقامهم",en:"View = member details and phones",de:"Ansehen = Daten und Nummern"}],
+    ["agencies",2,{ar:"المكاتب العقارية",en:"Agencies",de:"Büros"},{ar:"تعديل = قبول وتوثيق",en:"Edit = approve and verify",de:"Bearbeiten = freigeben"}],
+    ["services",2,{ar:"خدمات العقار",en:"Property services",de:"Dienstleister"},null],
+    ["reviews",3,{ar:"التقييمات",en:"Reviews",de:"Bewertungen"},null]]],
+  [{ar:"الرسائل",en:"Messages",de:"Nachrichten"},[
+    ["inquiries",1,{ar:"طلبات المعاينة",en:"Visit requests",de:"Besichtigungen"},null],
+    ["feedback",3,{ar:"الشكاوى والاقتراحات (تواصل معنا)",en:"Feedback and contact us",de:"Feedback und Kontakt"},{ar:"تعديل = الرد والحل",en:"Edit = reply and solve",de:"Bearbeiten = antworten"}],
+    ["tickets",3,{ar:"البطاقات التقنية",en:"Tech tickets",de:"Tickets"},null],
+    ["msgs",2,{ar:"الرسائل والإشعارات",en:"Messages and notifications",de:"Nachrichten"},{ar:"تعديل = إرسال رسالة لعضو واحد",en:"Edit = message one member",de:"Bearbeiten = einem Mitglied schreiben"}]]],
+  [{ar:"التسويق",en:"Marketing",de:"Marketing"},[
+    ["campaigns",3,{ar:"الحملات وجهات الاتصال",en:"Campaigns and contacts",de:"Kampagnen und Kontakte"},{ar:"الإرسال نفسه مفتاح حساس لحالو تحت",en:"Sending is a separate sensitive switch below",de:"Senden ist ein eigener Schalter"}],
+    ["outreach",3,{ar:"المكاتب المستهدفة",en:"Agency outreach",de:"Büro-Akquise"},null],
+    ["social",2,{ar:"ترويج اجتماعي",en:"Social promotion",de:"Social Media"},null],
+    ["featured",2,{ar:"الترويج والإعلانات المميزة",en:"Promotion and featured",de:"Hervorhebungen"},null],
+    ["ads",3,{ar:"الإعلانات المدفوعة وصفحة الترويج",en:"Paid ads and promo page",de:"Werbung und Promo-Seite"},null],
+    ["engage",2,{ar:"الحجوزات والأماكن الإعلانية",en:"Bookings and ad places",de:"Buchungen und Werbeplätze"},null],
+    ["projects",3,{ar:"المشاريع",en:"Projects",de:"Projekte"},null],
+    ["rewards",2,{ar:"المكافآت والأرصدة",en:"Rewards and credits",de:"Prämien"},null]]],
+  [{ar:"التحليلات",en:"Analytics",de:"Analysen"},[
+    ["stats",1,{ar:"التحليلات",en:"Analytics",de:"Analysen"},null],
+    ["lperf",1,{ar:"أداء الإعلانات (المشاهدات والكبسات)",en:"Listing performance (views and clicks)",de:"Anzeigenleistung (Aufrufe, Klicks)"},null]]],
+  [{ar:"الموقع",en:"Website",de:"Website"},[
+    ["homepage",2,{ar:"الصفحة الرئيسية والبانرات والشروحات",en:"Home page, banners and guides",de:"Startseite, Banner, Anleitungen"},null],
+    ["design",2,{ar:"البحث والبطاقات (التصميم)",en:"Search and cards (design)",de:"Suche und Karten"},null],
+    ["contact",2,{ar:"بيانات التواصل",en:"Contact details",de:"Kontaktdaten"},null]]],
+  [{ar:"الإعدادات",en:"Settings",de:"Einstellungen"},[
+    ["settings",2,{ar:"الإعدادات العامة",en:"General settings",de:"Allgemein"},null],
+    ["bot",2,{ar:"البوت (النشر بالرسائل)",en:"Bot (posting by message)",de:"Bot"},null],
+    ["geo",3,{ar:"المناطق والخرائط",en:"Areas and maps",de:"Gebiete und Karten"},null],
+    ["types",2,{ar:"أنواع العقارات",en:"Property types",de:"Immobilienarten"},null]]],
+  [{ar:"النظام",en:"System",de:"System"},[
+    ["audit",1,{ar:"سجل النشاط",en:"Activity log",de:"Aktivitätsprotokoll"},null],
+    ["storage",3,{ar:"التخزين والنقل",en:"Storage",de:"Speicher"},null],
+    ["house",1,{ar:"حسابات تجريبية",en:"Test accounts",de:"Testkonten"},{ar:"الدخول عليها بدها مفتاح «الدخول باسم عضو»",en:"Signing in needs the «sign in as a member» switch",de:"Anmelden braucht den Schalter"}]]]];
+var AA_X=[
+  ["x.login_as",{ar:"الدخول باسم عضو أو حساب تجريبي",en:"Sign in as a member or test account",de:"Als Mitglied anmelden"},{ar:"بيفوت على حساب أي عضو بدولو",en:"Opens any member account in their countries",de:"Öffnet jedes Mitgliedskonto"}],
+  ["x.passwords",{ar:"تغيير كلمات مرور الأعضاء",en:"Change member passwords",de:"Passwörter ändern"},null],
+  ["x.verify",{ar:"تذاكر التحقق",en:"Verification tickets",de:"Verifizierungen"},{ar:"تأكيد أرقام التسجيل واسترجاع الحسابات",en:"Confirm sign-up numbers and account recovery",de:"Nummern bestätigen"}],
+  ["x.block",{ar:"حظر الأعضاء",en:"Block members",de:"Mitglieder sperren"},null],
+  ["x.broadcast",{ar:"رسالة لكل الأعضاء وإرسال الحملات",en:"Message all members and send campaigns",de:"An alle senden"},{ar:"تنبيه جماعي أو حملة واتساب",en:"Mass notification or WhatsApp campaign",de:"Massennachricht"}]];
+var AA_PAGE_KEYS=[].concat.apply([],ADM_PAGES.map(function(s){ return s[1].map(function(r){ return r[0] }) }));
+// templates: a starting point; every row can still be changed
+ADM_ROLES={content:["listings.edit","intake.edit","wanted.edit","reports.edit","reviews.edit","photos.edit"],
+  support:["listings.view","users.edit","feedback.edit","tickets.edit","msgs.edit","inquiries.view"],
+  marketing:["listings.view","featured.edit","social.edit","ads.edit","engage.edit","projects.edit","campaigns.edit","homepage.edit","stats.view"],
+  analyst:["listings.view","stats.view","lperf.view"],
+  manager:AA_PAGE_KEYS.filter(function(k){ return ["audit","storage","house"].indexOf(k)<0 }).map(function(k){ var r=null; ADM_PAGES.forEach(function(s){ s[1].forEach(function(x){ if(x[0]===k) r=x }) }); return k+"."+(r&&r[1]>=2?"edit":"view") })};
+// old key -> new keys (any one), so every older can("…") check in the panel keeps working
+var AA_LEGACY={listings_view:["listings.view"],listings_edit:["listings.edit"],listings_delete:["listings.delete"],wanted:["wanted.edit"],intake:["intake.edit"],
+  reports:["reports.edit"],reviews:["reviews.edit"],users_view:["users.view"],users_edit:["users.edit"],users_delete:["users.delete"],passwords:["x.passwords"],
+  verify:["x.verify"],login_as:["x.login_as"],agencies:["agencies.edit","services.edit"],feedback:["feedback.edit"],tickets:["tickets.edit"],notify:["msgs.edit"],
+  campaigns:["campaigns.edit"],featured:["featured.edit"],social:["social.edit"],ads:["ads.edit"],engage:["engage.edit"],projects:["projects.edit"],
+  rewards:["rewards.edit"],homepage:["homepage.edit"],design:["design.edit"],contact:["contact.edit"],geo:["geo.edit"],types:["types.edit"],stats:["stats.view"],
+  settings:["settings.edit"],bot_cfg:["bot.edit"],storage:["storage.edit"],audit:["audit.view"]};
+function aaExpand(list){ var out={}; (list||[]).forEach(function(k){ out[k]=1; var m=/^([a-z_]+)\.(view|edit|delete)$/.exec(k); if(m&&k.indexOf("x.")!==0){ out[m[1]+".view"]=1; if(m[2]==="delete") out[m[1]+".edit"]=1 } }); return Object.keys(out) }
+window.can=function(p){ if(p==="dashboard"||ADM.isSuper) return true; var pm=ADM.perms||[];
+  if(String(p).indexOf(".")>-1) return pm.indexOf(p)>-1;
+  return (AA_LEGACY[p]||[p]).some(function(k){ return pm.indexOf(k)>-1 }) };
+TAB_PERM={dashboard:"dashboard",listings:"listings.view",intake:"intake.view",wanted_adm:"wanted.view",reports:"reports.view",photos:"photos.view",
+  users:["users.view","x.verify"],agencies_adm:"agencies.view",services_adm:"services.view",reviews:"reviews.view",inquiries_adm:"inquiries.view",
+  feedback:"feedback.view",tickets:"tickets.view",msgs:"msgs.view",campaigns:"campaigns.view",outreach:"outreach.view",social:"social.view",
+  featured:["featured.view","rewards.view"],ads:"ads.view",promopage:"ads.view",banners:"homepage.view",engage:"engage.view",placements:"engage.view",
+  projects_adm:"projects.view",stats:"stats.view",lperf:"lperf.view",guides:"homepage.view",mainpage:"homepage.view",design:"design.view",
+  contact:"contact.view",settings:"settings.view",intake_cfg:"bot.view",geo:"geo.view",maps:"geo.view",types:"types.view",audit:"audit.view",
+  storage:"storage.view",house:"house.view",countries:"super",admins:"super",danger:"super"};
+function aaPageRow(k){ var r=null; ADM_PAGES.forEach(function(s){ s[1].forEach(function(x){ if(x[0]===k) r=x }) }); return r }
+function aaLevelOf(sel,k){ return sel.indexOf(k+".delete")>-1?3:sel.indexOf(k+".edit")>-1?2:sel.indexOf(k+".view")>-1?1:0 }
 // the grouped checkboxes + a «role» picker that fills them; cls = the checkbox class the save handler reads
 function permPicker(sel,cls){ sel=sel||[];
   return '<div class="permpick"><div class="permroles"><span>'+GX("pRoleL")+'</span>'+Object.keys(ADM_ROLES).map(function(r){ return '<button type="button" class="ab" data-permrole="'+r+'" data-permcls="'+cls+'">'+GX("pRole_"+r)+'</button>' }).join("")+
@@ -3686,6 +3767,14 @@ function aaCss(){ if(document.getElementById("aaCss")) return; var st=document.c
   ".tmcard.aa-flash{outline:2px solid var(--ok);outline-offset:2px;transition:outline-color .6s}",
   ".aa-imp{position:sticky;top:62px;z-index:25;display:flex;align-items:center;gap:12px;flex-wrap:wrap;margin:0 0 14px;padding:12px 14px;border-radius:12px;background:#C4881F;color:#fff;font-size:13.5px;line-height:1.6;box-shadow:0 6px 18px rgba(196,136,31,.35)}",
   ".aa-imp span{flex:1 1 260px}.aa-imp .btn-n{background:#fff;color:#14213D;border-color:#fff}",
+  ".aa-mx{border:1px solid var(--line);border-radius:12px;overflow:hidden;background:var(--card)}",
+  ".aa-mxs+.aa-mxs{border-top:1px solid var(--line)}.aa-mxh{padding:9px 14px;background:var(--page);font-weight:700;font-size:13.5px;color:var(--ink)}.aa-mxh small{font-weight:400;color:var(--grey);font-size:12px}",
+  ".aa-mxr{display:flex;align-items:center;gap:12px;padding:9px 14px;border-top:1px solid var(--line);flex-wrap:wrap}.aa-mxn{flex:1 1 220px;min-width:0}.aa-mxn b{font-size:13.5px;font-weight:600;color:var(--ink)}.aa-mxn small{display:block;color:var(--grey);font-size:12px;margin-top:1px}",
+  ".aa-seg2{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:none}",
+  ".aa-seg2 label{position:relative;padding:6px 12px;font-size:12.5px;color:var(--grey);cursor:pointer;user-select:none;min-width:44px;text-align:center}.aa-seg2 label+label{border-inline-start:1px solid var(--line)}",
+  ".aa-seg2 input{position:absolute;opacity:0;pointer-events:none}.aa-seg2 label.on{background:var(--navy);color:#fff;font-weight:700}.aa-seg2 label.on.z{background:var(--page);color:var(--ink)}.aa-seg2 label.on.d{background:var(--danger);color:#fff}",
+  ".aa-seg2 label:focus-within{outline:2px solid var(--gold);outline-offset:-2px}",
+  ".aa-x{display:flex;align-items:flex-start;gap:10px;padding:10px 14px;border-top:1px solid var(--line);cursor:pointer}.aa-x input{margin-top:3px}.aa-x b{font-size:13.5px;font-weight:600;color:var(--ink)}.aa-x small{display:block;color:var(--grey);font-size:12px}",
   ".aa-help{margin-top:18px;color:var(--grey);font-size:13px;line-height:1.8}.aa-help summary{cursor:pointer;font-weight:600;color:var(--ink)}"
   ].join(""); document.head.appendChild(st) }
 function aaCname(cc){ return countryName(countryOf(cc)||{code:cc})||cc }
@@ -3696,22 +3785,39 @@ function aaPermCount(n){ if(!n) return aaL({ar:"بدون صلاحيات",en:"no 
   if(L!=="ar") return n+" "+aaL({en:"permissions",de:"Rechte"});
   return n===1?"صلاحية وحدة":n===2?"صلاحيتين":n<=10?n+" صلاحيات":n+" صلاحية" }
 // the pages an admin with these permissions sees in the menu (same rule as canTab, without the super-only pages)
-function aaPagesFor(perms){ var lbl=ADM._LBL||{}, out=[];
+function aaPagesFor(perms){ var lbl=ADM._LBL||{}, out=[]; perms=aaExpand(perms);
   Object.keys(TAB_PERM).forEach(function(k){ var p=TAB_PERM[k]; if(p==="super"||!lbl[k]) return; var ok=Array.isArray(p)?p.some(function(x){ return perms.indexOf(x)>-1 }):perms.indexOf(p)>-1; if(ok) out.push(lbl[k]) });
   return out }
 function aaPagesHtml(perms){ var pg=aaPagesFor(perms);
   return '<b>'+aaL({ar:"الصفحات اللي رح تطلعلو بالقائمة:",en:"Pages they will see in the menu:",de:"Seiten im Menü:"})+'</b> '+
     (pg.length?pg.map(function(x){ return '<span class="chip">'+esc(x)+'</span>' }).join(""):aaL({ar:"ولا صفحة لسا (بيشوف الرئيسية بس).",en:"none yet (home only).",de:"noch keine (nur Start)."})) }
-// permissions, grouped: a group box ticks the whole group, every permission says what it does, sensitive ones are marked
-function aaPermsHtml(sel,cls){ sel=sel||[];
+// the permission table: one row per page with its levels, then the sensitive switches, then the pages line
+function aaPermsHtml(sel,cls){ sel=aaExpand(sel||[]);
   return '<div class="aa-roles"><span>'+aaL({ar:"ابدأ من قالب جاهز:",en:"Start from a template:",de:"Vorlage:"})+'</span>'+
       Object.keys(ADM_ROLES).map(function(r){ return '<button type="button" class="ab" data-aarole="'+r+'" data-aacls="'+cls+'">'+GX("pRole_"+r)+'</button>' }).join("")+
       '<button type="button" class="ab" data-aarole="" data-aacls="'+cls+'">'+aaL({ar:"مسح الكل",en:"Clear all",de:"Alle abwählen"})+'</button></div>'+
-    '<div class="aa-pgs">'+ADM_PERMS.map(function(g,gi){ var n=g[1].filter(function(p){ return sel.indexOf(p)>-1 }).length;
-      return '<div class="aa-pg"><div class="aa-pgh"><label><input type="checkbox" class="aaGrp" data-aacls="'+cls+'" data-grp="'+gi+'"'+(n===g[1].length?' checked':'')+'>'+GX(g[0])+'</label><span class="aa-pgn'+(n?' some':'')+'" data-grpn="'+gi+'">'+n+'/'+g[1].length+'</span></div>'+
-        '<div>'+g[1].map(function(p){ var d=GX_T["ph_"+p]?GX("ph_"+p):"", lb=permLabel(p);
-          return '<label class="aa-p"><input type="checkbox" class="'+cls+'" value="'+p+'" data-grp="'+gi+'"'+(sel.indexOf(p)>-1?' checked':'')+'><span><b>'+esc(lb)+'</b>'+(AA_SENSITIVE.indexOf(p)>-1?'<em class="aa-sens">'+aaL({ar:"حساسة",en:"sensitive",de:"heikel"})+'</em>':'')+(d&&d!==lb?'<small>'+esc(d)+'</small>':'')+'</span></label>' }).join("")+'</div></div>' }).join("")+'</div>'+
+    '<div class="aa-mx" data-aamx="'+cls+'">'+ADM_PAGES.map(function(s){
+      return '<div class="aa-mxs"><div class="aa-mxh">'+esc(aaL(s[0]))+'</div>'+s[1].map(function(r){ var cur=aaLevelOf(sel,r[0]), b="";
+        for(var l=0;l<=r[1];l++) b+='<label class="'+(cur===l?'on':'')+(l===0?' z':'')+(l===3?' d':'')+'"><input type="radio" name="'+cls+'_'+r[0]+'" value="'+l+'" data-aapg="'+r[0]+'"'+(cur===l?' checked':'')+'>'+esc(aaL(AA_LV[l]))+'</label>';
+        return '<div class="aa-mxr"><div class="aa-mxn"><b>'+esc(aaL(r[2]))+'</b>'+(r[3]?'<small>'+esc(aaL(r[3]))+'</small>':'')+'</div><div class="aa-seg2" role="radiogroup" aria-label="'+esc(aaL(r[2]))+'">'+b+'</div></div>' }).join("")+'</div>' }).join("")+
+    '<div class="aa-mxs"><div class="aa-mxh">'+aaL({ar:"أشيا حساسة",en:"Sensitive actions",de:"Heikle Aktionen"})+' <small>'+aaL({ar:"كل وحدة لحالها، مطفية إلا إذا شغّلتها",en:"each on its own, off unless you turn it on",de:"einzeln, standardmäßig aus"})+'</small></div>'+
+      AA_X.map(function(x){ return '<label class="aa-x"><input type="checkbox" class="'+cls+'X" value="'+x[0]+'"'+(sel.indexOf(x[0])>-1?' checked':'')+'><span><b>'+esc(aaL(x[1]))+'</b><em class="aa-sens">'+aaL({ar:"حساسة",en:"sensitive",de:"heikel"})+'</em>'+(x[2]?'<small>'+esc(aaL(x[2]))+'</small>':'')+'</span></label>' }).join("")+'</div></div>'+
     '<div class="aa-pages" data-aapages="'+cls+'">'+aaPagesHtml(sel)+'</div>' }
+function aaCollect(cls){ var out=[];
+  $$('[data-aamx="'+cls+'"] input[type=radio]:checked').forEach(function(i){ var l=+i.value; if(l>0) out.push(i.dataset.aapg+"."+AA_LVK[l]) });
+  $$("input."+cls+"X:checked").forEach(function(c){ out.push(c.value) });
+  return out }
+function aaApplyRole(cls,role){ var set=aaExpand(ADM_ROLES[role]||[]);
+  $$('[data-aamx="'+cls+'"] input[type=radio]').forEach(function(i){ i.checked = +i.value===aaLevelOf(set,i.dataset.aapg) });
+  $$("input."+cls+"X").forEach(function(c){ c.checked=false }) }
+function aaPermSum(list){ list=aaExpand(list||[]); var pages=AA_PAGE_KEYS.filter(function(k){ return list.indexOf(k+".view")>-1 }).length, x=list.filter(function(k){ return k.indexOf("x.")===0 }).length;
+  if(!pages&&!x) return aaL({ar:"بدون صلاحيات",en:"no permissions",de:"keine Rechte"});
+  return (L==="ar"?pages+" صفحات":pages+" "+aaL({en:"pages",de:"Seiten"}))+(x?' · <span style="color:var(--danger)">'+x+' '+aaL({ar:"حساسة",en:"sensitive",de:"heikel"})+'</span>':'') }
+function aaPermChips(a){ if(a.is_super_admin) return '<span class="chip gold">'+t("allPermissions")+'</span>'; var p=aaExpand(a.permissions||[]);
+  var rows=AA_PAGE_KEYS.map(function(k){ var l=aaLevelOf(p,k); return l?'<span class="chip">'+esc(aaL(aaPageRow(k)[2]))+': '+esc(aaL(AA_LV[l]))+'</span>':'' }).filter(Boolean);
+  var xs=AA_X.filter(function(x){ return p.indexOf(x[0])>-1 }).map(function(x){ return '<span class="chip" style="color:var(--danger)">'+esc(aaL(x[1]))+'</span>' });
+  if(!rows.length&&!xs.length) return '<span class="chip muted">'+aaL({ar:"بدون صلاحيات",en:"No permissions",de:"Keine Rechte"})+'</span>';
+  var all=xs.concat(rows); return all.slice(0,6).join("")+(all.length>6?'<span class="chip muted">+'+(all.length-6)+'</span>':'') }
 function aaCountriesHtml(sel,cls){ return '<div class="aa-cs">'+(ADM.countries||[]).map(function(c){ var on=(sel||[]).indexOf(c.code)>-1;
   return '<label class="'+(on?'on':'')+'"><input type="checkbox" class="'+cls+'" value="'+esc(c.code)+'"'+(on?' checked':'')+'>'+flagOf(c.code)+' '+esc(countryName(c))+'</label>' }).join("")+'</div>' }
 function aaResHtml(A){
@@ -3723,7 +3829,7 @@ function aaResHtml(A){
 function aaSumHtml(A){ var who=aaWho(A);
   return (who?'<b>«'+esc(who)+'»</b> ':aaL({ar:"المشرف ",en:"The admin ",de:"Der Admin "}))+aaL({ar:"رح يدير: ",en:"will manage: ",de:"verwaltet: "})+
     (A.cs.length?A.cs.map(function(c){ return flagOf(c)+' '+esc(aaCname(c)) }).join("، "):'<span style="color:var(--danger)">'+aaL({ar:"لسا ما اخترت دولة",en:"no country chosen yet",de:"noch kein Land"})+'</span>')+
-    ' · '+aaPermCount(A.perms.length) }
+    ' · '+aaPermSum(A.perms) }
 function aaFormHtml(A){ var step=function(n,txt,done){ return '<div class="aa-step'+(done?' done':'')+'" id="aaStep'+n+'"><span class="aa-num">'+(done?'✓':n)+'</span>'+txt+'</div>' };
   var h='<div class="aa-panel" id="aaPanel"><div class="aa-ph"><b>'+aaL({ar:"إضافة مشرف",en:"Add an admin",de:"Admin hinzufügen"})+'</b><button type="button" class="ab" id="aaClose">'+t("cancel")+'</button></div>';
   h+=step(1,aaL({ar:"مين بدك تعمله مشرف؟",en:"Who should be an admin?",de:"Wer soll Admin werden?"}),aaWhoOk(A));
@@ -3744,9 +3850,6 @@ function aaFormHtml(A){ var step=function(n,txt,done){ return '<div class="aa-st
   h+='<div class="aa-foot"><div class="aa-sum" id="aaSum">'+aaSumHtml(A)+'</div><button type="button" class="btn-n" id="aaSave"'+(A.busy?' disabled':'')+'>'+(A.busy?'…':aaL({ar:"إضافة المشرف",en:"Add admin",de:"Admin hinzufügen"}))+'</button>'+
     (A.msg?'<div class="aa-err" id="aaErr" role="alert">'+esc(A.msg)+'</div>':'')+'</div></div>';
   return h }
-function aaPermChips(a){ if(a.is_super_admin) return '<span class="chip gold">'+t("allPermissions")+'</span>'; var p=a.permissions||[];
-  if(!p.length) return '<span class="chip muted">'+aaL({ar:"بدون صلاحيات",en:"No permissions",de:"Keine Rechte"})+'</span>';
-  return p.slice(0,5).map(function(x){ return '<span class="chip">'+permLabel(x)+'</span>' }).join("")+(p.length>5?'<span class="chip muted" title="'+esc(p.slice(5).map(permLabel).join("، "))+'">+'+(p.length-5)+'</span>':'') }
 function aaListHtml(admins){
   if(!admins.length) return '<div class="done2"><b>'+(ADM._adminsErr?esc(ADM._adminsErr):ADM._adminsDone?GX("noAdminsYet"):t("loading"))+'</b></div>';
   var ask=ADM.aaAsk||{};
@@ -3782,16 +3885,13 @@ function aaSync(){ var A=ADM.aa; if(!A) return; var g=function(id){ var e=$("#"+
   if(A.mode==="new"){ if((v=g("aaName"))!==undefined) A.name=v; if((v=g("aaCC"))!==undefined) A.cc=v; if((v=g("aaPhone"))!==undefined) A.phone=v; if((v=g("aaPass"))!==undefined) A.pass=v }
   else if((v=g("aaQ"))!==undefined) A.q=v;
   if($("#aaCs")) A.cs=$$(".aaCountry:checked").map(function(c){ return c.value });
-  if($("#aaPerms")) A.perms=$$(".aaPerm:checked").map(function(c){ return c.value }) }
+  if($("#aaPerms")) A.perms=aaCollect("aaPerm") }
 // small live updates without a redraw: step ticks, group counts, the pages line, the summary
 function aaLive(){ var A=ADM.aa; if(A){ aaSync();
     [[1,aaWhoOk(A)],[2,A.cs.length>0],[3,A.perms.length>0]].forEach(function(x){ var st=$("#aaStep"+x[0]); if(st){ st.classList.toggle("done",!!x[1]); st.querySelector(".aa-num").textContent=x[1]?"✓":x[0] } });
     var s=$("#aaSum"); if(s) s.innerHTML=aaSumHtml(A) }
-  ["aaPerm","editPerm"].forEach(function(cls){ var box=$('[data-aapages="'+cls+'"]'); if(!box) return; var wrap=box.parentElement;
-    box.innerHTML=aaPagesHtml($$("input."+cls+":checked").map(function(c){ return c.value }));
-    ADM_PERMS.forEach(function(g,gi){ var all=wrap.querySelectorAll("input."+cls+'[data-grp="'+gi+'"]'), n=[].filter.call(all,function(c){ return c.checked }).length;
-      var gb=wrap.querySelector('.aaGrp[data-grp="'+gi+'"]'); if(gb){ gb.checked=n===all.length; gb.indeterminate=n>0&&n<all.length }
-      var gn=wrap.querySelector('[data-grpn="'+gi+'"]'); if(gn){ gn.textContent=n+"/"+all.length; gn.classList.toggle("some",n>0) } }) });
+  ["aaPerm","editPerm"].forEach(function(cls){ var box=$('[data-aapages="'+cls+'"]'); if(!box) return; box.innerHTML=aaPagesHtml(aaExpand(aaCollect(cls)));
+    $$('[data-aamx="'+cls+'"] .aa-seg2 label').forEach(function(l){ var i=l.querySelector("input"); l.classList.toggle("on",!!(i&&i.checked)) }) });
   $$(".aa-cs label").forEach(function(l){ var i=l.querySelector("input"); if(i) l.classList.toggle("on",i.checked) }) }
 function aaErrText(m){ m=String(m||"");
   if(/already an admin/i.test(m)) return aaL({ar:"هالشخص مشرف من قبل.",en:"This person is already an admin.",de:"Bereits Admin."});
@@ -3832,21 +3932,16 @@ function admAdminsWire(){ var A=ADM.aa;
   if($("#aaSave")) $("#aaSave").onclick=aaSave;
   // typing anywhere in the form keeps the state; ticks update the counts, the pages line and the summary
   var panel=$("#aaPanel"); if(panel) panel.oninput=function(e){ if(e.target.type!=="checkbox") aaLive() };   // ticks go through their own change handlers (the input event comes first and would undo a group tick)
-  // role templates, group boxes and «doing needs seeing» for both the add form and the edit form
-  $$("[data-aarole]").forEach(function(b){ b.onclick=function(){ var set=ADM_ROLES[this.dataset.aarole]||[], cls=this.dataset.aacls; $$("input."+cls).forEach(function(c){ c.checked=set.indexOf(c.value)>-1 }); aaLive() } });
-  $$(".aaGrp").forEach(function(g){ g.onchange=function(){ var on=this.checked, cls=this.dataset.aacls, gi=this.dataset.grp, wrap=this.closest(".aa-pgs"); wrap.querySelectorAll("input."+cls+'[data-grp="'+gi+'"]').forEach(function(c){ c.checked=on });
-    if(on) ADM_PERMS[+gi][1].forEach(function(p){ var need=AA_NEEDS[p]; if(need){ var nb=wrap.querySelector("input."+cls+'[value="'+need+'"]'); if(nb) nb.checked=true } }); aaLive() } });
-  ["aaPerm","editPerm"].forEach(function(cls){ $$("input."+cls).forEach(function(c){ c.addEventListener("change",function(){ var wrap=this.closest(".aa-pgs"); if(!wrap) return;
-    if(this.checked && AA_NEEDS[this.value]){ var nb=wrap.querySelector("input."+cls+'[value="'+AA_NEEDS[this.value]+'"]'); if(nb) nb.checked=true }
-    if(!this.checked){ var v=this.value; Object.keys(AA_NEEDS).forEach(function(k){ if(AA_NEEDS[k]===v){ var d=wrap.querySelector("input."+cls+'[value="'+k+'"]'); if(d) d.checked=false } }) }
-    aaLive() }) }) });
+  // templates and the table rows, for both the add form and the edit form
+  $$("[data-aarole]").forEach(function(b){ b.onclick=function(){ aaApplyRole(this.dataset.aacls,this.dataset.aarole); aaLive() } });
+  $$(".aa-mx input").forEach(function(i){ i.addEventListener("change",aaLive) });
   $$(".aa-cs input").forEach(function(i){ i.addEventListener("change",aaLive) });
   aaLive();
   // existing admins: edit, and the on-card questions (remove / unpair / new password)
   $$("[data-editperms]").forEach(function(e){ e.onclick=function(){ ADM.editPermsFor=ADM.editPermsFor===this.dataset.editperms?null:this.dataset.editperms; ADM.aaAsk=null; render() } });
   if($("#aEditPermsCancel")) $("#aEditPermsCancel").onclick=function(){ ADM.editPermsFor=null; render() };
   $$("[data-saveperms]").forEach(function(e){ e.onclick=async function(){ var id=this.dataset.saveperms, btn=this;
-    var perms=$$(".editPerm:checked").map(function(c){ return c.value }), cs=$$(".editCountry:checked").map(function(c){ return c.value });
+    var perms=aaCollect("editPerm"), cs=$$(".editCountry:checked").map(function(c){ return c.value });
     if(!cs.length){ admToast(aaL({ar:"اختار دولة وحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}),"bad"); return }
     btn.disabled=true;
     try{ await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:perms,p_countries:cs}); ADM.editPermsFor=null; await aaReloadAdmins(); admToast(t("savedOk")) }
