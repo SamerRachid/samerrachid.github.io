@@ -18,10 +18,10 @@ begin
      where role <> 'admin'
        and ( (length(d) >= 4 and regexp_replace(coalesce(phone,''), '\D', '', 'g') like '%'||d||'%')
           or coalesce(member_no::text,'') ilike q
-          or (coalesce(name,'')||' '||coalesce(family_name,'')) ilike '%'||q||'%'
+          or translate(lower(coalesce(name,'')||' '||coalesce(family_name,'')), 'أإآىة', 'ااايه') like '%'||translate(lower(q), 'أإآىة', 'ااايه')||'%'
           or coalesce(username,'') ilike '%'||q||'%' )
      order by created_at desc
-     limit 12) x), '[]'::json);
+     limit 12) x), '[]'::json);   -- names: أ/إ/آ = ا, ى = ي, ة = ه (2026-11-28 owner: suggestions while typing)
 end $$;
 
 create or replace function public.bk_admin_promote_member(p_token text, p_user uuid, p_permissions text[], p_countries text[] default null)
