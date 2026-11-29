@@ -653,7 +653,7 @@ function adminView(){
        return '<tr><td>'+(r.target_name||"—")+'</td><td>'+(r.author_name||"—")+'</td>'+
        '<td class="ltr" style="color:var(--gold)">'+stars(r.stars)+'</td>'+
        '<td style="max-width:320px;white-space:normal;color:var(--grey)">'+(r.body?esc(r.body):'<span style="opacity:.5">—</span>')+'</td>'+
-       '<td><button class="ab bad" data-delreview="'+r.id+'">'+t("del")+'</button></td></tr>'}).join("")+
+       '<td>'+(can("reviews.delete")?'<button class="ab bad" data-delreview="'+r.id+'">'+t("del")+'</button>':'')+'</td></tr>'}).join("")+
      '</tbody></table></div>'
    : '<div class="done2"><b>'+t("noReviewsAdmin")+'</b></div>';
  }
@@ -852,7 +852,7 @@ function adminView(){
             (it.label?'<span style="position:absolute;bottom:2px;inset-inline-start:4px;inset-inline-end:4px;font-size:10px;color:#fff;background:rgba(9,14,26,.65);border-radius:4px;padding:1px 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" class="ltr">'+esc(it.label)+(it.uploadedAt?' · '+dateFmt(it.uploadedAt):'')+'</span>':'')+
             (it.isUsed
              ? '<span class="aused" style="position:absolute;top:4px;inset-inline-start:4px;font-size:9px;font-weight:600;border-radius:4px;padding:1px 5px">'+t("adStorageInUse")+'</span>'
-             : (it.deletePath?'<button type="button" class="ab bad" data-delfile="'+it.deletePath+'" style="position:absolute;top:4px;inset-inline-end:4px;padding:2px 7px;font-size:11px">'+t("del")+'</button>':''))+
+             : (it.deletePath&&can("photos.delete")?'<button type="button" class="ab bad" data-delfile="'+it.deletePath+'" style="position:absolute;top:4px;inset-inline-end:4px;padding:2px 7px;font-size:11px">'+t("del")+'</button>':''))+
           '</div>';
         }).join("")+
        '</div>'+admMoreBtn(mAll,admShown(mKey,50),mKey,50)));
@@ -880,7 +880,7 @@ function adminView(){
         '<img class="lb-img" src="'+vp.url+'" alt="">'+
         '<div style="position:absolute;bottom:60px;display:flex;gap:10px">'+
          '<a class="btn-n" href="'+vp.url+'" download target="_blank" rel="noopener">'+t("saveToDevice")+'</a>'+
-         '<button type="button" class="ab bad" id="photoViewerDelete">'+t("del")+'</button>'+
+         (can("photos.delete")?'<button type="button" class="ab bad" id="photoViewerDelete">'+t("del")+'</button>':'')+
         '</div></div>';
     }
   } else {
@@ -1148,7 +1148,7 @@ function adminWantedBody(){
         (w.status==="pending"?'<button type="button" class="ab bad" data-wadm="'+w.id+':rejected">'+GX("agReject")+'</button>':'')+'<button type="button" class="ab" data-wfeat="'+w.id+':'+(w.featured?"0":"1")+'">'+(w.featured?GX("wUnfeature"):GX("wFeature"))+'</button>'+
         (w.status==="open"?'<a class="ab" href="/wanted/'+w.id+'" target="_blank" rel="noopener">'+GX("agView")+'</a>':'')+'<button type="button" class="ab" data-wadedit="'+w.id+'">'+t("edit")+'</button>'+
         (w.status==="open"?'<button type="button" class="ab" data-wasend="'+w.id+':seeker">'+GX("wSendSeeker")+'</button><button type="button" class="ab" data-wasend="'+w.id+':owners">'+GX("wSendOwners")+'</button>':'')+
-        '<button type="button" class="ab bad" data-wadel="'+w.id+'">'+t("del")+'</button></div></div>' }).join("")+'</div></div></div>' }
+        (can("wanted.delete")?'<button type="button" class="ab bad" data-wadel="'+w.id+'">'+t("del")+'</button>':'')+'</div></div>' }).join("")+'</div></div></div>' }
 function adminProjectsBody(){
   var list=ADM_PJ, ed=ADM.pjEdit;
   var editor = ed ? adminProjectEditor(ed) : '';
@@ -4694,7 +4694,7 @@ function ikRow(x){
         ikOwnerCombo(d,x,String(x.id))+
         '<button type="button" class="ab ok" data-iksave="'+x.id+'">'+t("save")+'</button>'+
         (x.status!=="published" ? '<button type="button" class="ab" data-ikread="'+x.id+'">'+GX("ik_readAgain")+'</button><button type="button" class="ab ok" data-ikpub="'+x.id+':pending">'+GX("ik_pubPending")+'</button><button type="button" class="ab ok" data-ikpub="'+x.id+':live">'+GX("ik_pubLive")+'</button>'+(x.status!=="cancelled"?'<button type="button" class="ab" data-ikcancel="'+x.id+'">'+t("cancel")+'</button>':'') : '')+
-        '<button type="button" class="ab bad" data-ikdel="'+x.id+'">'+t("del")+'</button><span class="xmsg" id="ikMsg'+x.id+'"></span>'+
+        (can("intake.delete")?'<button type="button" class="ab bad" data-ikdel="'+x.id+'">'+t("del")+'</button>':'')+'<span class="xmsg" id="ikMsg'+x.id+'"></span>'+
       '</div></div>' : '')+
   '</div>' }
 /* ── Browsing accounts (owner, 2026-10-03): ten in-house members with no phone and the number hidden; the admin signs in as
@@ -5328,7 +5328,7 @@ function admListingDrawer(l,ls){
     (l.status==="hidden"?'<button class="ab ok" data-alive="'+l.id+'">'+GX("unhide")+'</button>':'')+
     (l.status==="live"?'<button class="ab" data-apend="'+l.id+'">'+t("hide")+'</button>':'')+
     '<a class="ab" href="'+pub+'" target="_blank" rel="noopener">↗ '+GX("lfPublic")+'</a>'+
-    '<button class="ab bad" data-adel="'+l.id+'">'+t("del")+'</button>';
+    (can("listings.delete")?'<button class="ab bad" data-adel="'+l.id+'">'+t("del")+'</button>':'');
   return '<aside class="ldrawer" id="lDrawer">'+
     '<div class="ld-hd"><span class="st st-'+l.status+'">'+admStLabel(l.status)+'</span><h2 class="ltr">'+esc(l.ref||l.id)+'</h2>'+(l.is_featured?'<span class="lstar" title="'+t("featuredBadgeDefault")+'">★</span>':'')+'<button type="button" class="lx" id="ldClose" aria-label="'+GX("lfClose")+'">✕</button></div>'+
     (l.cover?'<img class="ld-cover" src="'+esc(l.cover)+'" alt="">':'<div class="ld-cover ph">'+GX("lfNoPhotos")+'</div>')+
