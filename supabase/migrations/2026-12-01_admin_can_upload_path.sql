@@ -1,0 +1,6 @@
+-- 2026-12-01 (applied as admin_can_upload_path). Owner: admin Zeinab got «forbidden» uploading listing photos.
+-- bk-storage used bk_admin_can_path (delete-level: photos.delete/storage.delete) for sign-upload too.
+-- Added bk_admin_can_upload_path (same folders, EDIT permission: listings → photos.edit, ads → ads.edit, projects → projects.edit);
+-- bk-storage now calls it for sign-upload only; remove/move still use bk_admin_can_path. Grant: service_role only.
+-- Data same day: Zeinab (SYM1217) + photos.view, photos.edit (no delete). Test (rolled back): upload photo/video true, delete false, ads/library false.
+-- Full function text: select pg_get_functiondef('public.bk_admin_can_upload_path'::regproc);

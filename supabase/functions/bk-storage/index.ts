@@ -53,7 +53,9 @@ Deno.serve(async (req: Request) => {
   for (const p of list) {
     if (!safePath(p)) return json({ error: "bad path" }, 400);
     if (isAdmin) {   // the admin must hold the permission that owns this file (and, for listing files, the listing's country)
-      const { data: ok } = await sb.rpc("bk_admin_can_path", { p_token: token, p_path: p });
+      // 2026-12-01: an upload needs the folder's EDIT permission (bk_admin_can_upload_path); remove/move keep the delete check
+      const fn = action === "sign-upload" ? "bk_admin_can_upload_path" : "bk_admin_can_path";
+      const { data: ok } = await sb.rpc(fn, { p_token: token, p_path: p });
       if (ok !== true) return deny("forbidden");
       continue;
     }
