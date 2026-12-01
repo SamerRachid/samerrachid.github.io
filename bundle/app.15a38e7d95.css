@@ -3784,7 +3784,7 @@ body.mdw-open .mobfab{display:none}
 .adm{--a-page:#F4F2ED;--a-side:#FAFAF7;--a-ink:#1B2333;--a-ink2:#5B6475;--a-line:#E6E8EC;--a-hover:#EFEDE7;--a-top:#14213D;
   --p-ink:var(--a-ink);--p-ink2:var(--a-ink2);--p-line:var(--a-line);--p-line2:var(--a-line);--p-hover:var(--a-hover);--p-sel:#ECEAE3;--p-dark:#14213D;--p-darker:#14213D;
   background:var(--a-page);color:var(--a-ink)}
-.adm .adm-top{background:var(--a-top);height:56px}
+.adm .adm-top{background:var(--a-top);height:calc(56px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}
 .adm .adm-q,.adm .adm-top .ab,.adm .adm-lang{background:#22305A;border-color:#2C3B66;color:#fff}
 .adm .adm-top .ab:hover{background:#2C3B66;border-color:#3A4B7C}
 .adm .adm-top .adm-qbtn{display:none}
@@ -3816,7 +3816,7 @@ body.mdw-open .mobfab{display:none}
   .adm .asubtabs::-webkit-scrollbar{display:none}
   .adm .asubtabs button{flex:none;height:36px;border-radius:999px;padding:0 14px;font-size:13.5px;background:#fff;border:1px solid var(--a-line);color:var(--a-ink)}
   .adm .asubtabs button.on{background:#14213D;border-color:#14213D;color:#fff}
-  .adm .adm-top{height:52px;padding:0 12px;gap:8px}
+  .adm .adm-top{height:calc(52px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)));padding:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) 12px 0;gap:8px}   /* below the Android app's clock bar (2026-11-25) */
   .adm .adm-top .adm-lang,.adm .adm-top #aCountry,.adm .adm-top #adViewSite,.adm .adm-top #adRefresh,.adm .adm-top #adOut,.adm .adm-top .adm-me,.adm .adm-top .adm-sub{display:none}
   .adm .adm-top .adm-qbtn{display:inline-flex}
   .adm .adm-q{display:none}
@@ -4982,3 +4982,4 @@ html.adm-dark .adm .hs-tile{background:hsla(222,27%,13%,1)}
 html.adm-dark .adm .hs-tile-ic{background:hsla(39,39%,17%,1);color:hsla(38,79%,72%,1)}
 html.adm-dark .adm .hs-ver>i{background:hsla(220,8%,26%,1)}
 /* ADM-DARK:END */
+.fl .flt-wrap{display:flex;align-items:center;gap:8px;margin-top:8px}.fl .flt-wrap[hidden]{display:none}.fl .flt-lbl{flex:0 0 auto;font-size:13px;opacity:.75;white-space:nowrap}.fl .flt-wrap .flt-box{flex:1 1 auto;min-width:0;width:auto}

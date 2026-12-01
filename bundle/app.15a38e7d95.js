@@ -760,6 +760,23 @@ function floorLabel(f){
   if(L==="fr") return f===-1?"Sous-sol":f===0?"Rez-de-chaussée":(f===1?"1er étage":f+"e étage");
   return f===-1?"Basement":f===0?"Ground floor":(EN_ORD(f)+" floor");
 }
+/* «متعدد» (owner, 2026-11-30): a property on several floors (building, villa, mall, a shop with its basement…) is stored
+   as floor = null + floors_total = how many floors. The floor selects carry a «multi» option that opens a «كم طابق؟» box;
+   cards / the listing page read it back through floorText(). An apartment's floors_total (the building's height, filled
+   by the bot) never shows as «متعدد» because its floor is set. */
+function floorMultiLbl(){ return pickL({ar:"متعدد",en:"Multi-level",de:"Mehrere Etagen",fr:"Plusieurs niveaux"}) }
+function floorsWord(n){ n=+n; if(L==="ar") return n===2?"طابقين":(n<=10?n+" طوابق":n+" طابقاً"); if(L==="de") return n+" Etagen"; if(L==="fr") return n+" niveaux"; return n+" floors" }
+function isMultiFloor(x){ return (x.fl===""||x.fl===null||x.fl===undefined) && +x.flt>=2 && secOf(x.t)!=="land" }
+function hasFloor(x){ return (x.fl!==null&&x.fl!==undefined&&x.fl!=="") || isMultiFloor(x) }
+function floorText(x){ return isMultiFloor(x) ? floorMultiLbl()+" ("+floorsWord(x.flt)+")" : floorLabel(x.fl) }
+function floorOptions(cur){ var multi=cur==="multi";
+  return '<option value="">—</option><option value="multi"'+(multi?" selected":"")+'>'+floorMultiLbl()+'</option>'+
+    [-1,0].concat(Array.apply(null,{length:20}).map(function(_,n){return n+1}))
+     .map(function(v){return '<option value="'+v+'"'+(!multi&&cur!==""&&cur!=null&&String(v)===String(cur)?" selected":"")+'>'+floorLabel(v)+'</option>'}).join("") }
+function floorCountBox(id,val,show){ return '<div class="flt-wrap" id="'+id+'W"'+(show?'':' hidden')+'><span class="flt-lbl">'+pickL({ar:"عدد الطوابق",en:"Number of floors",de:"Anzahl Etagen",fr:"Nombre de niveaux"})+'</span><input type="number" id="'+id+'" class="flt-box" min="2" max="80" inputmode="numeric" autocomplete="off" value="'+(val||"")+'"></div>' }
+document.addEventListener("change",function(e){ var s=e.target; if(!s||(s.id!=="pfl"&&s.id!=="eFloor")) return;
+  var id=s.id==="pfl"?"pflt":"eFlt", w=document.getElementById(id+"W"), box=document.getElementById(id); if(!w||!box) return;
+  w.hidden=s.value!=="multi"; if(!w.hidden&&!box.value) box.value=2 });
 var LANDT=["plot","resid","agri","comm","indust","tourist"], COMMT=["shop","office","factory","warehouse","clinic","hotel","hall","showroom","station","workshop"];
 var RENT_ONLY_TYPES=["hotelapt","room"];   // «room» exists in Lebanon's list only
 var LANDT_SY=null, COMMT_SY=null;   // Syria's land / commercial families, restored before a country's own «sec» is applied
@@ -1764,7 +1781,7 @@ function card(x,i,isListView){
  var facts = '<div class="cfacts">'+
    (x.r?f(I.bed,x.r):'')+(x.b?f(I.bath,x.b):'')+(x.living&&isListView?f(I.sofa,x.living):'')+
    (x.m2?f(I.area,x.m2,t("sqm")):'')+
-   ((isListView && x.fl!==null&&x.fl!==undefined&&x.fl!=="")?'<span>'+I.floor+floorLabel(x.fl)+'</span>':'')+
+   ((isListView && hasFloor(x))?'<span>'+I.floor+floorText(x)+'</span>':'')+
    (isLand&&condName?'<span class="cfc">'+I.cond+condName+'</span>':'')+
   '</div>';
 
@@ -2251,7 +2268,7 @@ function listing(id){
  if(window._lastLid!==String(x.id)){ window._lastLid=String(x.id); GI=0; GVID_OFF=false }
  var nAll = IMGS.length+VOFF; if(GI>=nAll) GI=0;
  var onVid = !!(VOFF && GI===VIDX && !GVID_OFF), pi = GI<IMGS.length ? GI : 0, curImg = GI<IMGS.length ? IMGS[GI] : (VIDS.length?(VIDS[0].poster||""):"");
- var I=LICON, ar=L==="ar", isRent=x.d==="rent", hasFl=(x.fl!==null&&x.fl!==undefined&&x.fl!=="");
+ var I=LICON, ar=L==="ar", isRent=x.d==="rent", hasFl=hasFloor(x);
  var typeName=D.TYPES[x.t]?D.TYPES[x.t][li()]:"", condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
  var deedName=D.TABU[x.tb]?D.TABU[x.tb][li()]:"";
  var m2=function(){ return m2Txt(x) };
@@ -2305,7 +2322,7 @@ function listing(id){
    (x.r?fact(I.bed,'<span class="ltr">'+x.r+'</span>',t("kRooms")):'')+
    (x.b?fact(I.bath,'<span class="ltr">'+x.b+'</span>',t("kBaths")):'')+
    (x.living?fact(I.sofa,'<span class="ltr">'+x.living+'</span>',t("kLiving")):'')+
-   (hasFl?fact(I.floor,(x.fl>0?'<span class="ltr">'+x.fl+'</span>':floorLabel(x.fl)),t("kFloor")):'')+
+   (hasFl?(isMultiFloor(x)?fact(I.floor,floorsWord(x.flt),pickL({ar:"متعدد الطوابق",en:"Multi-level",de:"Mehrere Etagen",fr:"Plusieurs niveaux"})):fact(I.floor,(x.fl>0?'<span class="ltr">'+x.fl+'</span>':floorText(x)),t("kFloor"))):'')+
    (x.y?fact(I.cal,'<span class="ltr">'+x.y+'</span>',t("kYear")):'')+
    (condName?fact(I.cond,condName,t("kCond")):'')+
   '</section>';
@@ -2317,7 +2334,7 @@ function listing(id){
  if(!isRent && deedName) prop.push(row(t("deed"),strongDeed(x.tb)?'<span class="tabu-green">'+deedName+'</span>':deedName));
  if(x.r) prop.push(row(t("kRooms"),'<span class="ltr">'+x.r+'</span>'),row(t("kBaths"),'<span class="ltr">'+x.b+'</span>'));
  if(x.living) prop.push(row(t("kLiving"),'<span class="ltr">'+x.living+'</span>'));
- if(hasFl) prop.push(row(t("kFloor"),floorLabel(x.fl)));
+ if(hasFl) prop.push(row(t("kFloor"),floorText(x)));
  if(x.y) prop.push(row(t("kYear"),'<span class="ltr">'+x.y+'</span>'));
  if(x.dir&&D.DIR[x.dir]) prop.push(row(t("directionL"),D.DIR[x.dir][li()]));
  var loc=[row(t("gov"),gN(x.g)),row(t("area"),aN(x.a)),row(t("landmark"),x.lm||"")];
@@ -2545,10 +2562,7 @@ function post(){
   '<div class="fl homes-f"><label>'+t("kRooms")+'</label><input type="number" id="pr" autocomplete="off"></div>'+
   '<div class="fl homes-f"><label>'+t("kBaths")+'</label><input type="number" id="pb" autocomplete="off"></div>'+
   '<div class="fl livingroom-f" style="display:none"><label>'+t("kLiving")+'</label><input type="number" id="pLiving" autocomplete="off"></div></div>'+
-  '<div class="row3"><div class="fl homes-f"><label>'+t("kFloor")+'</label><select id="pfl">'+
-   '<option value="">—</option>'+[-1,0].concat(Array.apply(null,{length:20}).map(function(_,n){return n+1}))
-     .map(function(v){return '<option value="'+v+'">'+floorLabel(v)+'</option>'}).join("")+
-   '</select></div>'+
+  '<div class="row3"><div class="fl homes-f"><label>'+t("kFloor")+'</label><select id="pfl">'+floorOptions("")+'</select>'+floorCountBox("pflt","",false)+'</div>'+
   '<div class="fl homes-f"><label>'+t("kYear")+'</label><input type="number" id="py" autocomplete="off" placeholder=""></div>'+
   // the third cell of this row (owner, 2026-10-15: power hours are gone): lease length for a rental, living rooms for a
   // sale — syncForm() moves the one field that applies into it, so each field keeps a single element and its value
@@ -2722,10 +2736,7 @@ function editView(){
    '</select><div class="hintx">'+GX("edOwnerHint")+'</div></div>'+
    '<div class="hintx">'+GX("edBasicsHint")+'</div></div></div>' : '')+
 '<div class="blk"><h3 aria-level="2"><span class="n">2</span>'+t("detH")+'</h3><div class="in">'+
-  (secOf(x.t)==="land" ? '' : '<div class="row"><div class="fl"><label>'+t("kFloor")+'</label><select id="eFloor">'+
-   '<option value="">—</option>'+[-1,0].concat(Array.apply(null,{length:20}).map(function(_,n){return n+1}))
-     .map(function(v){return '<option value="'+v+'"'+(String(v)===String(x.fl)?" selected":"")+'>'+floorLabel(v)+'</option>'}).join("")+
-   '</select></div>'+
+  (secOf(x.t)==="land" ? '' : '<div class="row"><div class="fl"><label>'+t("kFloor")+'</label><select id="eFloor">'+floorOptions(isMultiFloor(x)?"multi":x.fl)+'</select>'+floorCountBox("eFlt",isMultiFloor(x)?x.flt:"",isMultiFloor(x))+'</div>'+
    '<div class="fl"><label>'+t("kYear")+'</label><input type="number" id="eYear" value="'+(x.y||"")+'" autocomplete="off"></div></div>')+
   '<div class="fl"><label class="req">'+t("cond")+'</label><div class="pick">'+pk(secOf(x.t)==="land"&&D.LANDC?D.LANDC:D.COND,"ecd",x.cd)+'</div></div>'+
   (x.d==="rent" ? '' : '<div class="fl"><label>'+t("deed")+'</label><div class="pick">'+pk(D.TABU,"etb",x.tb)+'</div></div>') +
@@ -5051,9 +5062,9 @@ function qfLocalRead(raw, geo, learned, home){
   if(dm.length) f.deal=dm[0].v;
   // property type: the earliest type word wins (the message names the property before its features)
   var T=[["hotelapt",/ (شقه|شقق) (مفروشه )?فندقيه| مفروش(ه)? (لل?ايجار |للاجار )?(ال)?يومي /],["duplex",/ (شقه )?دوبل(ي)?كس/],["terrace",/ (شقه|طابق) (تراس|سطح)| روف |^ تراس /],
-    ["studio",/ (ا)?ستو?ديو /],["suite",/ سويت /],["floor",/ طابق كامل /],["building",/ (بناء كامل|بنايه|عماره|بناء مؤلف|بناء من) /],
+    ["studio",/ (ا)?ستو?ديو /],["suite",/ سويت /],["floor",/ طابق كامل /],["building",/ (بناء كامل|بنايه|عماره|بناء مؤلف|بناء من|بناء [^ ]+ (طوابق|ادوار|طابق)|بناء (طابقين|طابقي)) /],
     ["villa",/ (فيلا|فيله|فيلل|فلل|فله|قصر|القصر) (?!(المؤتمرات|العدل|الشعب|الضيافه|الرئاسي|البلديه|الثقافه|العظم|الحير|النبلاء) )/],   /* «قصر» = a villa (2026-11-22) */["arab",/ (بيت|منزل|دار) (عربي|شامي)| حوش | ارض ديار /],["chalet",/ شاليه /],["clinic",/ عياده /],
-    ["restaurant",/ مطعم /],["hall",/ (صاله|قاعه) (افراح|مناسبات|احتفالات) /],["showroom",/ (صاله عرض|معرض) /],["station",/ (كازيه|محطه وقود|بنزينه) /],
+    ["mall",/ (مول|مولات|مجمع تجاري|مركز تجاري|سنتر تجاري|كومبلكس تجاري) /],["restaurant",/ مطعم /],["showroom",/(^ ?| (لل?ايجار|للاجار|للبيع|للبيع او الايجار) )صاله (?!(افراح|مناسبات|احتفالات|وغرف|و ?غرفه|و ?غرفتين|ومطبخ))| صاله (لل?ايجار|للاجار|للبيع|تجاريه|صناعيه|بمساحه|مساحتها|مساحه) /],   /* bare «صالة» naming the property (owner 2026-12-01: it stayed «محل»); «غرفتين وصالة» in a flat is not caught */["hall",/ (صاله|قاعه) (افراح|مناسبات|احتفالات) /],["showroom",/ (صاله عرض|معرض) /],["station",/ (كازيه|محطه وقود|بنزينه) /],
     ["hotel",/ (فندق|منشاه سياحيه) /],["workshop",/ (ورشه|معمل صغير) /],["factory",/ (معمل|مصنع) /],["warehouse",/ (مستودع|هنكار) (?!(خارجي|صغير|ملحق|مونه|للمونه|تخزين) )/],   // «مستودع خارجي 3×6» in a villa is a feature (2026-11-22)
     ["basement",/ قبو (تجاري|صناعي) /],["shop",/ (محل|محلات|دكان|محلين|صالون حلاقه|حلاقه نسائيه|كوافير|كافيه|كافيتريا|كافتيريا|مقهي) /],["farm",/ مزرعه /],
     ["agri",/ (ارض|قطعه ارض) زراعيه /],["resid",/ (ارض|قطعه ارض) سكنيه /],["comm",/ (ارض|قطعه ارض) تجاريه /],["indust",/ (ارض|قطعه ارض) صناعيه /],["tourist",/ (ارض|قطعه ارض) سياحيه /],
@@ -5458,6 +5469,7 @@ function applyQuickFill(f){
   set("plm", f.landmark||(f.area&&!areaPicked?f.area:null));
   set("pm2", f.area_m2); set("pr", f.rooms); set("pb", f.baths); set("pLiving", f.living_rooms);
   var fl=$("#pfl"); if(fl&&f.floor!=null&&hasOpt(fl,f.floor)){ fl.value=String(f.floor); fire(fl,"change") }
+  else if(fl&&f.floor==null&&+f.floors_total>=2&&["apartment","terrace","studio","suite","hotelapt","room","floor","fullfloor","gardenapt","penthouse"].indexOf(f.property_type)<0&&hasOpt(fl,"multi")){ fl.value="multi"; fire(fl,"change"); set("pflt", f.floors_total) }   // «بناء 5 طوابق» → متعدد · 5
   set("py", f.year_built); set("pel", f.power_hours);
   var rp=$("#pRentalPeriod"); if(rp&&f.rental_period&&hasOpt(rp,f.rental_period)){ rp.value=f.rental_period; fire(rp,"change") }   // the price label («الإيجار الشهري») follows
   set("pLease", f.lease_months); set("pAdv", f.advance_months); set("pDep", f.deposit_usd);
@@ -6943,7 +6955,9 @@ function wire(){
      patch.rooms = v("eRooms")?+v("eRooms"):null;
      patch.baths = v("eBaths")?+v("eBaths"):null;
      if($("#eLiving")) patch.living_rooms = v("eLiving")?+v("eLiving"):null;
-     patch.floor = v("eFloor")===""?null:+v("eFloor");
+     patch.floor = (v("eFloor")===""||v("eFloor")==="multi")?null:+v("eFloor");
+     if(v("eFloor")==="multi") patch.floors_total = Math.min(80,Math.max(2,parseInt(v("eFlt"),10)||2));
+     else if(EDIT.row&&isMultiFloor(EDIT.row)) patch.floors_total = null;   // «متعدد» switched off; an apartment's building height is left alone
      if($("#eYear")) patch.year_built = parseInt(v("eYear"),10)||null;
      if($("#eNegot")) patch.price_negotiable = !!$("#eNegot").checked;
      if($("#eWaok")) patch.accepts_whatsapp = !!$("#eWaok").checked;
@@ -8039,7 +8053,7 @@ function fromRow(r){
   var txt = r.description || "";
   return {id:r.id, ref:r.ref, cc:r.country_code||"SY", g:r.governorate_ar, a:r.area_ar||"",
     t:r.property_type, d:r.deal, p:r.price_usd, m2:r.area_m2,
-    r:r.rooms||0, b:r.baths||0, living:r.living_rooms||0, fl:(r.floor===null?"":r.floor), y:r.year_built||0,
+    r:r.rooms||0, b:r.baths||0, living:r.living_rooms||0, fl:(r.floor===null?"":r.floor), flt:r.floors_total||0, y:r.year_built||0,
     tb:r.tabu, cd:r.condition, v:0, ow:r.by_owner?1:0,
     el:r.power_hours||0, amp:r.generator_amps||0,
     vw:r.views||0, sv:r.saves||0,
@@ -8560,7 +8574,8 @@ async function savePost(){
       rooms: secOf(val("ptype"))==="land" ? null : (parseInt(val("pr"),10)||null),
       baths: secOf(val("ptype"))==="land" ? null : (parseInt(val("pb"),10)||null),
       living_rooms: LIVING_T.indexOf(val("ptype"))>-1 ? (parseInt(val("pLiving"),10)||null) : null,
-      floor: secOf(val("ptype"))==="land" || val("pfl")==="" ? null : parseInt(val("pfl"),10),
+      floor: secOf(val("ptype"))==="land" || val("pfl")==="" || val("pfl")==="multi" ? null : parseInt(val("pfl"),10),
+      floors_total: secOf(val("ptype"))!=="land" && val("pfl")==="multi" ? Math.min(80,Math.max(2,parseInt(val("pflt"),10)||2)) : null,
       year_built: secOf(val("ptype"))==="land" ? null : (parseInt(val("py"),10)||null),
       tabu: ($('input[name=dl]:checked')||{}).value==="rent"
               ? null

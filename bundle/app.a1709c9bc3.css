@@ -4982,3 +4982,4 @@ html.adm-dark .adm .hs-tile{background:hsla(222,27%,13%,1)}
 html.adm-dark .adm .hs-tile-ic{background:hsla(39,39%,17%,1);color:hsla(38,79%,72%,1)}
 html.adm-dark .adm .hs-ver>i{background:hsla(220,8%,26%,1)}
 /* ADM-DARK:END */
+.fl .flt-wrap{display:flex;align-items:center;gap:8px;margin-top:8px}.fl .flt-wrap[hidden]{display:none}.fl .flt-lbl{flex:0 0 auto;font-size:13px;opacity:.75;white-space:nowrap}.fl .flt-wrap .flt-box{flex:1 1 auto;min-width:0;width:auto}
