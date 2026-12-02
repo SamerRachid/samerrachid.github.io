@@ -1338,6 +1338,29 @@ footer{font-size:14px}
 .lacts button:hover{background:var(--navy-w)}
 .lacts button.danger,.lacts button.danger svg{color:var(--danger)}
 .lown{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+/* 2026-12-02 owner panel (own listing) + paused banner + my-ads pause */
+.lcontact.ownwrap{display:block}
+.ownp{border:1.5px solid var(--gold);border-radius:14px;padding:16px;display:grid;gap:12px;background:rgba(196,136,31,.06);width:100%;box-sizing:border-box;margin-top:14px}
+.ownp-h{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}.ownp-h b{font-size:16px}
+.ownp-exp{margin-inline-start:auto;font-size:13px;opacity:.85}
+.ownp-s{display:flex;gap:18px;font-size:13px;opacity:.85}.ownp-s span{display:inline-flex;gap:6px;align-items:center}
+.ownp .lbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0;text-decoration:none;box-sizing:border-box}
+.ownp-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ownp-f{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.ownp-f a{color:inherit;opacity:.85;text-decoration:underline;cursor:pointer}.ownp-f button{background:none;border:0;color:#E5867E;font:inherit;cursor:pointer;padding:6px 0}
+.ownp-ban{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;border:1.5px solid #E0A030;background:rgba(224,160,48,.12);border-radius:12px;padding:12px 16px;margin:12px 0;font-size:14px;line-height:1.6}
+.ownp-ban.prev{border-color:var(--line);background:rgba(127,127,127,.08)}
+.ownp-ban span{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ownp-ban .lbtn{width:auto;margin:0;margin-inline-start:auto;display:inline-flex;gap:8px;align-items:center;padding-inline:16px}
+.st-paused{background:var(--gold-w);color:var(--gold)}
+html body .mineBar .st.st-paused{background:rgba(224,160,48,.14)!important;border-color:rgba(224,160,48,.5)!important;color:#F0B45A!important}
+.adm .st-paused{background:var(--p-warn-bg);color:var(--p-warn)}
+html body .mineBar .ab.ab-resume{border-color:var(--gold)!important;color:var(--gold)!important}
+/* status (+ views, days left) on its own line, then the buttons in equal columns — no button left alone on a row */
+html body .mineBar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mbHead{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;grid-column:1/-1}
+.mineBar .ab{width:100%;margin:0;justify-content:center;white-space:nowrap;padding-inline:6px!important;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.mineBar .mb-wide,.mineBar .rwuse{grid-column:1/-1}
 .lsafe{background:var(--gold-w);border:1px solid #EDDCB6;border-radius:14px;padding:14px 16px;font-size:12.5px;color:#6B5518;line-height:1.7}
 .lsafe b{display:block;margin-bottom:3px;color:#5A4410}
 @media(max-width:960px){.lgrid{grid-template-columns:minmax(0,1fr);gap:16px}.lgal{min-width:0}.lmain{display:contents}.lside{position:static;order:1;margin-top:16px}.lsec{order:2}.lpage{padding-bottom:96px}}

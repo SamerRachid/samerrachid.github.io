@@ -3665,7 +3665,7 @@ function adminUsersBody(d){
           if(!ls.length) return '<div class="hintx">'+GX("uNoListings")+'</div>';
           return '<div class="ulist">'+ls.slice(0,30).map(function(l){
             var typeName=D.TYPES[l.property_type]?D.TYPES[l.property_type][li()]:(l.property_type||"");
-            var stLabel=l.status==="hidden"?GX("st_hidden"):l.status==="rejected"?GX("st_rejected"):(t("st_"+l.status)||l.status);
+            var stLabel=l.status==="paused"?GX("st_paused_adm"):l.status==="hidden"?GX("st_hidden"):l.status==="rejected"?GX("st_rejected"):(t("st_"+l.status)||l.status);
             return '<div class="ulrow"><b class="ltr adlink" data-open="'+l.id+'">'+(l.ref||l.id)+'</b><span>'+typeName+(l.area?' · '+l.area:'')+' · <i class="ltr">'+admPrice(l.price_usd)+'</i></span><span class="st st-'+l.status+'">'+stLabel+'</span><button class="ab" data-adopen="'+l.id+'">'+t("edit")+'</button></div>' }).join("")+
             (ls.length>30?'<div class="hintx ltr">+'+(ls.length-30)+'</div>':'')+'</div>' })()+'</div><div class="ld-sp"></div></aside>';
       drawer=html; })(ou) }
@@ -3695,7 +3695,7 @@ function adminUsersBody(d){
           if(!ls.length) return '<div class="hintx">'+GX("uNoListings")+'</div>';
           return '<div class="ulist">'+ls.slice(0,30).map(function(l){
             var typeName=D.TYPES[l.property_type]?D.TYPES[l.property_type][li()]:(l.property_type||"");
-            var stLabel=l.status==="hidden"?GX("st_hidden"):l.status==="rejected"?GX("st_rejected"):(t("st_"+l.status)||l.status);
+            var stLabel=l.status==="paused"?GX("st_paused_adm"):l.status==="hidden"?GX("st_hidden"):l.status==="rejected"?GX("st_rejected"):(t("st_"+l.status)||l.status);
             return '<div class="ulrow"><b class="ltr adlink" data-open="'+l.id+'">'+(l.ref||l.id)+'</b><span>'+typeName+(l.area?' · '+l.area:'')+' · <i class="ltr">'+admPrice(l.price_usd)+'</i></span><span class="st st-'+l.status+'">'+stLabel+'</span><button class="ab" data-adopen="'+l.id+'">'+t("edit")+'</button></div>' }).join("")+
             (ls.length>30?'<div class="hintx ltr">+'+(ls.length-30)+'</div>':'')+'</div>' })()+'</div>'+
         '</div></td></tr>';
@@ -4825,7 +4825,7 @@ function adminIntakeBody(mode){
   var notify='<div class="blk"><h3>'+GX("ik_ntfH")+'</h3><div class="in" id="ikNtf">'+
     '<div class="hintx" style="margin-bottom:10px">'+(nChats?GX("ik_ntfHint").replace("{n}",nChats):GX("ik_ntfNoChat"))+'</div>'+
     '<div class="chkgrid">'+nchk("notify_tg_on",GX("ik_ntfOn"))+'</div>'+
-    '<div class="acs-sub" style="margin-top:8px">'+GX("ik_ntfEvents")+'</div><div class="chkgrid">'+[["listing",GX("bellListings")],["agency",GX("bellAgencies")],["wanted",GX("bellWanted")],["verify",GX("bellVerify")],["intake",GX("bellIntake")],["report",GX("bellReports")],["feedback",GX("bellFeedback")]].map(function(e){ return nchk("notify_ev_"+e[0],e[1]) }).join("")+'</div>'+
+    '<div class="acs-sub" style="margin-top:8px">'+GX("ik_ntfEvents")+'</div><div class="chkgrid">'+[["listing",GX("bellListings")],["agency",GX("bellAgencies")],["wanted",GX("bellWanted")],["verify",GX("bellVerify")],["intake",GX("bellIntake")],["report",GX("bellReports")],["feedback",GX("bellFeedback")],["expiry",GX("bellExpiry")]].map(function(e){ return nchk("notify_ev_"+e[0],e[1]) }).join("")+'</div>'+
     '<div class="row3" style="margin-top:8px">'+nnum("notify_quiet_from",GX("ik_ntfQuietFrom"),"22")+nnum("notify_quiet_to",GX("ik_ntfQuietTo"),"8")+'<div class="fl"><label>'+GX("ik_ntfTz")+'</label><select data-ikc="notify_tz" data-ikt="str">'+tzs.map(function(z){ return '<option value="'+z[0]+'"'+(GSX("notify_tz","America/Toronto")===z[0]?' selected':'')+'>'+z[1]+'</option>' }).join("")+'</select></div></div>'+
     '<div class="hintx">'+GX("ik_ntfQuietHint")+'</div>'+
     '<div class="xactions"><button type="button" class="ab ok" id="ikNtfSave">'+t("save")+'</button><button type="button" class="ab" id="ikNtfTest">'+GX("ik_ntfTest")+'</button><span class="xmsg" id="ikNtfMsg"></span></div>'+
@@ -5087,7 +5087,7 @@ function admWhen(iso){
   return d.toLocaleDateString(L==="ar"?"ar-u-nu-latn":"en-GB",{day:"numeric",month:"short"}) + (d.getFullYear()!==n.getFullYear()?" "+d.getFullYear():"");
 }
 function admNormQ(s){ return String(s||"").toLowerCase().replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/[ً-ْـ]/g,"").replace(/\s+/g," ").trim() }
-function admStLabel(s){ return s==="hidden"?GX("st_hidden"):s==="rejected"?GX("st_rejected"):(t("st_"+s)||s) }
+function admStLabel(s){ return s==="paused"?GX("st_paused_adm"):s==="hidden"?GX("st_hidden"):s==="rejected"?GX("st_rejected"):(t("st_"+s)||s) }
 function admTypeName(l){ return D.TYPES[l.property_type]?D.TYPES[l.property_type][li()]:(l.property_type||"") }
 function admDealLabel(l){ return l.deal==="rent"?GX("lfForRent"):(Array.isArray(l.amenities)&&l.amenities.indexOf(SHARE_TAG)>-1)?GX("shareBadge"):GX("lfForSale") }
 function admListTitle(l){ return admTypeName(l)+' '+admDealLabel(l)+(l.area?' · '+esc(l.area):(l.gov?' · '+esc(l.gov):''))+(l.area_m2?' · <span class="ltr">'+(+l.area_m2).toLocaleString("en")+'</span> '+t("sqm"):'') }

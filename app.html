@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pK+WcAhkWZlxTOn6iuD6M5jh1skNBdRe5JwNfpktQbc=' 'sha256-SqjDXjIKDEI97K7aotZBbWhiBgiHFQlGh77vy9pEoh0=' 'sha256-qEqDRrdlQ4wKpbBJatqtj+FNMH+lYe1xfnvVTSvepfU=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-pK+WcAhkWZlxTOn6iuD6M5jh1skNBdRe5JwNfpktQbc=' 'sha256-SqjDXjIKDEI97K7aotZBbWhiBgiHFQlGh77vy9pEoh0=' 'sha256-X/0nLf2OHQHtu7quyvBHfxg/5PhPUqSTp05XKx1XZ9M=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -1485,6 +1485,29 @@ footer{font-size:14px}
 .lacts button:hover{background:var(--navy-w)}
 .lacts button.danger,.lacts button.danger svg{color:var(--danger)}
 .lown{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
+/* 2026-12-02 owner panel (own listing) + paused banner + my-ads pause */
+.lcontact.ownwrap{display:block}
+.ownp{border:1.5px solid var(--gold);border-radius:14px;padding:16px;display:grid;gap:12px;background:rgba(196,136,31,.06);width:100%;box-sizing:border-box;margin-top:14px}
+.ownp-h{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}.ownp-h b{font-size:16px}
+.ownp-exp{margin-inline-start:auto;font-size:13px;opacity:.85}
+.ownp-s{display:flex;gap:18px;font-size:13px;opacity:.85}.ownp-s span{display:inline-flex;gap:6px;align-items:center}
+.ownp .lbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0;text-decoration:none;box-sizing:border-box}
+.ownp-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ownp-f{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
+.ownp-f a{color:inherit;opacity:.85;text-decoration:underline;cursor:pointer}.ownp-f button{background:none;border:0;color:#E5867E;font:inherit;cursor:pointer;padding:6px 0}
+.ownp-ban{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;border:1.5px solid #E0A030;background:rgba(224,160,48,.12);border-radius:12px;padding:12px 16px;margin:0 0 14px;box-sizing:border-box;width:100%;font-size:14px;line-height:1.6}
+.ownp-ban.prev{border-color:var(--line);background:rgba(127,127,127,.08)}
+.ownp-ban span{display:inline-flex;gap:6px;align-items:center;flex-wrap:wrap}
+.ownp-ban .lbtn{width:auto;margin:0;margin-inline-start:auto;display:inline-flex;gap:8px;align-items:center;padding-inline:16px}
+.st-paused{background:var(--gold-w);color:var(--gold)}
+html body .mineBar .st.st-paused{background:rgba(224,160,48,.14)!important;border-color:rgba(224,160,48,.5)!important;color:#F0B45A!important}
+.adm .st-paused{background:var(--p-warn-bg);color:var(--p-warn)}
+html body .mineBar .ab.ab-resume{border-color:var(--gold)!important;color:var(--gold)!important}
+/* status (+ views, days left) on its own line, then the buttons in equal columns — no button left alone on a row */
+html body .mineBar{display:grid!important;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.mbHead{display:flex;align-items:center;gap:6px 10px;flex-wrap:wrap;grid-column:1/-1}
+.mineBar .ab{width:100%;margin:0;justify-content:center;white-space:nowrap;padding-inline:6px!important;text-align:center;overflow:hidden;text-overflow:ellipsis}
+.mineBar .mb-wide,.mineBar .rwuse{grid-column:1/-1}
 .lsafe{background:var(--gold-w);border:1px solid #EDDCB6;border-radius:14px;padding:14px 16px;font-size:12.5px;color:#6B5518;line-height:1.7}
 .lsafe b{display:block;margin-bottom:3px;color:#5A4410}
 @media(max-width:960px){.lgrid{grid-template-columns:minmax(0,1fr);gap:16px}.lgal{min-width:0}.lmain{display:contents}.lside{position:static;order:1;margin-top:16px}.lsec{order:2}.lpage{padding-bottom:96px}}
@@ -5512,6 +5535,8 @@ Object.assign(D.I18N.en, {"perm_campaigns":"Contacts & Campaigns","unsubDoneT":"
 Object.assign(D.I18N.de, {"perm_campaigns":"Kontakte & Kampagnen","unsubDoneT":"Abgemeldet","unsubDoneP":"Sie erhalten keine Marketing-E-Mails mehr von uns.","unsubFailT":"Abmeldung nicht möglich","unsubFailP":"Der Link ist ungültig oder abgelaufen. Kontaktieren Sie uns, falls das Problem weiterhin besteht.","reading":"Fotos werden vorbereitet"});
 Object.assign(FR_T, {"unsubDoneT":"Désinscription effectuée","unsubDoneP":"Vous ne recevrez plus d’e-mails marketing de notre part.","unsubFailT":"Désinscription impossible","unsubFailP":"Ce lien est invalide ou a expiré. Contactez-nous si le problème persiste."});
 D.I18N.fr=Object.assign({}, D.I18N.en, FR_T, {dir:"ltr", name:"Français"});
+// 2026-12-02: member pause — the status name everywhere a listing status shows
+(function(){ var P={ar:"موقوف مؤقتاً",en:"Paused",de:"Pausiert",fr:"En pause"}; Object.keys(P).forEach(function(k){ if(D.I18N[k]) D.I18N[k].st_paused=P[k] }) })();
 ["TYPES","TABU","COND","LANDC","DIR"].forEach(function(tb){ var o=D[tb]; if(!o) return; Object.keys(o).forEach(function(k){ if(Array.isArray(o[k])&&o[k].length===3) o[k].push((FR_LABELS[tb]||{})[k]||o[k][1]) }) });
 D.AMEN.fr=["Ascenseur","Parking","Chauffage central","Réservoir d'eau","Abonnement au générateur","Concierge","Internet","Porte blindée","Balcon","Climatisation","Énergie alternative"]; D.LANDAMEN.fr=["Clôture","Puits","Raccordé à l'électricité","Raccordé à l'eau","Route goudronnée","Terrain plat","Dans le plan d'urbanisme","Loti","Vue","Proche d'une route principale"]; D.GUIDES.fr=[["Titre de propriété","Vérifier un titre de propriété au cadastre","Où aller, quoi demander, quoi vérifier avant tout acompte."],["Titre de propriété","Ce que signifient les « parts » et leurs risques","Tabou vert ou parts, jugement de tribunal et procuration."],["Vente","Le transfert chez le notaire","Les documents, les frais, et qui doit être présent."],["Depuis l'étranger","Acheter depuis l'extérieur de la Syrie","Visites à distance et procuration légalisée à l'ambassade."]];
 ["AMEN","LANDAMEN","GUIDES","ABOUT"].forEach(function(tb){ if(D[tb]&&D[tb].en&&!D[tb].fr) D[tb].fr=D[tb].en });
@@ -6442,7 +6467,7 @@ async function storageUpload(path, file, opts){   // same {data,error} shape sup
 
 var MEMBER_FNS={bk_block_user:1,bk_my_blocks:1,bk_follow_user:1,bk_my_follows:1,bk_member_set_source:1,bk_member_channels:1,bk_member_consent:1,bk_agency_intake:1,bk_change_password:1,bk_change_phone:1,bk_edit:1,bk_heartbeat:1,bk_mark_notifications_read:1,bk_set_hide_phone:1,
   bk_me:1,bk_member_delete_message:1,bk_member_reply:1,bk_my_messages:1,bk_my_notifications:1,bk_my_listings:1,bk_own_delete:1,bk_delete_account:1,bk_my_rewards:1,bk_use_feature_credit:1,bk_set_account_type:1,
-  bk_own_status:1,bk_photo_add:1,bk_photo_del:1,bk_photo_order:1,bk_photo_set_poster:1,bk_own_phone_sync:1,bk_review_set:1,bk_save:1,bk_saved:1,bk_saved_full:1,
+  bk_own_status:1,bk_own_pause:1,bk_own_resume:1,bk_own_renew:1,bk_photo_add:1,bk_photo_del:1,bk_photo_order:1,bk_photo_set_poster:1,bk_own_phone_sync:1,bk_review_set:1,bk_save:1,bk_saved:1,bk_saved_full:1,
   bk_search_del:1,bk_search_list:1,bk_search_save:1,bk_set_avatar:1,bk_set_bio:1,bk_set_currency:1,
   bk_update_profile:1,bk_feedback:1,bk_report:1,bk_contact:1,bk_log_view:1};
 
@@ -6999,8 +7024,9 @@ function passesFilter(x, skipField){
   // pending (not-yet-approved) listings must never appear in public
   // search/browse results — only the owner (and admins, via a fully
   // separate admin data path) should ever see them before approval.
-  // "sold"/"rented" listings still show (with a stamp), same as before.
-  if(x.status && x.status!=="live" && x.status!=="sold" && x.status!=="rented"){
+  // owner 2026-12-02: sold / rented / paused listings leave search for everyone — they stay only in «إعلاناتي»
+  if(x.status==="sold"||x.status==="rented"||x.status==="paused") return false;
+  if(x.status && x.status!=="live"){
     if(!(USER && x.uid && x.uid===USER.id)) return false;
   }
   if(skipField!=="g" && (F.govs&&F.govs.length ? F.govs.indexOf(x.g)===-1 : (F.g&&x.g!==F.g))) return false;
@@ -7383,6 +7409,12 @@ function listing(id){
  // a listing still awaiting admin approval is only visible to its own
  // owner via a direct link — not to the general public, even if they
  // have the exact URL (e.g. shared before it was approved)
+ // owner 2026-12-02: a sold / rented / paused listing is the owner's alone — anyone else gets "not found"
+ if(x.status && x.status!=="live" && x.status!=="pending" && !(USER && x.uid && x.uid===USER.id)) return '<div class="wrap" style="max-width:520px;padding:56px 18px 80px"><div class="done2">'+
+   '<div class="tk" style="background:var(--navy-w);color:var(--navy)">?</div>'+
+   '<b style="font-size:18px">'+t("notFound")+'</b>'+
+   '<p style="color:var(--grey);font-size:14.5px;margin-top:6px">'+t("notFoundP")+'</p>'+
+   '<div style="margin-top:18px"><button class="btn-n" data-go="search">'+t("browse")+'</button></div></div></div>';
  if(x.status && x.status!=="live" && x.status!=="sold" && x.status!=="rented" &&
     !(USER && x.uid && x.uid===USER.id)){
    return '<div class="wrap" style="max-width:520px;padding:56px 18px 80px"><div class="done2">'+
@@ -7508,6 +7540,7 @@ function listing(id){
  var ownerName = x.oag ? (x.oagName||x.who) : (x.who||(x.ow?t("owner"):t("agent")));
  // public identity: an agency links to its page and carries the agency badge (no member level badge); a broker carries "broker"
  var posterBadge = x.oag ? ' <span class="vbadge">'+(x.oagVer?'✓ ':'')+GX("acctAgency")+'</span>' : x.otype==="broker" ? ' <span class="vbadge soft">'+GX("acctBroker")+'</span>'+levelBadge(x.olevel) : levelBadge(x.olevel);
+ var isOwnL = !!(USER && x.uid && x.uid===USER.id), ownPanel = isOwnL && !OWNPREV[String(x.id)];
  var side='<aside class="lside">'+
   '<div class="lprice">'+
    '<div class="big">'+priceBlock(x,1)+(x.negot?' <span class="negot">'+t("negot")+'</span>':'')+'</div>'+
@@ -7516,7 +7549,7 @@ function listing(id){
    priceContextHtml(x)+
    // 2026-11-16 (owner): the advertiser's card and the contact buttons sit side by side on a computer (.lcontact, theme-hu.css);
    // the buttons share one wrapper (.lbtns) so the card can stand beside them, the save / share / report row runs under both
-   '<div class="lcontact"><div class="lowner">'+avatar(x.oav,x.oag?agIni(ownerName):ownerName,56)+'<div>'+
+   (ownPanel ? '<div class="lcontact ownwrap">'+ownerPanelHtml(x)+'</div>' : '<div class="lcontact"><div class="lowner">'+avatar(x.oav,x.oag?agIni(ownerName):ownerName,56)+'<div>'+
     (x.oag?'<a class="nm" data-agopen="'+x.oag+'" style="cursor:pointer">'+esc(ownerName)+posterBadge+'</a>'
      :x.uid?'<a class="nm" data-byuser="'+x.uid+'" data-name="'+(x.who||"")+'" style="cursor:pointer">'+ownerName+posterBadge+'</a>'
           :'<b class="nm">'+ownerName+posterBadge+'</b>')+
@@ -7538,12 +7571,7 @@ function listing(id){
     '<button id="shr">'+I.share+'<span>'+t("shareL")+'</span></button>'+
     '<button id="rptOpen" class="danger">'+I.flag+'<span>'+t("reportListing")+'</span></button>'+
     ((USER&&x.uid===USER.id)||!x.uid?'':'<button type="button" class="'+(isBlk(x.uid)?'':'danger')+'" data-blk="'+esc(String(x.uid))+'" data-name="'+esc(x.who||"")+'" data-on="'+(isBlk(x.uid)?1:0)+'">'+I.ban+'<span>'+(isBlk(x.uid)?GX("blkUndo"):GX("blkOwner"))+'</span></button>')+'</div>'+
-    (isBlk(x.uid)?'<div class="hintx" style="margin-top:6px">'+GX("blkDone")+'</div>':'')+'</div>'+
-   ((USER&&x.uid===USER.id)
-     ? '<div class="lown"><button class="lbtn line" id="edt">'+t("editListing")+'</button>'+
-       '<button class="lbtn line" id="mark">'+t("markSold")+'</button>'+
-       '<button class="lbtn line" id="delOwn" style="color:var(--danger);border-color:#EBC9C6">'+t("del")+'</button></div>'
-     : '')+
+    (isBlk(x.uid)?'<div class="hintx" style="margin-top:6px">'+GX("blkDone")+'</div>':'')+'</div>')+
   '</div>'+
   '<div class="lsafe"><b>'+t("safeT")+'</b>'+t("safeB")+'</div>'+
  '</aside>';
@@ -7551,18 +7579,71 @@ function listing(id){
  return '<div class="crumb crumb-l"><div class="wrap"><a class="crumb-back" data-back="1" href="#" role="button">'+(rtlNow()?'→':'←')+' '+GX("navBack")+'</a><a data-go="home">'+t("home")+'</a><i>›</i>'+
   '<a data-go="search" data-gov="'+x.g+'">'+gN(x.g)+'</a><i>›</i>'+aN(x.a)+'</div></div>'+
  '<div class="wrap lpage'+(VLB_OPEN&&VIDS.length?' vlb-on':lb?' lb-on':'')+'">'+lb+
-  '<div class="lgrid"><div class="lmain">'+gal+head+facts+
+  '<div class="lgrid"><div class="lmain">'+ownTopHtml(x,isOwnL,ownPanel)+gal+head+facts+
    '<section class="lsec"><h2>'+t("descH")+'</h2><div class="ldesc">'+dsOf(x)+'</div></section>'+
    details+amen+deed+util+map+svcForListing(x)+
   '</div>'+side+'</div></div>'+
  // on phones the contact card ends up below everything, so a fixed bar keeps the two actions in reach
- '<div class="contactbar">'+
+ (ownPanel?'':'<div class="contactbar">'+
   (x.hidePhone
     ? '<button class="cb-call" id="inqMsg2">'+GX("hpMessage")+'</button><button class="cb-wa" id="reqv2">'+t("reqVisit")+'</button>'
     : (x.tel?'<a class="cb-call" id="callBtn2" href="tel:'+x.tel.replace(/\s/g,"")+'">'+t("callBtn")+'</a>':'')+
       (x.wa?'<button class="cb-wa" id="wab2">'+t("waMsg")+'</button>':'<button class="cb-wa" id="ph2">'+t("showPhone")+'</button>'))+
- '</div>'+
+ '</div>')+
  similarListingsSection(x)}
+
+/* ── 2026-12-02 owner panel: the poster opening his own listing sees his tools, not the visitor buttons ── */
+var OWNPREV={};   // listing id → true while the owner previews it "as visitors see it"
+var OI={
+  pause:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M9 5v14M15 5v14"/></svg>',
+  play:'<svg viewBox="0 0 24 24" width="16" height="16" fill="currentColor" aria-hidden="true"><path d="M7 4.5v15l13-7.5z"/></svg>',
+  pen:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 20h4L19 9l-4-4L4 16z"/></svg>',
+  tag:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 12V4h8l10 10-8 8z"/><circle cx="7.5" cy="7.5" r="1.5"/></svg>',
+  mega:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-6v14L3 13z"/><path d="M7 12v5a2 2 0 0 0 4 0v-3"/></svg>',
+  share:'<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>',
+  eye:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 12s4-7 10-7 10 7 10 7-4 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  renew:'<svg viewBox="0 0 24 24" width="15" height="15" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 1 0-2.3 5.7"/><path d="M20 4v7h-7"/></svg>'
+};
+function ownRow(x){ return (MYLIST||[]).filter(function(l){ return String(l.id)===String(x.id) })[0] || x }
+function ownStLbl(s){ s=s||"live"; return (s==="hidden"||s==="rejected")?GX("st_"+s):(t("st_"+s)||s) }
+// days left on the listing's clock; while paused the clock is stopped (resume adds the paused time back)
+function ownDaysLeft(r){ if(!r.exp) return null; var end=new Date(r.exp).getTime(), from=(r.status==="paused"&&r.pausedAt)?new Date(r.pausedAt).getTime():Date.now(); return Math.max(0,Math.ceil((end-from)/864e5)) }
+function ownRenewDue(r){ return !!r.exp && (r.status==="live"||r.status==="paused") && new Date(r.exp).getTime()-Date.now()<=7*864e5 }
+function ownerPanelHtml(x){
+  var r=ownRow(x), s=r.status||x.status||"live", d=ownDaysLeft(r), closed=s==="sold"||s==="rented", act=s==="live"||s==="paused";
+  var expTxt = closed ? GX("ownClosedOnly") : d===null ? '' : (s==="paused" ? GX("ownExpPaused") : GX("ownExpIn")).replace("{n}",'<b class="ltr">'+d+'</b>');
+  return '<div class="ownp" id="ownPanel">'+
+    '<div class="ownp-h"><b>'+GX("ownThis")+'</b><span class="st st-'+esc(s)+'">'+ownStLbl(s)+'</span>'+(expTxt?'<span class="ownp-exp">'+expTxt+'</span>':'')+'</div>'+
+    (ownRenewDue(r)?'<button type="button" class="lbtn line ownp-renew" data-renew="'+x.id+'">'+OI.renew+GX("ownRenew")+'</button>':'')+
+    (statsOwnerOn()?'<div class="ownp-s"><span>'+OI.eye+'<b class="ltr">'+(+r.vw||+x.vw||0)+'</b> '+t("views")+'</span><span>♡ <b class="ltr">'+(+r.sv||+x.sv||0)+'</b> '+GX("ownSaves")+'</span></div>':'')+
+    (closed?'':'<button class="lbtn navy" id="edt">'+OI.pen+t("editListing")+'</button>')+
+    (act?'<div class="ownp-g">'+
+      (s==="paused"?'<button type="button" class="lbtn line" data-resume="'+x.id+'">'+OI.play+GX("ownResume")+'</button>':'<button type="button" class="lbtn line" data-pause="'+x.id+'">'+OI.pause+GX("ownPause")+'</button>')+
+      '<button class="lbtn line" id="mark">'+OI.tag+(x.d==="rent"?GX("ownRented"):GX("ownSold"))+'</button>'+
+      '<a class="lbtn line" href="/promote" data-go="promote">'+OI.mega+GX("ownPromote")+'</a>'+
+      '<button class="lbtn line" id="shr">'+OI.share+t("shareL")+'</button></div>':'')+
+    '<div class="ownp-f">'+(s==="live"?'<a href="#" role="button" id="ownPrev">'+GX("ownPreview")+'</a>':'<span></span>')+'<button type="button" id="delOwn">'+GX("ownDelete")+'</button></div>'+
+  '</div>' }
+function ownTopHtml(x,isOwn,panel){
+  if(!isOwn) return '';
+  var r=ownRow(x), s=r.status||x.status;
+  if(!panel) return '<div class="ownp-ban prev"><span>'+OI.eye+' '+GX("ownPrevOn")+'</span><button type="button" class="lbtn line" id="ownBack">'+GX("ownPrevBack")+'</button></div>';
+  if(s==="paused") return '<div class="ownp-ban"><span><b>'+GX("ownPausedT")+'</b> '+GX("ownPausedP")+'</span><button type="button" class="lbtn navy" data-resume="'+x.id+'">'+OI.play+GX("ownResume")+'</button></div>';
+  if(s==="sold"||s==="rented") return '<div class="ownp-ban prev"><span><b>'+ownStLbl(s)+'</b> · '+GX("ownClosedOnly")+'</span></div>';
+  return '' }
+// pause / resume / renew — from the listing page and from «إعلاناتي»
+async function ownAct(kind,id,btn){
+  if(kind==="pause" && !confirm(GX("ownPauseQ"))) return;
+  if(btn){ btn.disabled=true }
+  try{
+    var r=await rpc(kind==="pause"?"bk_own_pause":kind==="resume"?"bk_own_resume":"bk_own_renew",{p_id:+id});
+    if(kind==="pause") D.LIST=D.LIST.filter(function(l){ return String(l.id)!==String(id) });
+    LOADED.mine=false;
+    await Promise.all([kind==="renew"?null:loadListings(), loadMyListings(), kind==="renew"?null:loadCounts()]);
+    render();
+    if(kind==="renew" && r && r.expires_at) alert(GX("ownRenewDone").replace("{d}",new Date(r.expires_at).toLocaleDateString(L==="ar"?"ar-SY":L==="de"?"de-DE":"en-GB")));
+  }catch(e){ if(btn) btn.disabled=false; var m=e.message||"error"; alert(m==="notyours"?t("notYours"):m==="notdue"?GX("ownRenewNotDue"):m==="badstatus"?GX("ownBadStatus"):m) }
+}
 
 /* line icons for the listing page (18px, current colour) */
 var LICON=(function(){
@@ -8521,10 +8602,13 @@ function mine(){
       var closed=x.status==="sold"||x.status==="rented";
       return '<div class="mineWrap">'+card(x,i)+
       '<div class="mineBar">'+
-       '<span class="st st-'+(x.status||"live")+'">'+(t("st_"+(x.status||"live"))||x.status)+'</span>'+
+       '<span class="mbHead"><span class="st st-'+(x.status||"live")+'">'+ownStLbl(x.status)+'</span>'+
        (statsOwnerOn()?'<span class="mstat"><span class="ltr">'+(+x.vw||0)+'</span> '+t("views")+'</span>':'')+
+       ((x.status==="live"||x.status==="paused")&&ownDaysLeft(x)!==null?'<span class="mstat">'+(x.status==="paused"?GX("ownExpPaused"):GX("ownExpIn")).replace("{n}",'<span class="ltr">'+ownDaysLeft(x)+'</span>')+'</span>':'')+'</span>'+
+       (ownRenewDue(x)?'<button class="ab rwuse mb-wide" data-renew="'+x.id+'">'+GX("ownRenew")+'</button>':'')+
        (canUse&&(x.status||"live")==="live"&&String(rw.active_listing_id||"")!==String(x.id)?'<button class="ab rwuse" data-rwuse="'+x.id+'">★ '+GX("rwUseBtn").replace("{h}",rw.hours)+'</button>':'')+
        (closed?'':'<button class="ab" data-editid="'+x.id+'">'+t("editListing")+'</button>')+
+       (x.status==="live"?'<button class="ab" data-pause="'+x.id+'">'+GX("ownPause")+'</button>':x.status==="paused"?'<button class="ab ab-resume" data-resume="'+x.id+'">'+GX("ownResume")+'</button>':'')+
        '<button class="ab bad" data-delid="'+x.id+'">'+t("del")+'</button>'+
       '</div></div>'}).join("")+'</div>'
   : '<div class="done2"><b style="font-size:17px">'+t("noneMine")+'</b>'+
@@ -12200,6 +12284,11 @@ function wire(){
    try{ var r=await rpc("bk_photos",{p_listing:+id}); EDIT.photos=r||[]; editMediaRedraw() }catch(x){} }});
  if($("#delOwn")) $("#delOwn").onclick=function(){
    removeListing(VIEW.split(":")[1], this) };
+ $$("[data-pause]").forEach(function(e){ e.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); ownAct("pause",e.dataset.pause,e) } });
+ $$("[data-resume]").forEach(function(e){ e.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); ownAct("resume",e.dataset.resume,e) } });
+ $$("[data-renew]").forEach(function(e){ e.onclick=function(ev){ ev.preventDefault(); ev.stopPropagation(); ownAct("renew",e.dataset.renew,e) } });
+ if($("#ownPrev")) $("#ownPrev").onclick=function(ev){ ev.preventDefault(); OWNPREV[VIEW.split(":")[1]]=true; scrollTo(0,0); render() };
+ if($("#ownBack")) $("#ownBack").onclick=function(ev){ ev.preventDefault(); delete OWNPREV[VIEW.split(":")[1]]; render(); var p=$("#ownPanel"); if(p) p.scrollIntoView({block:"center"}) };
 
  $$("[data-byuser]").forEach(function(e){e.onclick=async function(){
    BYUSER={id:e.dataset.byuser,name:e.dataset.name||"",rows:[]};
@@ -13193,7 +13282,7 @@ function fromRow(r){
     vw:r.views||0, sv:r.saves||0,
     days:Math.max(0,Math.round((Date.now()-new Date(r.created_at))/86400000)),
     createdAt:r.created_at||null,
-    uid:r.user_id||null, orig:r.orig_price||null, status:r.status||'live', pl:(r.price_local!=null?+r.price_local:null), pcur:r.price_cur||null,
+    uid:r.user_id||null, orig:r.orig_price||null, status:r.status||'live', exp:r.expires_at||null, pausedAt:r.paused_at||null, pl:(r.price_local!=null?+r.price_local:null), pcur:r.price_cur||null,
     pu:(r.price_unit==="m2"||r.price_unit==="dunam")?r.price_unit:null, puv:(+r.price_unit_value>0?+r.price_unit_value:null),
     ocity:r.owner_city||null, ocountry:r.owner_country||null, oav:r.owner_avatar||null, clogo:!!r.owner_card_logo,
     aid:r.area_id||null,
@@ -15997,6 +16086,29 @@ var GX_T={
   postAllL:{ar:"السماح لكل الأعضاء بالنشر فور التسجيل (بدون انتظار تأكيد الرقم)",en:"Let every member post right after signing up (no number confirmation needed)",de:"Alle Mitglieder dürfen sofort nach der Anmeldung inserieren"}, postAllHint:{ar:"عند التفعيل، العضو العادي ينشر مثل المكاتب من لحظة تسجيله، ويبقى تأكيد الرقم شارة ثقة فقط. للإيقاف لشخص بعينه: «حظر» من درج العضو، أو «إخفاء» المكتب من صفحة المكاتب، أو أطفئ «نشر تلقائي» لعضو فتذهب إعلاناته للمراجعة.",en:"When on, a regular member posts like an agency from the moment they sign up; number confirmation stays a trust badge only. To stop one person: “block” in the member drawer, “hide” the agency in the agencies page, or turn off “auto publish” for a member so their listings go to review.",de:"Wenn aktiv, inseriert jedes Mitglied sofort wie ein Büro; die Nummernbestätigung bleibt nur ein Vertrauenszeichen. Einzelne stoppen: „Sperren“ im Mitgliedsfenster, Büro „ausblenden“ oder „automatisch veröffentlichen“ für ein Mitglied abschalten."},
   maintBadge:{ar:"وضع الصيانة مفعّل",en:"Maintenance mode ON",de:"Wartungsmodus AN"}, maintBadgeHint:{ar:"الزوار يرون صفحة الصيانة الآن. اضغط للانتقال إلى الإعدادات وإطفائه.",en:"Visitors see the maintenance page right now. Click to open settings and turn it off.",de:"Besucher sehen gerade die Wartungsseite. Klicken, um sie in den Einstellungen abzuschalten."},
   maintPreview:{ar:"معاينة صفحة الصيانة كما يراها الزائر",en:"Preview the maintenance page as a visitor",de:"Wartungsseite als Besucher ansehen"},
+  ownThis:{ar:"هذا إعلانك",en:"This is your listing",de:"Das ist Ihre Anzeige"},
+  ownExpIn:{ar:"ينتهي بعد {n} يوم",en:"Ends in {n} days",de:"Endet in {n} Tagen"},
+  ownExpPaused:{ar:"المدة متوقفة · بقي {n} يوم",en:"Clock stopped · {n} days left",de:"Laufzeit angehalten · noch {n} Tage"},
+  ownClosedOnly:{ar:"ظاهر لك فقط في «إعلاناتي»",en:"Only you can see it, in “My listings”",de:"Nur für Sie sichtbar, unter „Meine Anzeigen“"},
+  ownRenew:{ar:"جدّد مدة الإعلان",en:"Renew the listing",de:"Anzeige verlängern"},
+  ownRenewDone:{ar:"تم التجديد. ينتهي إعلانك الآن في {d}",en:"Renewed. Your listing now ends on {d}",de:"Verlängert. Ihre Anzeige endet jetzt am {d}"},
+  ownRenewNotDue:{ar:"يمكن التجديد خلال آخر 7 أيام من مدة الإعلان",en:"You can renew in the last 7 days of the listing's time",de:"Verlängern geht in den letzten 7 Tagen der Laufzeit"},
+  ownBadStatus:{ar:"لا يمكن ذلك في حالة الإعلان الحالية",en:"Not possible in the listing's current status",de:"Im aktuellen Status der Anzeige nicht möglich"},
+  ownSaves:{ar:"حفظ",en:"saves",de:"gemerkt"},
+  ownPause:{ar:"إيقاف مؤقت",en:"Pause",de:"Pausieren"},
+  ownResume:{ar:"إعادة تفعيل",en:"Reactivate",de:"Reaktivieren"},
+  ownSold:{ar:"تم البيع",en:"Sold",de:"Verkauft"},
+  ownRented:{ar:"تم التأجير",en:"Rented",de:"Vermietet"},
+  ownPromote:{ar:"روّج إعلانك",en:"Promote",de:"Bewerben"},
+  ownPreview:{ar:"شاهد إعلانك كما يراه الزوار",en:"See it as visitors do",de:"So sehen es Besucher"},
+  ownDelete:{ar:"حذف الإعلان",en:"Delete listing",de:"Anzeige löschen"},
+  ownPrevOn:{ar:"تشاهد إعلانك كما يراه الزوار",en:"You're seeing your listing as visitors do",de:"Sie sehen Ihre Anzeige wie Besucher"},
+  ownPrevBack:{ar:"رجوع إلى أدوات إعلانك",en:"Back to your tools",de:"Zurück zu Ihren Werkzeugen"},
+  ownPausedT:{ar:"⏸ إعلانك موقوف مؤقتاً:",en:"⏸ Your listing is paused:",de:"⏸ Ihre Anzeige ist pausiert:"},
+  ownPausedP:{ar:"لا يراه أحد غيرك، ولا تنقص مدته.",en:"nobody else can see it, and its time doesn't run down.",de:"niemand sonst sieht sie, und die Laufzeit läuft nicht ab."},
+  ownPauseQ:{ar:"سيختفي إعلانك عن الزوار حتى تعيد تفعيله، ولا تنقص مدته ولا مدة ترويجه. متابعة؟",en:"Your listing will be hidden from visitors until you reactivate it. Its time and any promotion are kept. Continue?",de:"Ihre Anzeige wird für Besucher ausgeblendet, bis Sie sie reaktivieren. Laufzeit und Werbung bleiben erhalten. Fortfahren?"},
+  bellExpiry:{ar:"إعلانات منتهية المدة (ملخص يومي)",en:"Expired listings (daily summary)",de:"Abgelaufene Anzeigen (tägliche Übersicht)"},
+  st_paused_adm:{ar:"موقوف من صاحبه",en:"Paused by owner",de:"Vom Inhaber pausiert"},
   expH:{ar:"مدة الإعلان",en:"Listing duration",de:"Anzeigendauer"},
   expHint:{ar:"كل إعلان ينتهي بعد هذه المدة من يوم إنشائه، ويستطيع صاحبه تجديده بعدها.",en:"Each listing ends this long after the day it was created; its owner can renew it after that.",de:"Jede Anzeige endet so lange nach ihrem Erstellungstag; danach kann der Inhaber sie verlängern."},
   expNow:{ar:"المدة الحالية: {m}",en:"Current duration: {m}",de:"Aktuelle Dauer: {m}"},
