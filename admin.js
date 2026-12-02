@@ -306,6 +306,11 @@ function admSetFind(h, tries){ var main=$(".acontent"); tries=tries||0;
     if(i>-1){ try{ var folds=JSON.parse(localStorage.getItem(key)||"{}")||{}; folds[i]=0; localStorage.setItem(key,JSON.stringify(folds)) }catch(e){} } }
   var tgt=el.closest(".fl,.xcheck,.blk>h3")||el; tgt.scrollIntoView({block:"center",behavior:"smooth"});
   tgt.classList.add("aset-flash"); setTimeout(function(){ tgt.classList.remove("aset-flash") },2600) }
+// 2026-12-02: "1 month" … "12 months (1 year)" in the panel language (listing duration setting)
+function expMonthsLabel(n){ n=+n||2;
+  if(L==="ar") return (n===1?"شهر واحد":n===2?"شهران":n<=10?n+" أشهر":n+" شهراً")+(n===12?" (سنة)":"");
+  if(L==="de") return n+(n===1?" Monat":" Monate")+(n===12?" (1 Jahr)":"");
+  return n+(n===1?" month":" months")+(n===12?" (1 year)":"") }
 function admGo(tab){ if(!tab) return; if(!canTab(tab)){ admToast(GX("noPermTab"),"bad"); return } tab=admResolveTab(tab); if(tab!==ADM.tab && admDirty() && !confirm(GX("hsDiscardConfirm"))) return; if(tab!==ADM.tab) ADM._show={}; ADM.tab=tab; window._admMobileDetail=false; render(); try{ window.scrollTo(0,0) }catch(e){} }
 // "راسل": one direct message to one person on WhatsApp / Telegram / email, from the users list or the contacts list
 // "المكتب": create or edit a member's agency page from the panel (name, contacts, coverage, specialties, logo)
@@ -712,6 +717,17 @@ function adminView(){
      '<span>'+GX("postAllL")+'</span></label>'+
     '<div class="hintx" style="margin-top:8px">'+GX("postAllHint")+'</div>'+
     '<div style="font-size:12.5px;color:var(--ok);margin-top:8px" id="aSettingsMsg"></div>'+
+   '</div></div>'+
+   // 2026-12-02 owner: the listing duration, 1..12 months, for new listings only or for all (bk_admin_set_listing_expiry)
+   '<div class="blk" style="margin-top:16px"><h3>'+GX("expH")+'</h3><div class="in" id="expCfg">'+
+    '<div class="hintx" style="margin-bottom:10px">'+GX("expHint")+' <b id="expNowTxt">'+GX("expNow").replace("{m}",expMonthsLabel(st2.listing_expiry_months||2))+'</b></div>'+
+    '<div class="fl" style="max-width:260px"><label for="expMonths">'+GX("expL")+'</label><select id="expMonths">'+
+     [1,2,3,4,5,6,7,8,9,10,11,12].map(function(n){ return '<option value="'+n+'"'+(n===(st2.listing_expiry_months||2)?' selected':'')+'>'+expMonthsLabel(n)+'</option>' }).join("")+'</select></div>'+
+    '<label class="xcheck" style="margin:10px 0 2px"><input type="radio" name="expScope" id="expScopeNew" value="new" checked><span><b>'+GX("expScopeNew")+'</b></span></label>'+
+    '<div class="hintx" style="margin:0 0 8px;padding-inline-start:26px">'+GX("expScopeNewH")+'</div>'+
+    '<label class="xcheck" style="margin:6px 0 2px"><input type="radio" name="expScope" id="expScopeAll" value="all"><span><b>'+GX("expScopeAll")+'</b></span></label>'+
+    '<div class="hintx" style="margin:0 0 10px;padding-inline-start:26px">'+GX("expScopeAllH")+'</div>'+
+    '<div class="xactions"><button type="button" class="ab ok" id="expSave">'+t("save")+'</button><span class="xmsg" id="expMsg"></span></div>'+
    '</div></div>'+
    // maintenance switch: one for the whole site (global extras); admins and the panel are never covered
    '<div class="blk" style="margin-top:16px"><h3>'+GX("maintH")+'</h3><div class="in" id="maintCfg">'+
@@ -2061,6 +2077,23 @@ function wireAdmin(){
     var box=this;
     try{ await saveGlobalExtras({verify_required_post:!box.checked}); var m=$("#aSettingsMsg"); if(m) m.textContent=t("savedOk") }
     catch(e){ box.checked=!box.checked; admToast(e.message||"error","bad") } };
+  if($("#expSave")) $("#expSave").onclick=async function(){
+    var btn=this, msg=$("#expMsg"), m=parseInt(($("#expMonths")||{}).value,10), scope=(($('input[name=expScope]:checked')||{}).value)||"new", lbl=expMonthsLabel(m);
+    if(!(m>=1&&m<=12)) return;
+    btn.disabled=true; if(msg){ msg.style.color=""; msg.textContent=t("saving") }
+    try{
+      var q;
+      if(scope==="all"){ var d=await rpc("bk_admin_set_listing_expiry",{p_token:ADM.token,p_months:m,p_scope:"all",p_dry:true}); if(d&&d.error) throw new Error(d.error);
+        q=GX("expConfirmAll").replace("{n}",d.affected).replace("{m}",lbl)+(d.past>0?"\n\n"+GX("expConfirmPast").replace("{p}",d.past):"")+"\n\n"+GX("expConfirmGo") }
+      else q=GX("expConfirmNew").replace("{m}",lbl);
+      if(!confirm(q)){ btn.disabled=false; if(msg) msg.textContent=""; return }
+      var r=await rpc("bk_admin_set_listing_expiry",{p_token:ADM.token,p_months:m,p_scope:scope,p_dry:false}); if(r&&r.error) throw new Error(r.error);
+      if(ADM.settings) ADM.settings.listing_expiry_months=m; var nw=$("#expNowTxt"); if(nw) nw.textContent=GX("expNow").replace("{m}",lbl);
+      if(msg){ msg.style.color="var(--ok)"; msg.textContent=scope==="all"?GX("expDoneAll").replace("{m}",lbl).replace("{n}",r.affected):GX("expDone").replace("{m}",lbl) }
+      if(scope==="all"&&typeof admToast==="function") admToast(GX("expDoneAll").replace("{m}",lbl).replace("{n}",r.affected),"ok");
+    }catch(e){ if(msg){ msg.style.color="var(--danger)"; msg.textContent=e.message||"error" } }
+    btn.disabled=false };
+
   if($("#aReqApproval")) $("#aReqApproval").onchange=async function(){
     var box=this;
     try{
