@@ -93,6 +93,10 @@ export async function buildRoutes() {
     const rows = await readWanted(c); if (rows === null) { wantedRows.failed = true; continue } rows.forEach((w) => wantedRows.push({ w, c }));
   }
   urls.push(...buildWantedPages(app, wantedRows));
+  // the admin panel's address (2026-12-03): /admin used to come from 404.html, so the panel opened with HTTP 404 and some
+  // browsers / link checkers treated it as a broken page. A real copy answers 200; it is noindex and stays out of the sitemap.
+  writeCopy(app, path.join(ROOT, "admin"), `${SITE}/admin/`, "لوحة الإدارة", "لوحة إدارة بلكون.",
+    (html) => html.replace(/<meta name="robots" content="[^"]*">/, '<meta name="robots" content="noindex, nofollow">'));
   return urls;
 }
 

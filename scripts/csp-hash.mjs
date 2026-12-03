@@ -20,7 +20,10 @@ for (const f of files) {
   // every inline <script> that the browser executes: no src, and not a JSON-LD data block
   const scripts = [...html.matchAll(/<script\b([^>]*)>([\s\S]*?)<\/script>/g)]
     .filter((m) => !/\ssrc=/.test(m[1]) && !/application\/ld\+json/.test(m[1]))
-    .map((m) => m[2]);
+    // 2026-12-03: browsers hash the script text AFTER the HTML parser turns CRLF / CR into LF. app.html is saved with
+    // CRLF, so hashing the raw bytes gave hashes no browser ever matched and both head scripts (the "js" class and the
+    // early visit report) were blocked on every page. Hash what the browser hashes.
+    .map((m) => m[2].replace(/\r\n?/g, "\n"));
   const hashes = scripts.map((s) => "'sha256-" + crypto.createHash("sha256").update(s, "utf8").digest("base64") + "'");
   const re = /(<meta http-equiv="Content-Security-Policy" content="[^"]*?script-src[^;"]*?)((?:'sha256-[A-Za-z0-9+/=]+'\s*)+)/;
   if (!re.test(html)) { console.error(`${f}: no CSP meta with sha256 tokens in script-src`); failed = true; continue; }

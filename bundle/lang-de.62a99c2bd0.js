@@ -1642,6 +1642,7 @@ window.__BK_LANG={lang:"de",t:{"D":[[["I18N"],"de",{"buy": "Kaufen","rent": "Mie
 [["tkOpenSource"],"de","Quelle öffnen",0],
 [["noTickets"],"de","Keine Tickets",0],
 [["msgVisitorNoReply"],"de","Besucher ohne Konto: eine Antwort erreicht ihn nicht auf der Website. Hat er Telefon oder E-Mail hinterlassen, kontaktieren Sie ihn direkt.",0],
+[["loginLockedN"],"de","Zu viele Fehlversuche. Erneut in {m} Min. versuchen.",0],
 [["loginLocked"],"de","Zu viele Fehlversuche. Warten Sie 15 Minuten und versuchen Sie es erneut.",0],
 [["resetWaNote"],"de","Nach Eingang Ihrer Nachricht prüfen wir, dass die Nummer Ihnen gehört, und senden ein vorläufiges Passwort per WhatsApp. Danach können Sie es im Konto ändern.",0],
 [["cChange"],"de","Ändern",0],

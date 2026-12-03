@@ -333,11 +333,11 @@ async function admAgencyEdit(o){
     body.innerHTML=(uid?'':'<div class="fl"><label>'+GX("agPickMember")+'</label><select id="agmUser"><option value="">—</option>'+members.map(function(u){ return '<option value="'+u.id+'">'+esc(((u.name||"")+" "+(u.family_name||"")).trim())+' · '+esc(u.member_no||"")+' · '+esc(u.phone||"")+'</option>' }).join("")+'</select></div>')+
       (uid?'<div class="hintx" style="margin-bottom:8px">'+(a.id?GX("agEditExisting").replace("{s}",GX("st_"+(a.status||"pending"))):GX("agEditNew"))+'</div>'+
       '<div class="aclogo">'+avatar(logo,a.name||o.name||"?",64,"big")+'<div class="aclogo-t"><b>'+GX("accLogo")+'</b><div class="aclogo-b"><button type="button" class="ab" id="agmLogoPick">'+t("uploadPhoto")+'</button><input type="file" id="agmLogoFile" accept="image/*" hidden><span class="hintx" id="agmLogoMsg"></span></div></div></div>'+
-      '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input id="agName" data-allow-autofill value="'+esc(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input id="agPhone" class="ltr" data-allow-autofill value="'+esc(a.phone||"")+'"></div></div>'+
-      '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input id="agWa" class="ltr" data-allow-autofill value="'+esc(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input id="agEmail" class="ltr" data-allow-autofill value="'+esc(a.email||"")+'"></div></div>'+
-      '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input id="agWeb" class="ltr" data-allow-autofill value="'+esc(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input id="agAddress" data-allow-autofill value="'+esc(a.address||"")+'"></div></div>'+
-      '<div class="fl"><label>'+GX("f_agDesc")+'</label><textarea id="agDesc" maxlength="2000" rows="6" data-allow-autofill>'+esc(a.description||"")+'</textarea></div>'+
-      '<div class="fl"><label>'+GX("agContactPersonL")+'</label><input id="agContact" data-allow-autofill value="'+esc(a.contact_person||"")+'" placeholder="'+esc(GX("agContactPersonPH"))+'"></div>'+
+      '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input id="agName" data-allow-autofill value="'+escOnce(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input id="agPhone" class="ltr" data-allow-autofill value="'+escOnce(a.phone||"")+'"></div></div>'+
+      '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input id="agWa" class="ltr" data-allow-autofill value="'+escOnce(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input id="agEmail" class="ltr" data-allow-autofill value="'+escOnce(a.email||"")+'"></div></div>'+
+      '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input id="agWeb" class="ltr" data-allow-autofill value="'+escOnce(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input id="agAddress" data-allow-autofill value="'+escOnce(a.address||"")+'"></div></div>'+
+      '<div class="fl"><label>'+GX("f_agDesc")+'</label><textarea id="agDesc" maxlength="2000" rows="6" data-allow-autofill>'+escOnce(a.description||"")+'</textarea></div>'+
+      '<div class="fl"><label>'+GX("agContactPersonL")+'</label><input id="agContact" data-allow-autofill value="'+escOnce(a.contact_person||"")+'" placeholder="'+esc(GX("agContactPersonPH"))+'"></div>'+
       '<div class="fl"><label>'+GX("f_agSpecs")+'</label><div class="ag-pills sel" id="agSpecs">'+AG_SPECS.map(function(k){ return '<button type="button" class="'+(specs.indexOf(k)>-1?"on":"")+'" data-agspec="'+k+'">'+agSpecLabel(k)+'</button>' }).join("")+'</div></div>'+
       '<div class="fl"><label>'+GX("f_agGovs")+'</label><div class="ag-pills sel" id="agGovs">'+govs.map(function(g){ return '<button type="button" class="'+(selG.indexOf(g)>-1?"on":"")+'" data-aggov="'+esc(g)+'">'+gN(g)+'</button>' }).join("")+'</div></div>'+
       (areaOpts.length?'<div class="fl"><label>'+GX("f_agAreas")+' <small style="color:var(--grey)">(<span id="agmAreaN">'+selA.length+'</span>)</small></label><input id="agmAreaQ" dir="auto" class="agq" placeholder="'+esc(GX("agAreaSearch"))+'" data-allow-autofill autocomplete="off"><div class="ag-pills sel wrap" id="agAreas">'+areaOpts.map(function(p){ return '<button type="button" class="'+(selA.indexOf(p[1])>-1?"on":"")+'" data-agarea2="'+esc(p[1])+'" data-gov="'+esc(p[0])+'">'+aN(p[1])+'</button>' }).join("")+'</div></div>':'')+
@@ -377,7 +377,7 @@ function admAddMember(){
     // the office name sits right under the person's name: next to the phone it was typed into the email box (SYM1184, 2026-11-02)
     '<div class="row"><div class="fl"><label>'+GX("amAgency")+'</label><input id="amAgency" data-allow-autofill placeholder="'+esc(GX("amAgencyPH"))+'"></div></div>'+
     '<div class="row"><div class="fl"><label>'+GX("amPhone")+'</label><div class="pw">'+ccSelect("amCC",(cur&&typeof countryOf==="function"&&countryOf(cur)&&countryOf(cur).phone_code)?String(countryOf(cur).phone_code).replace(/\D/g,""):phoneCC())+'<input id="amPhone" class="ltr" inputmode="tel" data-allow-autofill></div></div><div class="fl"><label>'+GX("amEmail")+'</label><input id="amEmail" class="ltr" type="email" data-allow-autofill><div class="hintx" id="amEmailBad" hidden style="color:#D93025!important;font-weight:700;margin-top:6px">'+GX("amEmailBad")+' <button type="button" class="ab" id="amEmailMove">'+GX("amEmailMove")+'</button></div></div></div>'+
-    '<div class="row"><div class="fl"><label>'+t("country")+'</label><select id="amCountry">'+cs.map(function(c){ return '<option value="'+esc(c.code)+'"'+(c.code===cur?' selected':'')+'>'+flagOf(c.code)+' '+esc(countryName(c)||c.code)+'</option>' }).join("")+'</select></div></div>'+
+    '<div class="row"><div class="fl"><label>'+t("country")+'</label><select id="amCountry">'+cs.map(function(c){ return '<option value="'+escOnce(c.code)+'"'+(c.code===cur?' selected':'')+'>'+flagOf(c.code)+' '+esc(countryName(c)||c.code)+'</option>' }).join("")+'</select></div></div>'+
     '<label class="xcheck"><input type="checkbox" id="amSend" checked><span>'+GX("amSendPw")+'</span></label>'+
     '<label class="xcheck"><input type="checkbox" id="amBotOff"><span>'+GX("botOffL")+'</span></label><div class="hintx" style="margin:-4px 0 8px">'+GX("botOffHint")+'</div>'+
     '<div class="xactions"><button type="button" class="ab ok" id="amCreate">'+GX("amCreate")+'</button><span class="xmsg" id="amMsg"></span></div><div id="amDone"></div></div></div>';
@@ -448,13 +448,96 @@ async function admDirectMsg(o){
       var h2=await DB.rpc("bk_admin_direct_messages",args); var L2=(h2&&h2.data)||[]; $("#dmHist").innerHTML=histHtml(Array.isArray(L2)?L2:[]);
     }catch(err){ m.style.color="var(--danger)"; m.textContent=err.message||String(err) } btn.disabled=false };
 }
-function admToast(msg,kind){ var el=$("#admToast"); if(!el){ el=document.createElement("div"); el.id="admToast"; document.body.appendChild(el) } el.textContent=msg; el.className="on "+(kind||"ok"); clearTimeout(el._t); el._t=setTimeout(function(){ el.className="" },2600) }
+function admToast(msg,kind){ var el=$("#admToast"); if(!el){ el=document.createElement("div"); el.id="admToast"; el.setAttribute("role","status"); el.setAttribute("aria-live","polite"); document.body.appendChild(el) } el.textContent=kind==="bad"?admErrMsg(msg):msg; el.className="on "+(kind||"ok"); clearTimeout(el._t); el._t=setTimeout(function(){ el.className="" },kind==="bad"?5000:2800) }
+// ── shared UI pieces (2026-12-03, panel overhaul phase 1): readable errors, one password component, an in-app confirm ──
+function admErrMsg(m){ m=String((m&&m.message)||m||"");
+  if(/forbidden: missing permission/i.test(m)) return aaL({ar:"ليس لديك صلاحية لهذه العملية. اطلبها من المشرف الرئيسي.",en:"You don't have permission for this. Ask the owner.",de:"Dafür fehlt Ihnen die Berechtigung."});
+  if(/forbidden: other country/i.test(m)) return aaL({ar:"هذه العملية تخصّ دولة خارج صلاحياتك.",en:"This belongs to a country outside your access.",de:"Land außerhalb Ihrer Rechte."});
+  if(/super admin only|^super$/i.test(m)) return aaL({ar:"هذه العملية للمشرف الرئيسي فقط.",en:"Only the owner can do this.",de:"Nur der Inhaber kann das."});
+  if(/unauthorised/i.test(m)) return aaL({ar:"انتهت الجلسة. سجّل الدخول من جديد.",en:"Your session ended. Please sign in again.",de:"Sitzung abgelaufen. Bitte neu anmelden."});
+  if(/password too short|^short$/i.test(m)) return t("shortPass");
+  if(/^badpass$/i.test(m)) return t("wrongPass");
+  if(/^same$/i.test(m)) return aaL({ar:"كلمة المرور الجديدة هي نفس القديمة.",en:"The new password is the same as the old one.",de:"Neues Passwort ist gleich dem alten."});
+  if(/phone already registered/i.test(m)) return aaL({ar:"هذا الرقم مسجّل كعضو. اختر «عضو عنده حساب» وابحث عنه.",en:"This number is already a member. Choose «A member with an account» and search for it.",de:"Nummer ist bereits Mitglied."});
+  if(/failed to fetch|networkerror|load failed/i.test(m)) return aaL({ar:"لا يوجد اتصال بالإنترنت. حاول مرة أخرى.",en:"No connection. Try again.",de:"Keine Verbindung. Erneut versuchen."});
+  if(/^storage$/i.test(m)) return aaL({ar:"المتصفح يمنع الحفظ المحلي (وضع خاص؟).",en:"The browser blocks local storage (private mode?).",de:"Browser blockiert lokalen Speicher."});
+  return m||aaL({ar:"حدث خطأ. حاول مرة أخرى.",en:"Something went wrong. Try again.",de:"Fehler. Bitte erneut versuchen."}) }
+function admUiCss(){ if(document.getElementById("admUiCss")) return; var st=document.createElement("style"); st.id="admUiCss";
+  st.textContent=[
+  ".pwpair .pwrow{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:0 14px}",
+  ".pwpair .fl{margin-bottom:8px}.pwpair input.bad{border-color:var(--danger)!important}",
+  ".pwmeta{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin:2px 0 4px;min-height:30px}",
+  ".pwstr{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;color:var(--grey);margin-inline-end:auto}",
+  ".pwstr i{display:inline-block;width:72px;height:6px;border-radius:6px;background:var(--line);overflow:hidden;position:relative}",
+  ".pwstr i b{position:absolute;inset-block:0;inset-inline-start:0;border-radius:6px;transition:width .25s}",
+  ".pwstr.w1 i b{width:33%;background:var(--danger)}.pwstr.w2 i b{width:66%;background:var(--gold)}.pwstr.w3 i b{width:100%;background:var(--ok)}",
+  ".pwmatch{font-size:12.5px}.pwmatch.ok{color:var(--ok)}.pwmatch.no{color:var(--danger)}",
+  ".admdlg-ov{position:fixed;inset:0;z-index:10050;background:rgba(9,14,26,.5);display:grid;place-items:center;padding:16px}",
+  ".admdlg{background:var(--card,#fff);color:var(--ink);border-radius:16px;width:100%;max-width:460px;padding:20px 20px 16px;box-shadow:0 24px 60px -12px rgba(9,14,26,.45);max-height:calc(100dvh - 32px);overflow:auto}",
+  ".admdlg h3{margin:0 0 8px;font-size:17px;line-height:1.5}.admdlg-b{font-size:14px;line-height:1.75;color:var(--ink)}",
+  ".admdlg-b .hintx{margin-top:8px}.admdlg-ty{display:block;margin-top:12px;font-size:13px;color:var(--grey)}.admdlg-ty input{width:100%;margin-top:6px}",
+  ".admdlg-a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}.admdlg-a .ab{min-height:40px;padding-inline:18px}",
+  ".tmstat{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:6px}"
+  ].join("\n"); document.head.appendChild(st) }
+// new password + confirm, each with the eye; o.gen adds «generate» and «copy» (for passwords the owner hands to someone)
+// Arabic counted nouns: 1 واحد, 2 dual, 3-10 plural, 11+ singular accusative
+function arCount(n,f){ n=+n||0; return n===1?f[0]+" واحد":n===2?f[1]:n<=10?n+" "+f[2]:n+" "+f[3] }
+function pwPair(id,o){ o=o||{}; admUiCss();
+  return '<div class="pwpair" data-pwpair="'+id+'"><div class="pwrow">'+
+    '<div class="fl"><label class="req" for="'+id+'1">'+(o.label||t("newPass"))+'</label>'+pwField(id+"1","new-password",t("min6"))+'</div>'+
+    '<div class="fl"><label class="req" for="'+id+'2">'+t("password2")+'</label>'+pwField(id+"2","new-password")+'</div></div>'+
+    '<div class="pwmeta"><span class="pwstr" id="'+id+'Str" aria-live="polite"></span><span class="pwmatch" id="'+id+'Match" aria-live="polite"></span>'+
+    (o.gen?'<button type="button" class="ab" data-pwgen="'+id+'">'+aaL({ar:"توليد كلمة قوية",en:"Generate strong password",de:"Starkes Passwort erzeugen"})+'</button>'+
+           '<button type="button" class="ab" data-pwcopy="'+id+'">'+aaL({ar:"نسخ",en:"Copy",de:"Kopieren"})+'</button>':'')+'</div></div>' }
+function pwScore(p){ if(!p) return 0; var n=(p.length>=8)+(p.length>=12)+(/[a-z]/.test(p)&&/[A-Z]/.test(p))+(/\d/.test(p))+(/[^A-Za-z0-9]/.test(p)); return p.length<6?1:n>=4?3:n>=2?2:1 }
+function pwUpdate(id){ var a=$("#"+id+"1"), b=$("#"+id+"2"), st=$("#"+id+"Str"), mt=$("#"+id+"Match"); if(!a) return;
+  var sc=pwScore(a.value), lbl=[null,aaL({ar:"ضعيفة",en:"Weak",de:"Schwach"}),aaL({ar:"متوسطة",en:"Fair",de:"Mittel"}),aaL({ar:"قوية",en:"Strong",de:"Stark"})][sc];
+  if(st){ st.className="pwstr"+(sc?" w"+sc:""); st.innerHTML=sc?'<i><b></b></i>'+lbl+(a.value.length<6?' · '+t("min6"):''):'' }
+  a.classList.remove("bad"); if(b) b.classList.remove("bad");
+  if(mt){ var on=b&&b.value; mt.className="pwmatch"+(on?(b.value===a.value?" ok":" no"):""); mt.textContent=on?(b.value===a.value?"✓ "+aaL({ar:"متطابقتان",en:"Match",de:"Stimmen überein"}):"✕ "+t("noMatch")):"" } }
+// {pw} when both boxes agree and are long enough, else {err} with the bad box marked and focused
+function pwPairRead(id){ var a=$("#"+id+"1"), b=$("#"+id+"2"), p1=(a&&a.value)||"", p2=(b&&b.value)||"";
+  if(p1.length<6){ if(a){ a.classList.add("bad"); a.focus() } return {err:t("shortPass")} }
+  if(p1!==p2){ if(b){ b.classList.add("bad"); b.focus() } return {err:t("noMatch")} }
+  return {pw:p1} }
+function pwGenerate(){ var A="ABCDEFGHJKLMNPQRSTUVWXYZ", a="abcdefghijkmnopqrstuvwxyz", d="23456789", y="!@#$%*?", all=A+a+d+y, r=new Uint32Array(14);
+  crypto.getRandomValues(r); var pick=function(set,i){ return set.charAt(r[i]%set.length) };
+  var out=[pick(A,0),pick(a,1),pick(d,2),pick(y,3)]; for(var i=4;i<12;i++) out.push(pick(all,i));
+  for(var k=out.length-1;k>0;k--){ var j=r[12+(k%2)]%(k+1); var tmp=out[k]; out[k]=out[j]; out[j]=tmp; r[12+(k%2)]=Math.floor(r[12+(k%2)]/(k+1))+k*7919 }
+  return out.join("") }
+async function admCopy(txt,okMsg){ try{ await navigator.clipboard.writeText(txt) }catch(e){ var ta=document.createElement("textarea"); ta.value=txt; ta.style.position="fixed"; ta.style.opacity="0"; document.body.appendChild(ta); ta.select(); try{ document.execCommand("copy") }catch(e2){} ta.remove() }
+  admToast(okMsg||aaL({ar:"تم النسخ",en:"Copied",de:"Kopiert"})) }
+if(!window._pwPairWired){ window._pwPairWired=true;
+  document.addEventListener("input",function(e){ var w=e.target.closest&&e.target.closest("[data-pwpair]"); if(w) pwUpdate(w.dataset.pwpair) });
+  document.addEventListener("click",function(e){ var g=e.target.closest&&e.target.closest("[data-pwgen],[data-pwcopy]"); if(!g) return; e.preventDefault();
+    var id=g.dataset.pwgen||g.dataset.pwcopy, a=$("#"+id+"1"), b=$("#"+id+"2"); if(!a) return;
+    if(g.dataset.pwgen){ var p=pwGenerate(); [a,b].forEach(function(x){ if(!x) return; x.value=p; x.type="text"; var tg=document.querySelector('[data-pwtoggle="'+x.id+'"]'); if(tg){ tg.innerHTML=ICON_EYE_OFF; tg.setAttribute("aria-label",t("hidePassword")) } });
+      pwUpdate(id); admCopy(p,aaL({ar:"وُلّدت كلمة مرور ونُسخت. احفظها لتعطيها لصاحبها.",en:"Password generated and copied. Keep it to hand over.",de:"Passwort erzeugt und kopiert."})) }
+    else { if(!a.value){ a.focus(); return } admCopy(a.value,aaL({ar:"تم نسخ كلمة المرور",en:"Password copied",de:"Passwort kopiert"})) } }) }
+// in-app confirm (native confirm() is answered «no» silently by the desktop/phone app and looks unprofessional)
+// o: {title, html, ok, cancel, danger, typed}  →  Promise<boolean>
+function admConfirm(o){ o=o||{}; admUiCss(); return new Promise(function(done){
+  var prev=document.activeElement, ov=document.createElement("div"); ov.className="admdlg-ov";
+  ov.innerHTML='<div class="admdlg" role="dialog" aria-modal="true" aria-labelledby="admDlgT"><h3 id="admDlgT">'+esc(o.title||"")+'</h3>'+(o.html?'<div class="admdlg-b">'+o.html+'</div>':'')+
+    (o.typed?'<label class="admdlg-ty">'+aaL({ar:"للتأكيد اكتب",en:"To confirm, type",de:"Zur Bestätigung tippen"})+' <b class="ltr">'+esc(o.typed)+'</b><input id="admDlgIn" autocomplete="off" dir="auto"></label>':'')+
+    '<div class="admdlg-a"><button type="button" class="ab" id="admDlgNo">'+esc(o.cancel||t("cancel"))+'</button><button type="button" class="ab '+(o.danger?'bad':'ok')+'" id="admDlgOk"'+(o.typed?' disabled':'')+'>'+esc(o.ok||aaL({ar:"تأكيد",en:"Confirm",de:"Bestätigen"}))+'</button></div></div>';
+  document.body.appendChild(ov);
+  var ok=ov.querySelector("#admDlgOk"), no=ov.querySelector("#admDlgNo"), inp=ov.querySelector("#admDlgIn");
+  var close=function(v){ document.removeEventListener("keydown",key,true); ov.remove(); try{ prev&&prev.focus&&prev.focus() }catch(e){} done(v) };
+  var key=function(e){ if(e.key==="Escape"){ e.preventDefault(); close(false) }
+    else if(e.key==="Enter" && !ok.disabled && e.target.tagName!=="BUTTON"){ e.preventDefault(); close(true) }
+    else if(e.key==="Tab"){ var f=[].slice.call(ov.querySelectorAll("button:not([disabled]),input")); if(!f.length) return; var i=f.indexOf(document.activeElement);
+      if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus() } else if(!e.shiftKey&&i===f.length-1){ e.preventDefault(); f[0].focus() } } };
+  document.addEventListener("keydown",key,true);
+  ok.onclick=function(){ close(true) }; no.onclick=function(){ close(false) }; ov.onclick=function(e){ if(e.target===ov) close(false) };
+  if(inp){ inp.oninput=function(){ ok.disabled=inp.value.trim()!==String(o.typed).trim() }; inp.focus() } else (o.danger?no:ok).focus() }) }
 function tkReload(){ ADM._ticketsLoaded=false; render() }
 function tkScopeKey(){ return admScope() }
 function adminBellHtml(){
   var td=ADM.todo||{}, n=adminTodoTotal();
-  var rows=[["listings:pending",AICO.listings,GX("bellListings"),td.pending_listings],["agencies_adm",AICO.building,GX("bellAgencies"),td.pending_agencies],["wanted_adm",AICO.search,GX("bellWanted"),td.pending_wanted],["intake",AICO.contact||AICO.bell,GX("bellIntake"),td.intake_review],["users",AICO.users,GX("bellVerify"),td.verify_pending],["reports",AICO.shield,GX("bellReports"),td.open_reports],["feedback",AICO.chart,GX("bellFeedback"),td.open_feedback],["msgs",AICO.bell,GX("bellAlerts"),td.unread_alerts]].filter(function(r){ return +r[3]>0 });
-  var latest=(td.latest||[]).slice(0,6);
+  var rows=[["listings:pending",AICO.listings,GX("bellListings"),td.pending_listings],["agencies_adm",AICO.building,GX("bellAgencies"),td.pending_agencies],["wanted_adm",AICO.search,GX("bellWanted"),td.pending_wanted],["intake",AICO.contact||AICO.bell,GX("bellIntake"),td.intake_review],["users",AICO.users,GX("bellVerify"),td.verify_pending],["reports",AICO.shield,GX("bellReports"),td.open_reports],["feedback",AICO.chart,GX("bellFeedback"),td.open_feedback],["msgs",AICO.bell,GX("bellAlerts"),td.unread_alerts]].filter(function(r){ return +r[3]>0 && canTab(r[0].split(":")[0]) });
+  var kindTab0={listing:"listings",agency:"agencies_adm",wanted:"wanted_adm",intake:"intake",verify:"users",report:"reports",feedback:"feedback"};
+  var latest=(td.latest||[]).filter(function(x){ return canTab(kindTab0[x.kind]||"dashboard") }).slice(0,6);
   var kindTab={listing:"listings:pending",agency:"agencies_adm",wanted:"wanted_adm",intake:"intake",verify:"users",report:"reports",feedback:"feedback"};
   return '<div class="adbell-w"><button class="ab adbell'+(n?' has':'')+'" id="adBell" title="'+GX("bellT")+'" aria-label="'+GX("bellT")+'">'+AICO.bell+(n?'<b class="adbell-n ltr">'+(n>99?"99+":n)+'</b>':'')+'</button>'+
     '<div class="adbell-m'+(ADM.bellOpen?' on':'')+'" id="adBellMenu"><div class="adbell-h">'+GX("bellT")+(n?' <span class="ltr">('+n+')</span>':'')+'</div>'+
@@ -465,12 +548,12 @@ function wireAdminBell(){
   var b=$("#adBell"), m=$("#adBellMenu"); if(!b||!m) return;
   b.onclick=function(e){ e.stopPropagation(); ADM.bellOpen=!m.classList.contains("on"); m.classList.toggle("on",ADM.bellOpen); if(ADM.bellOpen) syncAdminTodo() };
   m.onclick=function(e){ e.stopPropagation() };
-  $$("#adBellMenu [data-goto]").forEach(function(a){ a.onclick=function(){ ADM.bellOpen=false; var g=this.dataset.goto.split(":"); ADM.tab=g[0]; if(g[0]==="listings" && g[1]) ADM.lstatus=g[1]; if(g[0]==="agencies_adm") ADM._agLoaded=false; render() } });
+  $$("#adBellMenu [data-goto]").forEach(function(a){ a.onclick=function(){ var g=this.dataset.goto.split(":"); if(!canTab(g[0])) return; ADM.bellOpen=false; if(g[0]==="listings" && g[1]) ADM.lstatus=g[1]; if(g[0]==="agencies_adm") ADM._agLoaded=false; if(ADM.tab===g[0]) render(); else admGo(g[0]) } });
   if(!window._adBellDoc){ window._adBellDoc=true; document.addEventListener("click",function(){ var mm=$("#adBellMenu"); if(mm){ mm.classList.remove("on"); ADM.bellOpen=false } }) }
 }
 var REC=ADM.rec||(ADM.rec={mode:null});
 function adminRecoveryHtml(){
-  var m=REC.mode, phoneRow='<div class="fl"><label>'+t("mobile")+'</label><div class="pw">'+ccSelect("adCC",REC.cc||phoneCC())+'<input id="adPhone" inputmode="numeric" autocomplete="off" value="'+esc(REC.phone||"")+'"></div></div>';
+  var m=REC.mode, phoneRow='<div class="fl"><label>'+t("mobile")+'</label><div class="pw">'+ccSelect("adCC",REC.cc||phoneCC())+'<input id="adPhone" inputmode="numeric" autocomplete="off" value="'+escOnce(REC.phone||"")+'"></div></div>';
   var back='<div class="aun"><a id="adRecBack">'+GX("admRecBack")+'</a></div>', err='<div class="auerr" id="adErr">'+(ADM.msg||"")+'</div>';
   if(m==="pick") return '<p class="vlead">'+GX("admRecP")+'</p>'+phoneRow+
     '<div class="vopts"><button type="button" class="vopt" id="adRecTg"><span class="vico tg">'+VICO.tg+'</span><span class="vtxt"><b>'+GX("admRecTg")+'</b><small>'+GX("admRecTgP")+'</small></span></button>'+
@@ -495,7 +578,7 @@ function adminView(){
   '<div class="fl"><label>'+t("mobile")+'</label><div class="pw">'+ccSelect("adCC",phoneCC())+
    '<input id="adPhone" inputmode="numeric" autocomplete="off"></div></div>'+
   '<div class="fl"><label>'+t("password")+'</label>'+
-   pwField("adPass","off")+'</div>'+
+   pwField("adPass","current-password")+'</div>'+
   '<button class="btn-n" id="adGo" style="width:100%">'+t("login")+'</button>'+
   '<div class="auerr" id="adErr">'+(ADM.msg||"")+'</div>'+
   '<div class="aun"><a id="adForgot">'+GX("admForgot")+'</a></div>'+
@@ -816,7 +899,7 @@ function adminView(){
   var renderMediaSection = function(items, opts){
     var q = (ms.q||"").trim().toLowerCase();
     var filtered = items.filter(function(it){
-      if(q && admNormQ(it.label).indexOf(admNormQ(q))===-1) return false;   // admNormQ: ا/أ/إ/آ, ة/ه, ى/ي match (owner 2026-11-05)
+      if(q && admNormQ((it.label||"")+" "+(it.searchText||"")).indexOf(admNormQ(q))===-1) return false;   // admNormQ: ا/أ/إ/آ, ة/ه, ى/ي match (owner 2026-11-05)
       if(ms.used==="used" && !it.isUsed) return false;
       if(ms.used==="unused" && it.isUsed) return false;
       if(ms.type==="photo" && it.isVideo) return false;
@@ -921,8 +1004,8 @@ function adminView(){
     var otherItems = files.map(function(f){
       var used = usedUrls.indexOf(f.publicUrl)>-1;
       return {thumbUrl:f.publicUrl, isVideo:f.isVideo, uploadedAt:f.uploadedAt, isUsed:used,
-        label: mediaCat==="ads" && slotByUrl[f.publicUrl]!=null ? "#"+slotByUrl[f.publicUrl] : "",
-        deletePath: f.path};
+        label: (mediaCat==="ads"||mediaCat==="banners") && slotByUrl[f.publicUrl]!=null ? "#"+slotByUrl[f.publicUrl] : "",
+        searchText: String(f.path||"").split("/").pop(), deletePath: f.path};
     });
     body += renderMediaSection(otherItems, {searchPh: mediaCat==="ads" ? t("searchByAdNo") : t("searchFiles"),
       emptyMsg:t("adStorageEmpty"), thumbSize:110, loading:ADM._mediaLoading===mediaCat});
@@ -1021,7 +1104,7 @@ function adminView(){
             ((a.permissions||[]).indexOf(p)>-1?" checked":"")+'> '+t("perm_"+p)+'</label>'}).join("")+
          '</div>'+
          '<b style="font-size:13.5px;display:block;margin-top:12px">'+GX("admCountriesL")+'</b><div class="hintx">'+GX("admCountriesHint")+'</div>'+
-         '<div class="chkgrid" style="margin-top:6px">'+(ADM.countries||[]).map(function(c){return '<label><input type="checkbox" class="editCountry" value="'+esc(c.code)+'"'+((a.admin_countries||[]).indexOf(c.code)>-1?" checked":"")+'> '+flagOf(c.code)+' '+esc(countryName(c))+'</label>'}).join("")+'</div>'+
+         '<div class="chkgrid" style="margin-top:6px">'+(ADM.countries||[]).map(function(c){return '<label><input type="checkbox" class="editCountry" value="'+escOnce(c.code)+'"'+((a.admin_countries||[]).indexOf(c.code)>-1?" checked":"")+'> '+flagOf(c.code)+' '+esc(countryName(c))+'</label>'}).join("")+'</div>'+
          '<div style="display:flex;gap:10px;align-items:center;margin-top:8px">'+
          '<button class="ab ok" data-saveperms="'+a.id+'">'+t("save")+'</button>'+
          '<button class="ab" id="aEditPermsCancel">'+t("cancel")+'</button></div>'+
@@ -1113,7 +1196,7 @@ function admWantedEdit(w){
   var num=function(id,v){ return '<input type="number" id="'+id+'" class="ltr" min="0" value="'+(v==null||v===0?"":esc(String(v)))+'">' };
   ov.innerHTML='<div class="admdm admdm-wide"><div class="admdm-h"><b>'+GX("wFormEditT")+(w.ref?' · <span class="ltr">'+esc(w.ref)+'</span>':'')+'</b><button type="button" class="admdm-x" aria-label="×">×</button></div><div class="admdm-b">'+
     '<div class="row">'+fl(GX("f_wDeal"),'<select id="awDeal"><option value="sale"'+(w.deal!=="rent"?" selected":"")+'>'+GX("wBuyOpt")+'</option><option value="rent"'+(w.deal==="rent"?" selected":"")+'>'+GX("wRentOpt")+'</option></select>')+
-      fl(t("gov")+' *','<select id="awGov"><option value="">'+GX("wPickGov")+'</option>'+Object.keys(D.GEO).map(function(g){ return '<option value="'+esc(g)+'"'+(w.gov_name===g?" selected":"")+'>'+gN(g)+'</option>' }).join("")+'</select>')+'</div>'+
+      fl(t("gov")+' *','<select id="awGov"><option value="">'+GX("wPickGov")+'</option>'+Object.keys(D.GEO).map(function(g){ return '<option value="'+escOnce(g)+'"'+(w.gov_name===g?" selected":"")+'>'+gN(g)+'</option>' }).join("")+'</select>')+'</div>'+
     // types and areas as chips (the same .ag-pills the member's request form uses): tap to pick, tap again to drop
     fl(t("ptype"),'<div class="ag-pills sel" id="awTypes">'+typeKeys.map(function(k){ return '<button type="button" class="'+(types0.indexOf(k)>-1?"on":"")+'" data-awtype="'+esc(k)+'">'+esc(wTypeName(k)||k)+'</button>' }).join("")+'</div>')+
     fl(GX("f_wAreas"),'<div class="hintx" style="margin:0 0 6px">'+GX("wAreasHint")+'</div><div class="ag-pills" id="awPicked" style="margin-bottom:8px"></div>'+
@@ -1121,8 +1204,8 @@ function admWantedEdit(w){
     '<div class="row3">'+fl(GX("f_wBudgetMin"),num("awBmin",w.budget_min))+fl(GX("f_wBudgetMax"),num("awBmax",w.budget_max))+fl(GX("f_wCur"),curSelHtml("awCur",w.currency||"USD"))+'</div>'+
     '<div class="row3">'+fl(GX("f_wRooms"),num("awRooms",w.rooms_min))+fl(GX("f_wArea"),num("awM2",w.area_min))+
       '<div class="fl" id="awTabuF"'+(w.deal==="rent"?' style="display:none"':'')+'><label>'+GX("f_wTabu")+'</label><select id="awTabu"><option value="">'+GX("wAnyTabu")+'</option>'+Object.keys(D.TABU).map(function(k){ return '<option value="'+k+'"'+(w.tabu===k?" selected":"")+'>'+D.TABU[k][li()]+'</option>' }).join("")+'</select></div></div>'+
-    fl(GX("f_wTitle"),'<input id="awTitle" maxlength="120" value="'+esc(w.title||"")+'">')+
-    fl(GX("f_wDesc"),'<textarea id="awDesc" rows="4" maxlength="1500">'+esc(w.description||"")+'</textarea>')+
+    fl(GX("f_wTitle"),'<input id="awTitle" maxlength="120" value="'+escOnce(w.title||"")+'">')+
+    fl(GX("f_wDesc"),'<textarea id="awDesc" rows="4" maxlength="1500">'+escOnce(w.description||"")+'</textarea>')+
     '<div class="xactions"><button type="button" class="ab ok" id="awSave">'+t("save")+'</button><span class="xmsg" id="awMsg"></span></div>'+
     '<div class="hintx">'+GX("wAdmEditHint")+'</div>'+
   '</div></div>';
@@ -1249,7 +1332,7 @@ function adminAgenciesBody(){
       '<div class="ld-sp"></div></aside>';
   }
   return '<div class="lbar"><span class="lcnt"><b class="ltr">'+LL.length+'</b> '+GX("tAgencies")+(pend?'<span class="lpend">· '+pend+' '+GX("st_pending")+'</span>':'')+'</span>'+
-      '<label class="lq">'+AICO.search+'<input id="agQ" dir="auto" value="'+esc(ADM.agQ||"")+'" placeholder="'+t("searchPH")+'" autocomplete="off"></label>'+newBtn+'</div>'+
+      '<label class="lq">'+AICO.search+'<input id="agQ" dir="auto" value="'+escOnce(ADM.agQ||"")+'" placeholder="'+t("searchPH")+'" autocomplete="off"></label>'+newBtn+'</div>'+
     '<div class="lpage'+(drawer?' has-drawer':'')+'"><div class="ltbl agtable"><table>'+
       '<colgroup><col><col style="width:26%"><col style="width:84px"><col style="width:120px"><col style="width:140px"><col style="width:96px"></colgroup>'+
       '<thead><tr><th>'+GX("agColAgency")+'</th><th>'+GX("agColCoverage")+'</th><th>'+t("liveAds")+'</th><th>'+t("status")+'</th><th>'+GX("tIntake")+'</th><th>'+GX("colDate")+'</th></tr></thead>'+
@@ -1273,14 +1356,14 @@ async function adminLoad(){
       if(ADM.myCountries.length===1) ADM.scope=null;
     }
     if(!canTab(ADM.tab)){ ADM.tab = Object.keys(TAB_PERM).filter(canTab)[0] || "dashboard" }
-    if(can("msgs")){
+    if(can("msgs.view")){
       rpc("bk_admin_notifications",{p_token:ADM.token}).then(function(r){
         if(r){ ADM.alerts=r.items||[]; ADM.alertsUnread=r.unread||0; ADM._alertsLoaded=true; render() }
       }).catch(function(){});
       startAdminAlertsPolling();
     }
     if(ADM.token){ syncAdminTodo();
-      if(can("listings_edit")) setTimeout(admFixVideoPosters,8000);   // blurry video posters → the video's sharpest frame, in the background
+      if(can("photos.edit")) setTimeout(admFixVideoPosters,8000);   // blurry video posters → the video's sharpest frame, in the background
     }
   }
   catch(e){ var em=e.message||"error";
@@ -1346,7 +1429,7 @@ function adminPromoBody(){
   return '<div class="blk"><h3>⭐ '+GX("pmH")+'</h3><div class="in">'+
     '<div class="hintx" style="margin-bottom:10px">'+GX("pmHint").replace("{m}",sq.max)+'</div>'+
     '<div class="fl"><label>'+t("adPickListingL")+'</label><div class="chipsel"><div class="chipsel-box"><input class="chipsel-input" id="ftListingSearch" dir="auto" autocomplete="off" placeholder="'+GX("pmPick")+'"></div><div class="chipsel-drop" id="ftListingDrop"></div></div><input type="hidden" id="ftListing" value=""></div>'+
-    '<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div class="fl" style="margin:0"><label>'+GX("pmSquaresMax")+'</label><input type="number" id="pmMax" min="1" max="40" value="'+esc(String(GSX("ad_max_squares",15)))+'" style="width:90px" data-allow-autofill></div><button type="button" class="ab" id="pmMaxSave">'+t("save")+'</button>'+
+    '<div style="display:flex;gap:10px;align-items:end;flex-wrap:wrap"><div class="fl" style="margin:0"><label>'+GX("pmSquaresMax")+'</label><input type="number" id="pmMax" min="1" max="40" value="'+escOnce(String(GSX("ad_max_squares",15)))+'" style="width:90px" data-allow-autofill></div><button type="button" class="ab" id="pmMaxSave">'+t("save")+'</button>'+
       '<span style="font-size:13px;padding-bottom:8px">'+GX("pmSquares").replace("{u}",'<b class="ltr">'+(sq.used||0)+'</b>').replace("{m}",'<b class="ltr">'+sq.max+'</b>')+(sq.custom?' · '+GX("pmCustomN").replace("{n}",sq.custom):'')+'</span></div>'+
     (P&&P.error?'<div class="hintx" style="color:var(--danger)">'+esc(P.error)+'</div>':'')+
   '</div></div>'+
@@ -1385,8 +1468,8 @@ function admPmHtml(){
     '<label class="xcheck"><input type="checkbox" id="pmHome"'+(p.home?' checked':'')+(full?' disabled':'')+'><span>'+GX("pmHome")+'</span></label></div>'+
     '<div class="hintx"'+(full?' style="color:var(--danger)"':'')+'>'+(noPh?GX("pmNoPhoto"):full?GX("pmSquaresFull").replace("{m}",sq.max):GX("pmSquares").replace("{u}",sq.used).replace("{m}",sq.max))+'</div>'+
     (m?'<label class="xcheck"'+(canCredit?'':' style="opacity:.65"')+'><input type="checkbox" id="pmCredit"'+(p.credit?' checked':'')+(canCredit?'':' disabled')+'><span>'+(canCredit?GX("pmUseCredit").replace("{n}",m.credits).replace("{h}",m.hours):(m.active_listing_id?GX("pmCreditActive"):GX("pmCreditNone")))+'</span></label><div class="hintx">'+GX("pmCreditNote")+'</div>':'')+
-    ((p.credit&&!p.top)?'':'<div class="row"><div class="fl"><label>'+t("featureStartL")+'</label><input type="date" id="pmFrom" value="'+esc(p.from)+'"></div><div class="fl"><label>'+t("featureDaysL")+'</label><input type="number" id="pmDays" min="1" max="365" value="'+esc(String(p.days))+'" data-allow-autofill></div></div>')+
-    '<div class="fl"><label>'+GX("pmClient")+'</label><input type="text" id="pmClient" value="'+esc(p.client||"")+'" data-allow-autofill></div>'+
+    ((p.credit&&!p.top)?'':'<div class="row"><div class="fl"><label>'+t("featureStartL")+'</label><input type="date" id="pmFrom" value="'+escOnce(p.from)+'"></div><div class="fl"><label>'+t("featureDaysL")+'</label><input type="number" id="pmDays" min="1" max="365" value="'+escOnce(String(p.days))+'" data-allow-autofill></div></div>')+
+    '<div class="fl"><label>'+GX("pmClient")+'</label><input type="text" id="pmClient" value="'+escOnce(p.client||"")+'" data-allow-autofill></div>'+
     '<div class="xactions"><button type="button" class="ab ok" id="pmApply"'+(p.busy?' disabled':'')+'>⭐ '+GX("pmApply")+'</button><span class="xmsg" id="pmMsg" style="color:var(--danger)">'+esc(p.msg||"")+'</span></div>'+
     (p.codes&&(p.codes.top||p.codes.home)?'<div class="ecodebox">'+GX("engCodeIs")+' '+[p.codes.top,p.codes.home].filter(Boolean).map(function(c){ return '<b class="ltr" data-ecopy="'+esc(c)+'">'+esc(c)+'</b>' }).join(" · ")+'</div>':'');
   return '<div class="adm-acct-ov pm-ov" id="pmOv"><div class="pm"><div class="meov-h"><b>⭐ '+GX("pmH")+' · <span class="ltr">'+esc(String(ref))+'</span>'+(who?' <small style="color:var(--grey);font-weight:400">· '+esc(who)+'</small>':'')+'</b><button type="button" class="ab" id="pmClose">✕</button></div><div class="pm-body">'+body+'</div></div></div>';
@@ -1443,9 +1526,9 @@ function adminMeCard(){
     '<label class="xcheck" style="margin-top:12px"><input type="checkbox" id="meNotify"'+(me.notify_tg!==false?' checked':'')+'><span>'+GX("admMeAlerts")+'</span></label>'+
    '</div></div>'+
    '<div class="blk"><h3>'+t("changeMyPass")+'</h3><div class="in">'+
-    '<div class="row"><div class="fl"><label>'+t("currentPass")+'</label><input id="myOldPass" type="password" autocomplete="off"></div>'+
-    '<div class="fl"><label>'+t("newPass")+'</label><input id="myNewPass" type="password" autocomplete="off" placeholder="'+t("min6")+'"></div></div>'+
-    '<div class="xactions"><button class="ab ok" id="myPwSave">'+t("savePass")+'</button><span class="xmsg">'+(ADM.myPwMsg||"")+'</span></div>'+
+    '<div class="fl" style="max-width:420px"><label class="req" for="myOldPass">'+t("currentPass")+'</label>'+pwField("myOldPass","current-password")+'</div>'+pwPair("myNew")+
+    '<div class="hintx" style="margin:2px 0 8px">'+aaL({ar:"بعد الحفظ تُسجَّل خارجاً من لوحة الإدارة على كل الأجهزة الأخرى، ويبقى هذا الجهاز داخلاً.",en:"After saving, the panel signs you out on your other devices; this one stays signed in.",de:"Danach wird das Panel auf anderen Geräten abgemeldet."})+'</div>'+
+    '<div class="xactions"><button class="ab ok" id="myPwSave">'+t("savePass")+'</button><span class="xmsg" id="myPwMsg" role="alert" style="color:var(--danger)">'+(ADM.myPwMsg||"")+'</span></div>'+
    '</div></div>'+
    '<div class="blk"><h3>'+GX("admMeRecT")+'</h3><div class="in">'+
     '<div class="hintx" style="margin-bottom:10px">'+GX("admMeRecHint")+'</div>'+
@@ -1457,17 +1540,22 @@ function wireAdmin(){
   if(!window._permRoleWired){ window._permRoleWired=true; document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-permrole]"); if(!b) return; e.preventDefault();
     var set=ADM_ROLES[b.dataset.permrole]||[]; $$("input."+b.dataset.permcls).forEach(function(c){ c.checked=set.indexOf(c.value)>-1 }) }) }
   var doAdminLogin=async function(){
-    var btn=$("#adGo"); if(!btn) return;
-    var ph="+"+$("#adCC").value+phoneNat($("#adCC").value, $("#adPhone").value);
+    var btn=$("#adGo"); if(!btn || btn.disabled) return;
+    var nat=phoneNat($("#adCC").value, $("#adPhone").value), ph="+"+$("#adCC").value+nat;
     var pw=$("#adPass").value||"";
+    var miss=function(id,m){ ADM.msg=m; var e=$("#adErr"); if(e) e.textContent=m; var f=$(id); if(f) f.focus() };
+    if(String(nat).replace(/\D/g,"").length<6) return miss("#adPhone",t("badPhone")||aaL({ar:"اكتب رقم الهاتف كاملاً.",en:"Enter the full phone number.",de:"Telefonnummer eingeben."}));
+    if(!pw) return miss("#adPass",aaL({ar:"اكتب كلمة المرور.",en:"Enter the password.",de:"Passwort eingeben."}));
     btn.disabled=true; btn.textContent=t("saving");
     try{
       var r=await rpc("bk_admin_login",{p_phone:ph,p_hash:await sha(pw)});
       ADM.token=r.token; try{localStorage.setItem("balkoun_adm",r.token)}catch(x){}
       await adminLoad();
     }catch(e){ btn.disabled=false; btn.textContent=t("login");
-      ADM.msg = e.message==="notadmin"?t("notAdmin"):e.message==="badpass"?t("wrongPass"):e.message==="locked"?GX("loginLocked"):e.message;
-      render() }
+      ADM.msg = e.message==="notadmin"||e.message==="badpass"?aaL({ar:"رقم الهاتف أو كلمة المرور غير صحيحة.",en:"Wrong phone number or password.",de:"Telefonnummer oder Passwort falsch."}):e.message==="locked"?lockedMsg(e):admErrMsg(e);
+      render();
+      // a wrong password: the phone stays (admKeep), the password box is emptied and focused, as on any sign-in page
+      if(e.message==="notadmin"||e.message==="badpass"){ var pp=$("#adPass"); if(pp){ pp.value=""; pp.focus() } } }
   };
   if($("#adGo")) $("#adGo").onclick=doAdminLogin;
   /* ── recovery ── */
@@ -1477,7 +1565,7 @@ function wireAdmin(){
   if($("#adRecBack")) $("#adRecBack").onclick=function(){ verifyPollStop(); AU.pollKeep=false; REC.mode=null; ADM.msg=""; render() };
   var recStart=async function(){ var ph=recPhone(); if(ph.length<9){ recErr(t("badPhone")||"phone"); return null }
     try{ var s=await rpc("bk_admin_verify_start",{p_phone:ph}); REC.ticket=s.ticket; REC.secret=s.secret; REC.bot=s.bot||SX("intake_bot",""); return s }
-    catch(e){ var m=e.message||""; recErr(m==="notadmin"?GX("admRecNotAdmin"):m==="locked"?GX("loginLocked"):m==="throttled"?GX("vThrottled"):m); return null } };
+    catch(e){ var m=e.message||""; recErr(m==="notadmin"?GX("admRecNotAdmin"):m==="locked"?lockedMsg(e):m==="throttled"?GX("vThrottled"):m); return null } };
   var recPoll=function(){ AU.pollKeep=true; AU.ticket=REC.ticket; AU.secret=REC.secret;
     verifyPollStart(function(){ AU.pollKeep=false; REC.mode="newpass"; ADM.msg=""; render() }, function(){ AU.pollKeep=false; recErr(GX("vExpired")) }) };
   if($("#adRecTg")) $("#adRecTg").onclick=async function(){ this.disabled=true; var s=await recStart(); if(!s){ this.disabled=false; return } if(!s.telegram){ recErr(GX("admRecNoTg")); this.disabled=false; return } REC.mode="tg"; render(); recPoll() };
@@ -1487,10 +1575,9 @@ function wireAdmin(){
   if($("#adRecCodeGo")) $("#adRecCodeGo").onclick=async function(){ var ph=recPhone(), code=($("#adRecCodeIn").value||"").trim(), p1=$("#adNew1").value||"", p2=$("#adNew2").value||"";
     if(ph.length<9) return recErr("phone"); if(code.replace(/[^A-Za-z0-9]/g,"").length<8) return recErr(GX("admRecBadCode")); if(p1.length<6) return recErr(t("shortPass")); if(p1!==p2) return recErr(t("noMatch"));
     this.disabled=true; try{ await rpc("bk_admin_recover",{p_phone:ph,p_code:code,p_hash:await sha(p1)}); REC.mode="done"; ADM.msg=""; render() }
-    catch(e){ this.disabled=false; var m=e.message||""; recErr(m==="badcode"?GX("admRecBadCode"):m==="notadmin"?GX("admRecNotAdmin"):m==="locked"?GX("loginLocked"):m) } };
-  if($("#adPass")) $("#adPass").addEventListener("keydown",function(e){
-    if(e.key==="Enter"){ e.preventDefault(); doAdminLogin() }
-  });
+    catch(e){ this.disabled=false; var m=e.message||""; recErr(m==="badcode"?GX("admRecBadCode"):m==="notadmin"?GX("admRecNotAdmin"):m==="locked"?lockedMsg(e):admErrMsg(m)) } };
+  if($("#adPass")) $("#adPass").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); doAdminLogin() } };
+  if($("#adPhone") && !REC.mode) $("#adPhone").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); var p=$("#adPass"); if(p&&!p.value) p.focus(); else doAdminLogin() } };
   if($("#adOut")) $("#adOut").onclick=async function(){
     if(aaImpHome()){ aaImpReturn(); return }   // inside another admin's panel: «sign out» = back to your own
     try{ await rpc("bk_admin_logout",{p_token:ADM.token}) }catch(e){}
@@ -1587,9 +1674,9 @@ function wireAdmin(){
   if($("#acbarSel")) $("#acbarSel").onchange=function(){ admPickCountry(this.value, ADM.tab); scrollTo(0,0) };
   admSectionize(); admTablesToCards(); admSetVisit(); admNavCss(); aaImpBar();
 
-  var act=async function(fn,args){
-    try{ await rpc(fn,args); await adminLoad(); admToast(t("savedOk")) }
-    catch(e){ admToast(e.message||"error","bad") } };
+  var act=async function(fn,args){ if(ADM._actBusy){ admToast(aaL({ar:"لحظة، العملية السابقة لم تنتهِ بعد. أعد المحاولة بعد ثانية.",en:"One moment, the previous action is still running. Try again in a second.",de:"Moment, die vorige Aktion läuft noch."}),"bad"); return false } ADM._actBusy=true;
+    try{ await rpc(fn,args); ADM.uListings=null; await adminLoad(); admToast(t("savedOk")); return true }
+    catch(e){ admToast(e,"bad"); return false } finally{ ADM._actBusy=false } };
 
   $$("[data-alive]").forEach(function(e){ e.onclick=function(){
     act("bk_admin_set_status",{p_token:ADM.token,p_listing:+e.dataset.alive,p_status:"live"}) }});
@@ -1602,8 +1689,7 @@ function wireAdmin(){
     if(!confirm(t("confirmDel"))) return;
     var why=prompt(GX("ldelReasonQ"),""); if(why===null) return;   // cancel keeps the listing; an empty note is fine
     var id=e.dataset.adel;
-    await trashListingFiles(id);
-    act("bk_admin_delete_listing",{p_token:ADM.token,p_listing:+id,p_reason:why.trim()||null});
+    if(await act("bk_admin_delete_listing",{p_token:ADM.token,p_listing:+id,p_reason:why.trim()||null})) trashListingFiles(id).catch(function(){});   // files go only after the listing is really deleted
   }});
   $$("[data-ablock]").forEach(function(e){ e.onclick=function(){
     if(e.dataset.on==="1" && !confirm(GX("confirmBlock"))) return;
@@ -1682,13 +1768,13 @@ function wireAdmin(){
       ADM.rateTarget=null; await adminLoad();
     }catch(e){ ADM.rateMsg=e.message||"error"; render() }
   };
-  if($("#aPwSave")) $("#aPwSave").onclick=async function(){
-    var pw=($("#aNewPass")||{}).value||"";
-    if(pw.length<6){ ADM.pwMsg=t("shortPass"); render(); return }
+  if($("#aPwSave")) $("#aPwSave").onclick=async function(){ var btn=this; if(btn.disabled) return;
+    var m=$("#aPwMsg"), np=pwPairRead("aNew"); if(np.err){ if(m) m.textContent=np.err; return }
+    btn.disabled=true; var txt=btn.textContent; btn.textContent=t("saving");
     try{
-      await rpc("bk_admin_reset_password",{p_token:ADM.token,p_user:ADM.pwTarget,p_new_pass:pw});
-      ADM.pwMsg=t("savedOk"); ADM.pwTarget=null; render();
-    }catch(e){ ADM.pwMsg=e.message||"error"; render() }
+      await rpc("bk_admin_reset_password",{p_token:ADM.token,p_user:ADM.pwTarget,p_new_pass:np.pw});
+      ADM.pwMsg=""; ADM.pwTarget=null; render(); admToast(aaL({ar:"حُفظت كلمة المرور الجديدة. أعطها للعضو.",en:"New password saved. Give it to the member.",de:"Neues Passwort gespeichert."}));
+    }catch(e){ btn.disabled=false; btn.textContent=txt; if(m) m.textContent=admErrMsg(e) }
   };
 
   // open the full listing editor
@@ -1755,16 +1841,16 @@ function wireAdmin(){
     });
   }
   if(!ADM.range) ADM.range=7;
-  if((ADM.tab==="dashboard"||ADM.tab==="stats"||ADM.tab==="ads") && (can("stats")||can("ads")) && (!ADM._anLoaded || ADM._anRange!==ADM.range)){
+  if((ADM.tab==="dashboard"||ADM.tab==="stats"||ADM.tab==="ads") && can("stats.view") && (!ADM._anLoaded || ADM._anRange!==ADM.range)){
     ADM._anLoaded=true; ADM._anRange=ADM.range;
     syncVisitorsNow();
-    rpcScoped("bk_admin_analytics",{p_token:ADM.token,p_days:ADM.range,p_country:admScope()}).then(function(r){ ADM.an=r; render() }).catch(function(e){ ADM.anErr=e.message||String(e); render() });
+    rpcScoped("bk_admin_analytics",{p_token:ADM.token,p_days:ADM.range,p_country:admScope()}).then(function(r){ ADM.an=(r&&typeof r==="object"&&!Array.isArray(r))?Object.assign({users_activity:{}},r):{users_activity:{}}; if(!ADM.an.users_activity) ADM.an.users_activity={}; render() }).catch(function(e){ ADM.anErr=e.message||String(e); render() });
   }
   if(ADM.tab==="users" && ADM.userBlockedFilter==="deleted" && !ADM._delUsersLoaded){
     ADM._delUsersLoaded=true; ADM.delUsersErr=null;
     rpcScoped("bk_admin_deleted_users",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM.delUsers=r||[]; render() }).catch(function(e){ ADM.delUsers=[]; ADM.delUsersErr=e.message||String(e); render() });
   }
-  if(ADM.tab==="users" && !ADM._uactLoaded){
+  if(ADM.tab==="users" && !ADM._uactLoaded && can("stats.view")){
     ADM._uactLoaded=true;
     rpcScoped("bk_admin_user_activity",{p_token:ADM.token,p_country:admScope()}).then(function(r){ var m={}; (r||[]).forEach(function(u){ m[u.id]=u }); ADM.uact=m; render() }).catch(function(){});
   }
@@ -1777,7 +1863,7 @@ function wireAdmin(){
     rpcScoped("bk_admin_duplicate_listings",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM.ldup=r||[]; render() }).catch(function(e){ ADM.ldup=[]; ADM.ldupErr=e.message||String(e); render() });
   }
   if(ADM.tab==="listings" && !(ADM.lf&&ADM.lf.view)) admLpgFetch();   // the list itself: one page from the database
-  if(ADM.tab==="listings" && (!ADM._lstatsLoaded || ADM._lstatsRange!==ADM.range)){
+  if(ADM.tab==="listings" && can("lperf.view") && (!ADM._lstatsLoaded || ADM._lstatsRange!==ADM.range)){
     ADM._lstatsLoaded=true; ADM._lstatsRange=ADM.range;
     rpcScoped("bk_admin_listing_stats",{p_token:ADM.token,p_days:ADM.range,p_country:admScope()}).then(function(r){ var m={}; (r||[]).forEach(function(x){ m[x.id]=x }); ADM.lstats=m; render() }).catch(function(){});
   }
@@ -1820,7 +1906,7 @@ function wireAdmin(){
     ADM._storageReportLoaded=false; ADM._storageUsageLoaded=false; ADM.storageReport=null; ADM.storageUsage=null; render();
   };
   $$("[data-stopenl]").forEach(function(b){ b.onclick=function(){ ADM.lopen=+this.dataset.stopenl; admGo("listings") } });
-  if((ADM.tab==="dashboard"||ADM.tab==="stats"||ADM.tab==="storage") && (can("storage")||can("stats")) && !ADM._storageUsageLoaded){
+  if((ADM.tab==="dashboard"||ADM.tab==="stats"||ADM.tab==="storage") && (can("storage.view")||can("stats.view")) && !ADM._storageUsageLoaded){
     ADM._storageUsageLoaded=true;
     rpc("bk_admin_storage_usage",{p_token:ADM.token}).then(function(r){
       ADM.storageUsage=r||null; render()
@@ -1844,7 +1930,7 @@ function wireAdmin(){
   if(ADM.tab==="photos" && !ADM._photosLoaded){
     ADM._photosLoaded=true;
     ADM._photosLoading=true;
-    rpcScoped("bk_admin_photos",{p_token:ADM.token,p_country:admScope(),p_limit:600}).then(function(r){
+    rpcScoped("bk_admin_photos",{p_token:ADM.token,p_country:admScope(),p_limit:2000}).then(function(r){
         ADM._photosLoading=false; ADM.photosList = r||[]; render();
       }).catch(function(){ ADM._photosLoading=false; ADM.photosList=[]; render() });
   }
@@ -2027,25 +2113,29 @@ function wireAdmin(){
     ADM.myAccountOpen=!ADM.myAccountOpen; ADM.myPwMsg=""; ADM.recCodes=null; render() };
   if(ADM.myAccountOpen && ADM.token && !ADM._meLoaded){ ADM._meLoaded=true; rpc("bk_admin_me",{p_token:ADM.token}).then(function(r){ ADM.me=r; render() }).catch(function(){ ADM._meLoaded=false }) }
   var meReload=async function(){ try{ ADM.me=await rpc("bk_admin_me",{p_token:ADM.token}); render() }catch(e){ admToast(e.message||"error","bad") } };
-  if($("#meTgUnpair")) $("#meTgUnpair").onclick=async function(){ if(!confirm(GX("tmUnpairConfirm"))) return; try{ await rpc("bk_admin_tg_unpair",{p_token:ADM.token}); meReload() }catch(e){ admToast(e.message||"error","bad") } };
+  if($("#meTgUnpair")) $("#meTgUnpair").onclick=async function(){ if(!(await admConfirm({title:GX("tmUnpairConfirm"),danger:true,ok:GX("tmUnpair")}))) return; try{ await rpc("bk_admin_tg_unpair",{p_token:ADM.token}); meReload() }catch(e){ admToast(e.message||"error","bad") } };
   if($("#meTgNew")) $("#meTgNew").onclick=async function(){ try{ ADM.me=await rpc("bk_admin_me_set",{p_token:ADM.token,p_new_code:true}); render() }catch(e){ admToast(e.message||"error","bad") } };
-  if($("#meNotify")) $("#meNotify").onchange=async function(){ try{ ADM.me=await rpc("bk_admin_me_set",{p_token:ADM.token,p_notify:this.checked}); admToast(t("savedOk")) }catch(e){ admToast(e.message||"error","bad") } };
-  if($("#meRecGen")) $("#meRecGen").onclick=async function(){ if(ADM.me&&ADM.me.recovery_left&&!confirm(GX("admMeRecRegenConfirm"))) return; this.disabled=true; try{ var r=await rpc("bk_admin_recovery_new",{p_token:ADM.token}); ADM.recCodes=r.codes||[]; ADM._meLoaded=false; ADM.me=await rpc("bk_admin_me",{p_token:ADM.token}); render() }catch(e){ admToast(e.message||"error","bad"); this.disabled=false } };
+  if($("#meNotify")) $("#meNotify").onchange=async function(){ var box=this; try{ ADM.me=await rpc("bk_admin_me_set",{p_token:ADM.token,p_notify:box.checked}); box.defaultChecked=box.checked; admToast(t("savedOk")) }catch(e){ admToast(e.message||"error","bad") } };
+  if($("#meRecGen")) $("#meRecGen").onclick=async function(){ if(ADM.me&&ADM.me.recovery_left&&!(await admConfirm({title:GX("admMeRecRegenConfirm"),danger:true,ok:GX("admMeRecRegen")}))) return; this.disabled=true; try{ var r=await rpc("bk_admin_recovery_new",{p_token:ADM.token}); ADM.recCodes=r.codes||[]; ADM._meLoaded=false; ADM.me=await rpc("bk_admin_me",{p_token:ADM.token}); render() }catch(e){ admToast(e.message||"error","bad"); this.disabled=false } };
   if($("#meRecHide")) $("#meRecHide").onclick=function(){ ADM.recCodes=null; render() };
   if($("#myPwCancel")) $("#myPwCancel").onclick=function(){ ADM.myAccountOpen=false; ADM.recCodes=null; render() };
   if($("#meOv")) $("#meOv").onclick=function(e){ if(e.target.id==="meOv"){ ADM.myAccountOpen=false; ADM.recCodes=null; render() } };
-  if($("#myPwSave")) $("#myPwSave").onclick=async function(){
-    var oldP=($("#myOldPass")||{}).value||"", newP=($("#myNewPass")||{}).value||"";
-    if(newP.length<6){ ADM.myPwMsg=t("shortPass"); render(); return }
+  if($("#myPwSave")) $("#myPwSave").onclick=async function(){ var btn=this; if(btn.disabled) return;
+    var msg=function(m){ var x=$("#myPwMsg"); if(x) x.textContent=m||"" };
+    var old=$("#myOldPass"), oldP=(old&&old.value)||""; msg("");
+    if(!oldP){ if(old){ old.classList.add("bad"); old.focus() } return msg(aaL({ar:"اكتب كلمة المرور الحالية.",en:"Enter your current password.",de:"Aktuelles Passwort eingeben."})) }
+    var np=pwPairRead("myNew"); if(np.err) return msg(np.err);
+    if(np.pw===oldP) return msg(admErrMsg("same"));
+    btn.disabled=true; var txt=btn.textContent; btn.textContent=t("saving");
     try{
-      var r=await rpc("bk_admin_change_own_password",{p_token:ADM.token,p_old:oldP,p_new:newP});
-      if(r&&r.error){ ADM.myPwMsg=t("wrongPass"); render(); return }
-      ADM.myPwMsg=t("savedOk"); ADM.myAccountOpen=false; render();
-    }catch(e){ ADM.myPwMsg=e.message||"error"; render() }
+      await rpc("bk_admin_change_own_password",{p_token:ADM.token,p_old:oldP,p_new:np.pw});
+      ADM.myPwMsg=""; ADM.myAccountOpen=false; render(); admToast(aaL({ar:"تم تغيير كلمة المرور. استعملها في الدخول القادم.",en:"Password changed. Use it next time you sign in.",de:"Passwort geändert."}));
+    }catch(e){ btn.disabled=false; btn.textContent=txt; if(e.message==="badpass"&&old){ old.classList.add("bad"); old.select() } msg(admErrMsg(e)) }
   };
 
-  $$(".skipRev").forEach(function(cb){ cb.onchange=function(){
-    rpc("bk_admin_set_skip_review",{p_token:ADM.token,p_user:this.dataset.uid,p_skip:this.checked}).catch(function(){}) }});
+  $$(".skipRev").forEach(function(cb){ cb.onchange=function(){ var id=this.dataset.uid, on=this.checked, box=this;
+    ((ADM.data&&ADM.data.users)||[]).forEach(function(u){ if(u.id===id) u.skip_review=on }); $$('.skipRev[data-uid="'+id+'"]').forEach(function(x){ x.checked=on });
+    rpc("bk_admin_set_skip_review",{p_token:ADM.token,p_user:id,p_skip:on}).then(function(){ box.defaultChecked=on; admToast(t("savedOk")) }).catch(function(e){ box.checked=!on; ((ADM.data&&ADM.data.users)||[]).forEach(function(u){ if(u.id===id) u.skip_review=!on }); admToast(e,"bad") }) }});
   $$(".botOff").forEach(function(cb){ cb.onchange=function(){ var id=this.dataset.uid, on=this.checked, box=this;
     ((ADM.data&&ADM.data.users)||[]).forEach(function(u){ if(u.id===id) u.bot_off=on }); $$('.botOff[data-uid="'+id+'"]').forEach(function(x){ x.checked=on });
     rpc("bk_admin_set_bot_off",{p_token:ADM.token,p_user:id,p_off:on}).then(function(){ admToast(on?GX("botOffOn"):GX("botOffOff")) }).catch(function(){ box.checked=!on }) }});
@@ -2564,7 +2654,7 @@ function wireAdmin(){
   }});
   $$("[data-emailfilter]").forEach(function(e){ e.onclick=function(){
     var parts=this.dataset.emailfilter.split(":");
-    ADM["msgFilter"+(parts[0]==="report"?"Report":"Feedback")]=parts[1];
+    ADM["msgFilter"+({report:"Report",ticket:"Ticket"}[parts[0]]||"Feedback")]=parts[1];
     render();
   }});
   $$("[data-emailrow]").forEach(function(e){ e.onclick=function(){
@@ -2586,7 +2676,7 @@ function wireAdmin(){
     else if(kind==="ticket"){ ADM.selTicketId=null; rpc("bk_admin_ticket_delete",{p_token:ADM.token,p_id:+id}).then(tkReload).catch(function(e){ alert(e.message||"error") }) }
   }});
   // tech tickets
-  if((ADM.tab==="tickets"||ADM.tab==="feedback"||ADM.tab==="reports") && (!ADM._ticketsLoaded || ADM._ticketsScope!==tkScopeKey())){ ADM._ticketsLoaded=true; ADM._ticketsScope=tkScopeKey(); rpcScoped("bk_admin_tickets",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM.tickets=r||[]; render() }).catch(function(){}) }
+  if((ADM.tab==="tickets"||ADM.tab==="feedback"||ADM.tab==="reports") && can("tickets.view") && (!ADM._ticketsLoaded || ADM._ticketsScope!==tkScopeKey())){ ADM._ticketsLoaded=true; ADM._ticketsScope=tkScopeKey(); rpcScoped("bk_admin_tickets",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM.tickets=r||[]; render() }).catch(function(){}) }
   $$("[data-toticket]").forEach(function(b){ b.onclick=async function(){ var k=this.dataset.toticket.split(":"); this.disabled=true; try{ var tk=await rpc("bk_admin_ticket_from",{p_token:ADM.token,p_kind:k[0],p_id:+k[1],p_country:admScope()}); ADM._ticketsLoaded=false; await adminLoad(); alert(GX("tkCreated").replace("{c}",tk&&tk.code||"")) }catch(e){ alert(e.message||"error"); this.disabled=false } } });
   $$("[data-tkopen]").forEach(function(a){ a.onclick=function(){ ADM.selTicketId=this.dataset.tkopen; admGo("tickets") } });
   $$("[data-tkstatus]").forEach(function(b){ b.onclick=function(){ var k=this.dataset.tkstatus.split(":"); rpc("bk_admin_ticket_set",{p_token:ADM.token,p_id:+k[0],p_status:k[1]}).then(tkReload).catch(function(e){ alert(e.message||"error") }) } });
@@ -2832,12 +2922,12 @@ function hsLiveNote(txt){ return '<div class="hs-livenote" style="margin-top:6px
 function fSwitch(label,key,def,rer){ var v=hsVal(key); var on=v===""?def!==false:(v!==false&&v!=="false"); var df=hsDraftDiff(key), liveOn=df?(df.live===""?def!==false:(df.live!==false&&df.live!=="false")):null;
   return '<label class="hs-sw"><input type="checkbox" data-hsk="'+key+'" data-hst="bool"'+(on?' checked':'')+(rer?' data-hsr="1"':'')+'><span>'+label+'</span></label>'+(df&&liveOn!==on?hsLiveNote(hsT(liveOn?"op_on":"op_off")):"") }
 function fSel(label,key,opts,def,rer){ var v=hsVal(key); if(v==="") v=def; var df=hsDraftDiff(key), lv=df?(df.live===""?def:df.live):null, lo=df?opts.filter(function(o){ return String(lv)===o[0] })[0]:null;
-  return '<div class="fl"><label>'+label+'</label><select data-hsk="'+key+'" data-hst="str"'+(rer?' data-hsr="1"':'')+'>'+opts.map(function(o){ return '<option value="'+esc(o[0])+'"'+(String(v)===o[0]?' selected':'')+'>'+o[1]+'</option>' }).join("")+'</select>'+(df&&String(lv)!==String(v)?hsLiveNote(lo?lo[1]:esc(String(lv))):"")+'</div>' }
+  return '<div class="fl"><label>'+label+'</label><select data-hsk="'+key+'" data-hst="str"'+(rer?' data-hsr="1"':'')+'>'+opts.map(function(o){ return '<option value="'+escOnce(o[0])+'"'+(String(v)===o[0]?' selected':'')+'>'+o[1]+'</option>' }).join("")+'</select>'+(df&&String(lv)!==String(v)?hsLiveNote(lo?lo[1]:esc(String(lv))):"")+'</div>' }
 function fColor(label,key,def){ var v=hsVal(key)||def; return '<div class="fl"><label>'+label+'</label>'+hsIn(key,"color",' data-hsr="1"',v)+'</div>' }
 function fUpload(label,key,folder,accept,fallback){ var v=hsVal(key), url=v||fallback||"", isV=/\.(mp4|webm|mov)(\?|$)/i.test(String(url)); var src=esc(safeUrl(unesc(String(url))));
   return '<div class="fl"><label>'+label+'</label><div class="hs-up">'+(src?(isV?'<video src="'+src+'" muted></video>':'<img src="'+src+'" alt="">'):'')+'<input type="file" accept="'+accept+'" data-hsup="'+key+'" data-hsfolder="'+folder+'">'+(v?'<button type="button" class="ab" data-hsclear="'+key+'" data-hsr="1">'+hsT("clearImg")+'</button>':'')+'</div><div class="hintx hs-upmsg"></div></div>' }
 function fGrp(title){ return '<div class="fsub">'+title+'</div>' }
-function aIn(field,type,val,attrs){ return '<input data-allow-autofill data-hsa="'+field+'" data-hst="'+type+'" type="'+(type==="num"?"number":type==="date"?"date":type==="color"?"color":"text")+'" value="'+esc(String(val==null?"":val))+'"'+(attrs||"")+'>' }
+function aIn(field,type,val,attrs){ return '<input data-allow-autofill data-hsa="'+field+'" data-hst="'+type+'" type="'+(type==="num"?"number":type==="date"?"date":type==="color"?"color":"text")+'" value="'+escOnce(String(val==null?"":val))+'"'+(attrs||"")+'>' }
 function aText(label,field,val,ph){ return '<div class="fl"><label>'+label+'</label>'+aIn(field,"str",val,' placeholder="'+esc(String(ph||""))+'"')+'</div>' }
 function hsInspectorHtml(){
   var phone=HS.device==="phone", r = HS.page==="ads"?hsInspAds():HS.page==="banners"?hsInspBanners():HS.page==="design"?hsInspDesign():HS.page==="contact"?hsInspContact():hsInspHome();
@@ -2876,7 +2966,7 @@ function hsInspAds(){
         '<div class="fl"><label>'+t("adModeUpload")+'</label><div class="hs-up"><input type="file" accept="image/*,video/mp4,video/webm" multiple data-hsaup="1">'+(imgs.length?'<button type="button" class="ab" data-hsaclear="1">'+hsT("adClearMedia")+'</button>':'')+'</div><div class="hintx hs-upmsg"></div></div>',
         fHint(GX("adVideoHint").replace("{max}",adVideoMaxMb())+" "+t("adMultiUploadHint")), aText(t("adLinkUrlL"),"link_url",a.link_url,"https://..."));
     } else if(mode==="linked"){
-      H.push('<div class="fl"><label>'+t("adPickListingL")+'</label><input type="hidden" data-hsa="linked_listing_id" data-hst="str" id="hsLinkVal" value="'+esc(String(a.linked_listing_id||""))+'"><div style="display:flex;gap:6px"><div class="chipsel" style="flex:1"><input type="text" id="hsLinkQ" dir="auto" autocomplete="off" placeholder="'+esc(t("searchPH"))+'" value="'+esc(lnk?String(lnk.ref||lnk.id)+(lnk.poster_name?' — '+lnk.poster_name:''):(a.linked_listing_id?String(a.linked_listing_id):""))+'"><div class="chipsel-drop" id="hsLinkDrop"></div></div>'+(a.linked_listing_id?'<button type="button" class="ab" id="hsLinkClear" aria-label="clear">✕</button>':'')+'</div></div>', fHint(t("adLinkedHint")));
+      H.push('<div class="fl"><label>'+t("adPickListingL")+'</label><input type="hidden" data-hsa="linked_listing_id" data-hst="str" id="hsLinkVal" value="'+escOnce(String(a.linked_listing_id||""))+'"><div style="display:flex;gap:6px"><div class="chipsel" style="flex:1"><input type="text" id="hsLinkQ" dir="auto" autocomplete="off" placeholder="'+esc(t("searchPH"))+'" value="'+escOnce(lnk?String(lnk.ref||lnk.id)+(lnk.poster_name?' — '+lnk.poster_name:''):(a.linked_listing_id?String(a.linked_listing_id):""))+'"><div class="chipsel-drop" id="hsLinkDrop"></div></div>'+(a.linked_listing_id?'<button type="button" class="ab" id="hsLinkClear" aria-label="clear">✕</button>':'')+'</div></div>', fHint(t("adLinkedHint")));
     } else {
       H.push(aText(t("adVideoUrlL"),"video_embed_url",a.video_embed_url,"https://www.youtube.com/watch?v=..."), fHint(t("adVideoEmbedHint")), aText(t("adVideoLinkL"),"link_url",a.link_url,"https://..."));
     }
@@ -2893,7 +2983,7 @@ function hsInspBanners(){
   var i=+sd.slice(2), cfg=hsBDraft()[i]; title=hsT("banner")+" "+(i+1);
   var sizeOpts=Object.keys(BANNER_SIZES).map(function(k){ return [k,k+" — "+t("bannerSizeLabel_"+k)] }).concat([["custom",t("bannerSizeCustomL")]]);
   H.push(bSwitch(t("topBannerEnableL"),"enabled",!!cfg.enabled), fGrp(hsT("bItems")),
-    (cfg.items.length ? '<div class="hs-items">'+cfg.items.map(function(it,k){ return '<div class="hs-item-row">'+(it.type==="video"?'<video src="'+esc(it.url)+'" muted></video>':'<img src="'+esc(it.url)+'" alt="">')+'<input type="text" data-allow-autofill data-hsbi="'+k+'" value="'+esc(it.link||"")+'" placeholder="'+esc(hsT("bItemLink"))+'"><button type="button" class="ab" data-hsbrm="'+k+'" title="'+t("del")+'">✕</button></div>' }).join("")+'</div>' : fHint(hsT("bEmptyHint"))),
+    (cfg.items.length ? '<div class="hs-items">'+cfg.items.map(function(it,k){ return '<div class="hs-item-row">'+(it.type==="video"?'<video src="'+esc(it.url)+'" muted></video>':'<img src="'+esc(it.url)+'" alt="">')+'<input type="text" data-allow-autofill data-hsbi="'+k+'" value="'+escOnce(it.link||"")+'" placeholder="'+esc(hsT("bItemLink"))+'"><button type="button" class="ab" data-hsbrm="'+k+'" title="'+t("del")+'">✕</button></div>' }).join("")+'</div>' : fHint(hsT("bEmptyHint"))),
     '<div class="fl"><label>'+t("adModeUpload")+'</label><div class="hs-up"><input type="file" accept="image/*,video/mp4,video/webm" multiple data-hsbup="1"></div><div class="hintx hs-upmsg"></div></div>', fHint(t("topBannerUploadHint")),
     fGrp(hsT("bSize")), fHint(hsT("dualHint")), bSel(hsT("bSize"),"size",cfg.size||"728x90",sizeOpts));
   if(cfg.size==="custom") H.push('<div class="row">'+bNum(t("bannerWidthL"),"customW",cfg.customW||728,120,1400,1)+bNum(t("bannerHeightL"),"customH",cfg.customH||90,30,600,1)+'</div>');
@@ -2929,7 +3019,7 @@ function hsInspDesign(){
     var row=function(i){ var hid=i.hide&&i.hide(); return '<div class="navrow'+(hid?' navrow-off':'')+'"><span class="navname">'+(MI[i.ico]||'')+i.lab()+(hid?' <small class="hintx" style="display:inline">'+GX("navAutoHidden")+'</small>':'')+'</span>'+
       '<label class="xcheck navflag" title="'+GX("navInMenu")+'"><input type="checkbox" data-hsk="x:nav_'+i.k+'" data-hst="bool" data-hsr="1"'+(bv("x:nav_"+i.k,true)?' checked':'')+'><span>'+GX("navInMenu")+'</span></label>'+
       '<label class="xcheck navflag" title="'+GX("navInHeader")+'"><input type="checkbox" data-hsk="x:nav_'+i.k+'_h" data-hst="bool" data-hsr="1"'+(bv("x:nav_"+i.k+"_h",!!NAV_HEADER_DEF[i.k])?' checked':'')+'><span>'+GX("navInHeader")+'</span></label>'+
-      '<span class="navord-w"><small>'+GX("navOrder")+'</small><input type="number" data-allow-autofill class="navord" data-hsk="x:nav_'+i.k+'_o" data-hst="num" data-hsr="1" value="'+esc(String(hsVal("x:nav_"+i.k+"_o")))+'" placeholder="'+i.o+'" min="0" max="999"></span></div>' };
+      '<span class="navord-w"><small>'+GX("navOrder")+'</small><input type="number" data-allow-autofill class="navord" data-hsk="x:nav_'+i.k+'_o" data-hst="num" data-hsr="1" value="'+escOnce(String(hsVal("x:nav_"+i.k+"_o")))+'" placeholder="'+i.o+'" min="0" max="999"></span></div>' };
     var g=function(gk,ttl){ return fGrp(ttl)+'<div class="navrows">'+NAVI.filter(function(i){ return i.g===gk }).map(row).join("")+'</div>' };
     H.push(fHint(GX("navHint")), fHint(GX("navHint2")), g("search",GX("mdSearch")), g("discover",GX("mdDiscover")), g("services",GX("mdServices")), fSwitch(GX("navSoonHeader"),"x:nav_soon_header",true,true), fSwitch(GX("navMapNew"),"x:nav_map_new",true,true), g("site",GX("mdSite")), fGrp(GX("navPhoneH")),
       fSwitch(GX("navLangHeader"),"x:nav_lang_header",true,true), fSwitch(GX("navBellPhone"),"x:nav_bell_phone",true,true), fSwitch(GX("navLoginPhone"),"x:nav_login_phone",false,true), fSwitch(GX("navAvatarPhone"),"x:nav_avatar_phone",false,true),
@@ -3397,7 +3487,7 @@ function adminEngageBody(){
   var all=ADM.eng, q=(ADM.eq||"").toLowerCase().trim();
   var R=[[7,GX("r7")],[30,GX("r30")],[90,GX("r90")],[365,GX("r365")],[0,GX("r0")]], cur=ADM.erange==null?30:ADM.erange;
   var head='<div class="dash-top"><div class="arange">'+R.map(function(r){ return '<button type="button" class="'+(cur===r[0]?"on":"")+'" data-erange="'+r[0]+'">'+r[1]+'</button>' }).join("")+'</div>'+
-    '<input class="asearch" id="engQ" dir="auto" data-allow-autofill placeholder="'+esc(GX("engSearchPH"))+'" value="'+esc(ADM.eq||"")+'" style="max-width:340px">'+
+    '<input class="asearch" id="engQ" dir="auto" data-allow-autofill placeholder="'+esc(GX("engSearchPH"))+'" value="'+escOnce(ADM.eq||"")+'" style="max-width:340px">'+
     '<button type="button" class="ab" id="engAddBtn" style="margin-inline-start:auto">'+GX("engManual")+'</button></div>'+
     '<div class="hintx" style="margin-bottom:14px">'+GX("engHint")+'</div>'+
     (ADM.engLastCode?'<div class="ecodebox" style="margin-bottom:14px">'+GX("engCodeIs")+' <b class="ltr">'+esc(ADM.engLastCode)+'</b> <button type="button" class="ab" data-ecopy="'+esc(ADM.engLastCode)+'">'+GX("engCopy")+'</button></div>':'')+
@@ -3412,7 +3502,7 @@ function adminEngageBody(){
   return head+kpis+sec("featured",AICO.star)+sec("ad",AICO.ads)+sec("banner",AICO.banner);
 }
 function adminDashboardBody(s){
-  if(!can("stats") && !can("ads")) return adminDashboardLite(s);
+  if(!can("stats.view")) return adminDashboardLite(s);   // the full dashboard is built on analytics, which needs stats.view
   var an=ADM.an;
   var head=admScopeNote()+'<div class="dash-top">'+rangeTabs()+'<span class="hintx">'+(an?'':(ADM.anErr?ADM.anErr:t("loading")))+'</span></div>';
   if(!an) return head+'<div class="blk"><div class="in adashempty">'+t("loading")+'</div></div>';
@@ -3436,7 +3526,7 @@ function adminDashboardBody(s){
     '<div class="agrid2" style="margin-top:16px">'+healthStrip(an)+alerts+'</div>'+
     '<div class="agrid2" style="margin-top:16px">'+(can("stats")?'<div id="visNowBlk">'+visitorsNowBlock()+'</div>':'')+
       '<div class="blk"><h3>'+GX("srcH")+'</h3><div class="in"><div class="hintx" style="margin-bottom:8px">'+GX("srcHint")+'</div>'+(function(){ var s=(an.referrers||[]).filter(function(r){ return /^src:/.test(r.referrer||"") }).map(function(r){ return {k:r.referrer.slice(4), n:r.n} }); return s.length?barList(s,function(x){ return x.k },"n","#D97706"):'<div class="adashempty">'+GX("srcNone")+'</div>' })()+'</div></div></div>'+
-    ((can("storage")||can("stats"))?'<div class="blk" style="margin-top:16px"><h3>'+t("storageUsageH")+'</h3><div class="in">'+storageUsageCardBody()+'</div></div>':'');
+    ((can("storage.view")||can("stats.view"))?'<div class="blk" style="margin-top:16px"><h3>'+t("storageUsageH")+'</h3><div class="in">'+storageUsageCardBody()+'</div></div>':'');
 }
 function adminDashboardLite(s){
   var td=ADM.todo||{}, st=s||{}, W={ar:"ما ينتظرك",en:"Waiting for you",de:"Wartet auf Sie"}, N={ar:"لا شيء ينتظرك الآن ✓",en:"Nothing is waiting ✓",de:"Nichts wartet ✓"};
@@ -3510,8 +3600,8 @@ function adminVerifyHtml(){
   var ready=GSX("verify_wa_ready",false)===true||GSX("verify_wa_ready",false)==="true";
   var emailReady=GSX("verify_email_ready",false)===true||GSX("verify_email_ready",false)==="true";
   var gchk=function(k,l,d){ return '<label class="xcheck"><input type="checkbox" data-gk="'+k+'" data-gt="bool"'+(GSX(k,d)!==false&&GSX(k,d)!=="false"?' checked':'')+'><span>'+l+'</span></label>' };
-  var gtxt=function(k,l,d){ return '<div class="fl"><label>'+l+'</label><input data-gk="'+k+'" data-gt="str" value="'+esc(String(GSX(k,"")))+'" placeholder="'+esc(String(d||""))+'"></div>' };
-  var gnum=function(k,l,d,mn,mx){ return '<div class="fl"><label>'+l+'</label><input type="number" data-gk="'+k+'" data-gt="num" value="'+esc(String(GSX(k,"")))+'" placeholder="'+d+'" min="'+mn+'" max="'+mx+'"></div>' };
+  var gtxt=function(k,l,d){ return '<div class="fl"><label>'+l+'</label><input data-gk="'+k+'" data-gt="str" value="'+escOnce(String(GSX(k,"")))+'" placeholder="'+esc(String(d||""))+'"></div>' };
+  var gnum=function(k,l,d,mn,mx){ return '<div class="fl"><label>'+l+'</label><input type="number" data-gk="'+k+'" data-gt="num" value="'+escOnce(String(GSX(k,"")))+'" placeholder="'+d+'" min="'+mn+'" max="'+mx+'"></div>' };
   // these are the DEFAULTS every country starts from; a country's own card on the "الدول" page can override on/off per channel
   var settings='<div class="blk"><h3>'+GX("vfSetT")+'</h3><div class="in" id="vfSet"><div class="chkgrid">'+gchk("verify_telegram_on",GX("vfSetTg"),true)+gchk("verify_wa_code_on",GX("vfSetWaCode"),true)+gchk("verify_email_on",GX("vfSetEmail"),true)+gchk("verify_required_post",GX("vfSetReq"),true)+'</div>'+
     '<div class="hintx" style="margin:2px 0 8px;color:'+(ready?'var(--ok)':'var(--grey)')+'">'+(ready?'✓ ':'○ ')+GX(ready?"vfWaReady":"vfWaNotReady")+'</div>'+
@@ -3552,7 +3642,7 @@ function adminUsersBody(d){
   // "deleted" is a view of its own: the deleted_users log (who was deleted, when, by whom) instead of the live members
   var delMode=ADM.userBlockedFilter==="deleted", delList=delMode?(ADM.delUsers||[]):[];
   var toolbar='<div class="rtop" style="display:flex;align-items:center;gap:10px;flex-wrap:wrap">'+
-    '<input id="aqU" dir="auto" placeholder="'+t("searchPH")+'" class="asearch" style="flex:1;min-width:200px;width:auto" value="'+esc(ADM.uQ||"")+'">'+
+    '<input id="aqU" dir="auto" placeholder="'+t("searchPH")+'" class="asearch" style="flex:1;min-width:200px;width:auto" value="'+escOnce(ADM.uQ||"")+'">'+
     '<select id="uSortPick" class="lvlpick"><option value="newer"'+(ADM.userSort!=="older"?" selected":"")+'>'+t("sortNewerUsers")+'</option><option value="older"'+(ADM.userSort==="older"?" selected":"")+'>'+t("sortOlderUsers")+'</option></select>'+
     '<select id="uLevelPick" class="lvlpick"><option value="">'+t("allLevels")+'</option>'+LEVELS_ALL.map(function(lv){ return '<option value="'+lv+'"'+(ADM.userLevelFilter===lv?" selected":"")+'>'+t("lv_"+lv)+'</option>' }).join("")+'</select>'+
     '<select id="uBlockPick" class="lvlpick"><option value="">'+t("allUsers")+'</option><option value="active"'+(ADM.userBlockedFilter==="active"?" selected":"")+'>'+t("activeOnly")+'</option><option value="blocked"'+(ADM.userBlockedFilter==="blocked"?" selected":"")+'>'+t("blockedOnly")+'</option><option value="test"'+(ADM.userBlockedFilter==="test"?" selected":"")+'>'+GX("tHouse")+' ('+(d.users||[]).filter(function(u){ return u.is_house }).length+')</option><option value="deleted"'+(delMode?" selected":"")+'>'+GX("uDeleted")+(ADM.delUsers?' ('+ADM.delUsers.length+')':'')+'</option><option value="abandoned"'+(abMode_on?" selected":"")+'>'+GX("uAbandoned")+'</option></select>'+
@@ -3644,24 +3734,27 @@ function adminUsersBody(d){
       }
       if(ADM.pwTarget===u.id){
         html+='<div class="ld-sec">'+t("resetPass")+'</div><div class="ld-pan">'+
-          '<div class="xactions" style="flex-wrap:wrap"><input id="aNewPass" type="text" placeholder="'+t("min6")+'" style="max-width:220px">'+
-          '<button class="ab ok" id="aPwSave">'+t("savePass")+'</button><button class="ab" id="aPwCancel">'+t("cancel")+'</button><span class="xmsg">'+(ADM.pwMsg||"")+'</span></div>'+
-          '<div class="hintx" style="margin-top:6px">'+t("adminPwHint")+'</div></div>';
+          pwPair("aNew",{gen:true})+
+          '<div class="hintx" style="margin:2px 0 8px">'+t("adminPwHint")+' '+aaL({ar:"الحفظ يفكّ قفل الدخول إن وُجد، ويُخرج العضو من أجهزته الأخرى.",en:"Saving also lifts any sign-in lock and signs the member out of other devices.",de:"Speichern hebt Sperren auf und meldet andere Geräte ab."})+'</div>'+
+          '<div class="xactions"><button class="ab ok" id="aPwSave">'+t("savePass")+'</button><button class="ab" id="aPwCancel">'+t("cancel")+'</button><span class="xmsg" id="aPwMsg" role="alert" style="color:var(--danger)">'+(ADM.pwMsg||"")+'</span></div></div>';
       }
       if(ADM.uEdit===u.id){
-        var ue=ADM.uEditData||{}, fl=function(id,label,val,type){ return '<div class="fl"><label>'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+esc(val||"")+'"'+(type==="tel"?' class="ltr" dir="ltr"':'')+'></div>' };
+        var ue=ADM.uEditData||{}, fl=function(id,label,val,type){ return '<div class="fl"><label>'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+escOnce(val||"")+'"'+(type==="tel"?' class="ltr" dir="ltr"':'')+'></div>' };
         html+='<div class="ld-sec">'+GX("uEditInfo")+'</div><div class="ld-pan">'+
           (ADM.uEditLoading ? '<div class="hintx">…</div>' :
           fl("ueName",t("firstName"),ue.name)+fl("ueFamily",t("familyName"),ue.family_name)+fl("uePhone",GX("uPhoneL"),ue.phone,"tel")+
           fl("ueEmail",GX("uEmailL"),ue.email,"email")+fl("ueCity",t("city"),ue.city)+
-          '<div class="fl"><label>'+t("country")+'</label><select id="ueCountry">'+(ADM.countries||[]).map(function(c){ return '<option value="'+c.code+'"'+((ue.country||"")===c.code?" selected":"")+'>'+esc(countryName(c))+'</option>' }).join("")+((ADM.countries||[]).some(function(c){ return c.code===(ue.country||"") })?'':'<option value="'+esc(ue.country||"")+'" selected>'+esc(ue.country||"—")+'</option>')+'</select></div>'+
-          '<div class="fl"><label>'+t("bio")+'</label><textarea id="ueBio" maxlength="1500" rows="4" style="width:100%">'+esc(ue.bio||"")+'</textarea></div>'+
+          '<div class="fl"><label>'+t("country")+'</label><select id="ueCountry">'+(ADM.countries||[]).map(function(c){ return '<option value="'+c.code+'"'+((ue.country||"")===c.code?" selected":"")+'>'+esc(countryName(c))+'</option>' }).join("")+((ADM.countries||[]).some(function(c){ return c.code===(ue.country||"") })?'':'<option value="'+escOnce(ue.country||"")+'" selected>'+esc(ue.country||"—")+'</option>')+'</select></div>'+
+          '<div class="fl"><label>'+t("bio")+'</label><textarea id="ueBio" maxlength="1500" rows="4" style="width:100%">'+escOnce(ue.bio||"")+'</textarea></div>'+
           '<div class="hintx">'+GX("uEditHint")+'</div>'+
           '<div class="xactions"><button class="ab ok" id="ueSave">'+t("save")+'</button><button class="ab" id="ueCancel">'+t("cancel")+'</button><span class="xmsg">'+(ADM.uEditMsg||"")+'</span></div>')+
           '</div>';
       }
       html+='<div class="ld-sec">'+GX("uListingsH")+'</div><div class="ld-pan">'+(function(){
-          var ls=(d.listings||[]).filter(function(l){ return l.poster_id===u.id });
+          ADM.uListings=ADM.uListings||{}; var uc=ADM.uListings[u.id];
+          if(uc===undefined){ ADM.uListings[u.id]=null; admLq({user:u.id},30).then(function(r){ if(ADM.uListings) ADM.uListings[u.id]=r.rows; render() }).catch(function(){ if(ADM.uListings) ADM.uListings[u.id]=[]; render() }) }
+          if(uc==null) return '<div class="hintx">'+t("loading")+'</div>';
+          var ls=uc;
           if(!ls.length) return '<div class="hintx">'+GX("uNoListings")+'</div>';
           return '<div class="ulist">'+ls.slice(0,30).map(function(l){
             var typeName=D.TYPES[l.property_type]?D.TYPES[l.property_type][li()]:(l.property_type||"");
@@ -3691,7 +3784,10 @@ function adminUsersBody(d){
           (ADM.isSuper&&!isAdmin?'<button class="ab bad" data-adeluser="'+u.id+'" data-name="'+esc(nm)+'">'+GX("uDelete")+'</button>':'')+'</div>'+
           (ADM.isSuper&&!isAdmin?'<div class="hintx">'+GX("uDeleteHint")+'</div>':'')+'</div>'+
         '<div class="ugroup" style="grid-column:1/-1"><b>'+GX("uListingsH")+'</b>'+(function(){
-          var ls=(d.listings||[]).filter(function(l){ return l.poster_id===u.id });
+          ADM.uListings=ADM.uListings||{}; var uc=ADM.uListings[u.id];
+          if(uc===undefined){ ADM.uListings[u.id]=null; admLq({user:u.id},30).then(function(r){ if(ADM.uListings) ADM.uListings[u.id]=r.rows; render() }).catch(function(){ if(ADM.uListings) ADM.uListings[u.id]=[]; render() }) }
+          if(uc==null) return '<div class="hintx">'+t("loading")+'</div>';
+          var ls=uc;
           if(!ls.length) return '<div class="hintx">'+GX("uNoListings")+'</div>';
           return '<div class="ulist">'+ls.slice(0,30).map(function(l){
             var typeName=D.TYPES[l.property_type]?D.TYPES[l.property_type][li()]:(l.property_type||"");
@@ -3715,14 +3811,14 @@ function adminUsersBody(d){
         '<div class="hintx" style="margin-top:6px">'+t("adminPwHint")+'</div></div></td></tr>';
     }
     if(ADM.uEdit===u.id){
-      var ue=ADM.uEditData||{}, fl=function(id,label,val,type){ return '<div class="fl"><label>'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+esc(val||"")+'"'+(type==="tel"?' class="ltr" dir="ltr"':'')+'></div>' };
+      var ue=ADM.uEditData||{}, fl=function(id,label,val,type){ return '<div class="fl"><label>'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+escOnce(val||"")+'"'+(type==="tel"?' class="ltr" dir="ltr"':'')+'></div>' };
       html+='<tr class="udetail"><td colspan="9"><div class="udrawer" style="display:block">'+
         '<b style="font-size:13.5px">'+GX("uEditInfo")+' — '+esc(nm)+'</b>'+
         (ADM.uEditLoading ? '<div class="hintx" style="margin-top:8px">…</div>' :
         '<div class="row" style="margin-top:8px;flex-wrap:wrap">'+fl("ueName",t("firstName"),ue.name)+fl("ueFamily",t("familyName"),ue.family_name)+fl("uePhone",GX("uPhoneL"),ue.phone,"tel")+'</div>'+
         '<div class="row" style="flex-wrap:wrap">'+fl("ueEmail",GX("uEmailL"),ue.email,"email")+fl("ueCity",t("city"),ue.city)+
-          '<div class="fl"><label>'+t("country")+'</label><select id="ueCountry">'+(ADM.countries||[]).map(function(c){ return '<option value="'+c.code+'"'+((ue.country||"")===c.code?" selected":"")+'>'+esc(countryName(c))+'</option>' }).join("")+((ADM.countries||[]).some(function(c){ return c.code===(ue.country||"") })?'':'<option value="'+esc(ue.country||"")+'" selected>'+esc(ue.country||"—")+'</option>')+'</select></div></div>'+
-        '<div class="fl"><label>'+t("bio")+'</label><textarea id="ueBio" maxlength="1500" rows="4" style="width:100%">'+esc(ue.bio||"")+'</textarea></div>'+
+          '<div class="fl"><label>'+t("country")+'</label><select id="ueCountry">'+(ADM.countries||[]).map(function(c){ return '<option value="'+c.code+'"'+((ue.country||"")===c.code?" selected":"")+'>'+esc(countryName(c))+'</option>' }).join("")+((ADM.countries||[]).some(function(c){ return c.code===(ue.country||"") })?'':'<option value="'+escOnce(ue.country||"")+'" selected>'+esc(ue.country||"—")+'</option>')+'</select></div></div>'+
+        '<div class="fl"><label>'+t("bio")+'</label><textarea id="ueBio" maxlength="1500" rows="4" style="width:100%">'+escOnce(ue.bio||"")+'</textarea></div>'+
         '<div class="hintx">'+GX("uEditHint")+'</div>'+
         '<div class="xactions"><button class="ab ok" id="ueSave">'+t("save")+'</button><button class="ab" id="ueCancel">'+t("cancel")+'</button><span class="xmsg">'+(ADM.uEditMsg||"")+'</span></div>')+
         '</div></td></tr>';
@@ -3852,7 +3948,7 @@ function aaPermChips(a){ if(a.is_super_admin) return '<span class="chip gold">'+
   if(!rows.length&&!xs.length) return '<span class="chip muted">'+aaL({ar:"بدون صلاحيات",en:"No permissions",de:"Keine Rechte"})+'</span>';
   var all=xs.concat(rows); return all.slice(0,6).join("")+(all.length>6?'<span class="chip muted">+'+(all.length-6)+'</span>':'') }
 function aaCountriesHtml(sel,cls){ return '<div class="aa-cs">'+(ADM.countries||[]).map(function(c){ var on=(sel||[]).indexOf(c.code)>-1;
-  return '<label class="'+(on?'on':'')+'"><input type="checkbox" class="'+cls+'" value="'+esc(c.code)+'"'+(on?' checked':'')+'>'+flagOf(c.code)+' '+esc(countryName(c))+'</label>' }).join("")+'</div>' }
+  return '<label class="'+(on?'on':'')+'"><input type="checkbox" class="'+cls+'" value="'+escOnce(c.code)+'"'+(on?' checked':'')+'>'+flagOf(c.code)+' '+esc(countryName(c))+'</label>' }).join("")+'</div>' }
 function aaResHtml(A){
   if(A.loading) return '<div class="aa-hint">'+aaL({ar:"عم دوّر…",en:"Searching…",de:"Suche…"})+'</div>';
   if(!A.res) return '<div class="aa-hint">'+aaL({ar:"بتطلع الأسماء وإنت عم تكتب، من تاني حرف. فيك تكتب جزء من الاسم، أو 4 أرقام من الهاتف، أو رقم العضوية.",en:"Names appear as you type (from the 2nd letter): part of a name, 4+ phone digits or the member number.",de:"Namen erscheinen beim Tippen (ab dem 2. Zeichen)."})+'</div>';
@@ -3870,11 +3966,11 @@ function aaFormHtml(A){ var step=function(n,txt,done){ return '<div class="aa-st
   if(A.mode!=="new"){
     if(A.sel){ h+='<div class="aa-picked"><span class="ava2">'+esc((A.sel.name||"?").charAt(0))+'</span><span class="aa-mi"><b>'+esc(aaWho(A)||"—")+'</b><small><span class="ltr">'+esc([A.sel.member_no,A.sel.phone].filter(Boolean).join(" · "))+'</span>'+(aaAcct(A.sel.account_type)?' · '+esc(aaAcct(A.sel.account_type)):'')+'</small></span><button type="button" class="ab" id="aaUnpick">'+aaL({ar:"تغيير",en:"Change",de:"Ändern"})+'</button></div>'+
         (A.sel.has_password===false?'<div class="aa-hint" style="color:var(--danger)">'+aaL({ar:"هالعضو ما عندو كلمة مرور. بعد الإضافة اكبس «كلمة المرور» على بطاقته وأعطيه وحدة ليقدر يدخل اللوحة.",en:"This member has no password; after adding, use «Password» on their card so they can sign in.",de:"Kein Passwort: danach «Passwort» auf der Karte nutzen."})+'</div>':'') }
-    else h+='<div class="aa-search"><input id="aaQ" type="search" autocomplete="off" placeholder="'+esc(aaL({ar:"اكتب الاسم أو رقم الهاتف أو رقم العضوية…",en:"Type a name, phone or member number…",de:"Name, Telefon oder Mitgliedsnummer…"}))+'" value="'+esc(A.q||"")+'"><div class="aa-res" id="aaRes">'+aaResHtml(A)+'</div></div>';
+    else h+='<div class="aa-search"><input id="aaQ" type="search" autocomplete="off" placeholder="'+esc(aaL({ar:"اكتب الاسم أو رقم الهاتف أو رقم العضوية…",en:"Type a name, phone or member number…",de:"Name, Telefon oder Mitgliedsnummer…"}))+'" value="'+escOnce(A.q||"")+'"><div class="aa-res" id="aaRes">'+aaResHtml(A)+'</div></div>';
   } else {
-    h+='<div class="aa-new"><div class="fl"><label class="req">'+GX("naNameL")+'</label><input id="aaName" autocomplete="off" value="'+esc(A.name||"")+'"></div>'+
-      '<div class="fl"><label class="req">'+t("mobile")+'</label><div class="pw">'+ccSelect("aaCC",A.cc||phoneCC())+'<input id="aaPhone" inputmode="numeric" autocomplete="off" value="'+esc(A.phone||"")+'"></div></div>'+
-      '<div class="fl"><label class="req">'+t("password")+'</label><input id="aaPass" type="text" autocomplete="off" placeholder="'+esc(t("min6"))+'" value="'+esc(A.pass||"")+'"></div></div>';
+    h+='<div class="aa-new"><div class="fl"><label class="req">'+GX("naNameL")+'</label><input id="aaName" autocomplete="off" value="'+escOnce(A.name||"")+'"></div>'+
+      '<div class="fl"><label class="req">'+t("mobile")+'</label><div class="pw">'+ccSelect("aaCC",A.cc||phoneCC())+'<input id="aaPhone" inputmode="numeric" autocomplete="off" value="'+escOnce(A.phone||"")+'"></div></div>'+
+      pwPair("aaPw",{gen:true,label:t("password")})+'<div class="aa-hint">'+aaL({ar:"أعطِ كلمة المرور لصاحبها بنفسك، ويمكنه تغييرها من «حسابي» بعد الدخول.",en:"Hand the password over yourself; they can change it under «My account» after signing in.",de:"Passwort selbst übergeben; änderbar unter «Mein Konto»."})+'</div></div>';
   }
   h+=step(2,aaL({ar:"شو الدول اللي بيديرها؟",en:"Which countries do they manage?",de:"Welche Länder verwaltet er?"}),A.cs.length>0)+
     '<div id="aaCs">'+aaCountriesHtml(A.cs,"aaCountry")+'</div><div class="aa-hint">'+aaL({ar:"ما بيشوف ولا بيدير إلا الدول اللي بتختارها. لازم دولة وحدة على الأقل.",en:"They only see and manage the chosen countries. At least one is required.",de:"Sieht nur die gewählten Länder. Mindestens eines."})+'</div>';
@@ -3883,6 +3979,13 @@ function aaFormHtml(A){ var step=function(n,txt,done){ return '<div class="aa-st
   h+='<div class="aa-foot"><div class="aa-sum" id="aaSum">'+aaSumHtml(A)+'</div><button type="button" class="btn-n" id="aaSave"'+(A.busy?' disabled':'')+'>'+(A.busy?'…':aaL({ar:"إضافة المشرف",en:"Add admin",de:"Admin hinzufügen"}))+'</button>'+
     (A.msg?'<div class="aa-err" id="aaErr" role="alert">'+esc(A.msg)+'</div>':'')+'</div></div>';
   return h }
+// what a pro team page shows at a glance: can this person actually sign in right now?
+function aaStatusHtml(a){ admUiCss(); var x=[];
+  if(+a.locked_secs>0) x.push('<span class="st st-expired">'+aaL({ar:"الدخول مقفول {m} د (محاولات خاطئة)",en:"Sign-in locked {m} min (wrong attempts)",de:"Anmeldung {m} Min. gesperrt"}).replace("{m}",Math.max(1,Math.ceil(a.locked_secs/60)))+'</span>'+(can("x.passwords")?'<button type="button" class="ab" data-aaunlock="'+a.id+'">'+aaL({ar:"فكّ القفل",en:"Unlock",de:"Entsperren"})+'</button>':''));
+  if(a.has_password===false) x.push('<span class="st st-pending">'+aaL({ar:"بلا كلمة مرور، لا يستطيع الدخول",en:"No password, cannot sign in",de:"Kein Passwort"})+'</span>');
+  else if(!a.is_super_admin && !a.last_login) x.push('<span class="st st-pending">'+aaL({ar:"لم يسجّل الدخول بعد",en:"Has not signed in yet",de:"Noch nie angemeldet"})+'</span>');
+  else if(a.last_login) x.push('<small style="color:var(--grey)">'+aaL({ar:"آخر دخول",en:"Last sign-in",de:"Letzte Anmeldung"})+' '+when(a.last_login)+(+a.sessions>0?' · '+(L==="ar"?"داخل الآن على "+arCount(a.sessions,["جهاز","جهازين","أجهزة","جهازاً"]):aaL({ar:"",en:"signed in on {n} device(s)",de:"auf {n} Gerät(en)"}).replace("{n}",a.sessions)):'')+'</small>');
+  return x.length?'<div class="tmstat">'+x.join("")+'</div>':'' }
 function aaListHtml(admins){
   if(!admins.length) return '<div class="done2"><b>'+(ADM._adminsErr?esc(ADM._adminsErr):ADM._adminsDone?GX("noAdminsYet"):t("loading"))+'</b></div>';
   var ask=ADM.aaAsk||{};
@@ -3891,7 +3994,7 @@ function aaListHtml(admins){
     var countries=(a.admin_countries&&a.admin_countries.length)?a.admin_countries.map(function(cc){ return '<span class="chip">'+flagOf(cc)+' '+esc(aaCname(cc))+'</span>' }).join(""):'<span class="chip gold">'+GX("tmAllCountries")+'</span>';
     var h='<div class="tmcard'+(editing?' open':'')+(ADM.aaFlash===a.id?' aa-flash':'')+'" data-aacard="'+esc(a.id)+'">'+
       '<div class="tmid"><span class="ava2 big">'+esc((a.name||"?").charAt(0))+'</span><div><b>'+esc(nm)+'</b>'+(a.is_super_admin?' <span class="lvl lvl-vip">'+t("superAdmin")+'</span>':'')+
-        '<div class="usub"><span class="ltr">'+esc(a.member_no||"")+'</span> · <span class="ltr">'+esc(a.phone||"")+'</span>'+(a.last_seen_at?' · '+GX("tmLastSeen")+' '+when(a.last_seen_at):'')+'</div></div></div>'+
+        '<div class="usub"><span class="ltr">'+esc(a.member_no||"")+'</span> · <span class="ltr">'+esc(a.phone||"")+'</span>'+(a.last_seen_at?' · '+GX("tmLastSeen")+' '+when(a.last_seen_at):'')+'</div>'+aaStatusHtml(a)+'</div></div>'+
       '<div class="tmcol"><small>'+GX("admCountriesL")+'</small><div class="chips">'+countries+'</div></div>'+
       '<div class="tmcol"><small>'+t("permissionsL")+'</small><div class="chips">'+aaPermChips(a)+'</div></div>'+
       '<div class="tmcol"><small>Telegram</small>'+(a.tg_paired?'<span class="st st-live">✓ '+GX("tmPaired")+(a.tg_name?' · '+esc(a.tg_name):'')+'</span>':'<span class="st st-removed">'+GX("tmNotPaired")+'</span>')+
@@ -3902,7 +4005,9 @@ function aaListHtml(admins){
       if(ask.what==="remove") h+='<div class="aa-ask"><span>'+aaL({ar:"«{n}» رح يرجع عضو عادي. حسابو وإعلاناته بيضلوا متل ما هني.",en:"«{n}» goes back to a normal member; account and listings stay.",de:"«{n}» wird wieder normales Mitglied."}).replace("{n}",esc(nm))+'</span><button type="button" class="ab bad" data-aayes="remove:'+a.id+'">'+aaL({ar:"نعم، أزل الصلاحية",en:"Yes, remove",de:"Ja, entfernen"})+'</button><button type="button" class="ab" data-aano="1">'+aaL({ar:"لا",en:"No",de:"Nein"})+'</button></div>';
       else if(ask.what==="unpair") h+='<div class="aa-ask"><span>'+aaL({ar:"فك ربط تيليغرام عن «{n}»؟ بتوقف تنبيهاته لحتى يربط من جديد.",en:"Unpair Telegram from «{n}»? Alerts stop until they pair again.",de:"Telegram trennen?"}).replace("{n}",esc(nm))+'</span><button type="button" class="ab bad" data-aayes="unpair:'+a.id+'">'+aaL({ar:"نعم، فك الربط",en:"Yes, unpair",de:"Ja, trennen"})+'</button><button type="button" class="ab" data-aano="1">'+aaL({ar:"لا",en:"No",de:"Nein"})+'</button></div>';
       else if(ask.what==="enter") h+='<div class="aa-ask pw"><span>'+aaL({ar:"رح تدخل لوحة «{n}» بدون كلمة سر، وتشوف بس اللي هو بيشوفو، لمدة ساعتين. أي شي بتعملو جوّا بيتسجّل باسمو. بترجع لحسابك من الشريط اللي فوق.",en:"You will open «{n}»'s panel without a password for 2 hours and see only what they see. Anything you do inside is logged under their name. Return from the bar at the top.",de:"Sie öffnen das Panel von «{n}» für 2 Stunden."}).replace("{n}",esc(nm))+'</span><button type="button" class="ab ok" data-aayes="enter:'+a.id+'">'+aaL({ar:"ادخل",en:"Open",de:"Öffnen"})+'</button><button type="button" class="ab" data-aano="1">'+aaL({ar:"لا",en:"No",de:"Nein"})+'</button></div>';
-      else if(ask.what==="pw") h+='<div class="aa-ask pw"><span>'+aaL({ar:"كلمة مرور جديدة لـ «{n}»:",en:"New password for «{n}»:",de:"Neues Passwort für «{n}»:"}).replace("{n}",esc(nm))+'</span><input id="aaPw" type="text" autocomplete="off" placeholder="'+esc(t("min6"))+'"><button type="button" class="ab ok" data-aayes="pw:'+a.id+'">'+t("save")+'</button><button type="button" class="ab" data-aano="1">'+t("cancel")+'</button></div>';
+      else if(ask.what==="pw") h+='<div class="aa-ask pw" style="display:block"><b style="display:block;margin-bottom:10px">'+aaL({ar:"كلمة مرور جديدة لـ «{n}»",en:"New password for «{n}»",de:"Neues Passwort für «{n}»"}).replace("{n}",esc(nm))+'</b>'+pwPair("aaTp",{gen:true})+
+        '<div class="aa-hint">'+aaL({ar:"الحفظ يفكّ قفل الدخول إن وُجد، ويُخرجه من أجهزته الأخرى. أعطه الكلمة بنفسك.",en:"Saving lifts any sign-in lock and signs them out of other devices. Hand the password over yourself.",de:"Speichern hebt Sperren auf und meldet andere Geräte ab."})+'</div>'+
+        '<div class="xactions" style="margin-top:10px"><button type="button" class="ab ok" data-aayes="pw:'+a.id+'">'+t("savePass")+'</button><button type="button" class="ab" data-aano="1">'+t("cancel")+'</button></div></div>';
     }
     if(editing) h+='<div class="tmedit"><b>'+GX("admCountriesL")+'</b><div style="margin:8px 0 4px">'+aaCountriesHtml(a.admin_countries||[],"editCountry")+'</div><div class="aa-hint">'+GX("admCountriesHint")+'</div>'+
       '<b style="display:block;margin:16px 0 8px">'+t("permissionsL")+'</b>'+aaPermsHtml(a.permissions||[],"editPerm")+
@@ -3915,7 +4020,7 @@ function admAdminsHtml(){ aaCss(); var admins=ADM.admins||[], A=ADM.aa;
     '<details class="aa-help"><summary>'+aaL({ar:"كيف بيوصل المشرف تنبيهات تيليغرام؟",en:"How do admins get Telegram alerts?",de:"Telegram-Benachrichtigungen?"})+'</summary><div>'+GX("tmHowPair")+'</div></details>' }
 // keeps ADM.aa in step with what is on screen, so any redraw (even one started elsewhere) loses nothing
 function aaSync(){ var A=ADM.aa; if(!A) return; var g=function(id){ var e=$("#"+id); return e?e.value:undefined }, v;
-  if(A.mode==="new"){ if((v=g("aaName"))!==undefined) A.name=v; if((v=g("aaCC"))!==undefined) A.cc=v; if((v=g("aaPhone"))!==undefined) A.phone=v; if((v=g("aaPass"))!==undefined) A.pass=v }
+  if(A.mode==="new"){ if((v=g("aaName"))!==undefined) A.name=v; if((v=g("aaCC"))!==undefined) A.cc=v; if((v=g("aaPhone"))!==undefined) A.phone=v; if((v=g("aaPw1"))!==undefined) A.pass=v; if((v=g("aaPw2"))!==undefined) A.pass2=v }
   else if((v=g("aaQ"))!==undefined) A.q=v;
   if($("#aaCs")) A.cs=$$(".aaCountry:checked").map(function(c){ return c.value });
   if($("#aaPerms")) A.perms=aaCollect("aaPerm") }
@@ -3930,15 +4035,15 @@ function aaErrText(m){ m=String(m||"");
   if(/already an admin/i.test(m)) return aaL({ar:"هالشخص مشرف من قبل.",en:"This person is already an admin.",de:"Bereits Admin."});
   if(/member not found/i.test(m)) return aaL({ar:"ما لقيت هالعضو. ابحث عنه من جديد.",en:"Member not found; search again.",de:"Mitglied nicht gefunden."});
   if(/country/i.test(m)) return aaL({ar:"اختار دولة وحدة على الأقل.",en:"Choose at least one country.",de:"Mindestens ein Land wählen."});
-  return m||"error" }
+  return admErrMsg(m) }
 async function aaSave(){ var A=ADM.aa; if(!A||A.busy) return; aaSync(); A.msg="";
   var bad=function(n,msg){ A.msg=msg; render(); var st=$("#aaStep"+n); if(st) st.scrollIntoView({block:"center",behavior:"smooth"}) };
   if(A.mode!=="new" && !A.sel) return bad(1,aaL({ar:"اختار العضو من نتائج البحث أولاً.",en:"Pick the member from the search results first.",de:"Zuerst das Mitglied wählen."}));
-  if(A.mode==="new"){ if(!aaWho(A)) return bad(1,t("nameRequired")); if(String(A.phone||"").replace(/\D/g,"").length<6) return bad(1,aaL({ar:"اكتب رقم الهاتف كامل.",en:"Enter the full phone number.",de:"Telefonnummer eingeben."})); if(String(A.pass||"").length<6) return bad(1,t("shortPass")) }
+  if(A.mode==="new"){ if(!aaWho(A)) return bad(1,t("nameRequired")); if(String(A.phone||"").replace(/\D/g,"").length<6) return bad(1,aaL({ar:"اكتب رقم الهاتف كامل.",en:"Enter the full phone number.",de:"Telefonnummer eingeben."})); if(String(A.pass||"").length<6) return bad(1,t("shortPass")); if(A.pass!==A.pass2) return bad(1,t("noMatch")) }
   if(!A.cs.length) return bad(2,aaL({ar:"اختار دولة وحدة على الأقل.",en:"Choose at least one country.",de:"Mindestens ein Land wählen."}));
   A.busy=true; render(); var who=aaWho(A), selId=A.sel&&A.sel.id;
   try{
-    if(A.mode==="new") await rpc("bk_admin_create_admin",{p_token:ADM.token,p_phone:"+"+String(A.cc||phoneCC()).replace(/\D/g,"")+String(A.phone).replace(/\D/g,"").replace(/^0+/,""),p_name:who,p_family:"",p_pass:A.pass,p_permissions:A.perms,p_countries:A.cs});
+    if(A.mode==="new") selId=((await rpc("bk_admin_create_admin",{p_token:ADM.token,p_phone:"+"+String(A.cc||phoneCC()).replace(/\D/g,"")+String(A.phone).replace(/\D/g,"").replace(/^0+/,""),p_name:who,p_family:"",p_pass:A.pass,p_permissions:A.perms,p_countries:A.cs}))||{}).id||null;
     else await rpc("bk_admin_promote_member",{p_token:ADM.token,p_user:selId,p_permissions:A.perms,p_countries:A.cs});
   }catch(e){ A.busy=false; A.msg=aaErrText(e.message); render(); return }
   ADM.aa=null;
@@ -3949,6 +4054,7 @@ async function aaSave(){ var A=ADM.aa; if(!A||A.busy) return; aaSync(); A.msg=""
   setTimeout(function(){ ADM.aaFlash=null; $$(".tmcard.aa-flash").forEach(function(x){ x.classList.remove("aa-flash") }) },5000) }
 async function aaReloadAdmins(){ try{ ADM.admins=(await rpc("bk_admin_list_admins",{p_token:ADM.token}))||[]; ADM._adminsDone=true }catch(e){ ADM._adminsLoaded=false } render() }
 function admAdminsWire(){ var A=ADM.aa;
+  if(A&&A.mode==="new"){ var p1=$("#aaPw1"), p2=$("#aaPw2"); if(p1&&A.pass) p1.value=A.pass; if(p2&&A.pass2) p2.value=A.pass2; if(p1&&A.pass) pwUpdate("aaPw") }   // a redraw keeps the typed password
   if($("#aaOpen")) $("#aaOpen").onclick=function(){ var sc=admScope(); ADM.aa={mode:"member",q:"",res:null,sel:null,cs:(sc&&sc!=="ALL")?[sc]:[],perms:[],name:"",phone:"",pass:"",cc:phoneCC()}; ADM.editPermsFor=null; ADM.aaAsk=null; render(); var q=$("#aaQ"); if(q) q.focus() };
   if($("#aaClose")) $("#aaClose").onclick=function(){ ADM.aa=null; render() };
   $$("[data-aamode]").forEach(function(b){ b.onclick=function(){ aaSync(); ADM.aa.mode=this.dataset.aamode; ADM.aa.msg=""; render(); var f=$(ADM.aa.mode==="new"?"#aaName":"#aaQ"); if(f) f.focus() } });
@@ -3980,11 +4086,12 @@ function admAdminsWire(){ var A=ADM.aa;
     try{ await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:perms,p_countries:cs}); ADM.editPermsFor=null; await aaReloadAdmins(); admToast(t("savedOk")) }
     catch(e){ btn.disabled=false; admToast(e.message||"error","bad") } } });
   $$("[data-tmnotify]").forEach(function(cb){ cb.onchange=async function(){ var id=this.dataset.tmnotify, on=this.checked, box=this; try{ if(id===ADM.meId) await rpc("bk_admin_me_set",{p_token:ADM.token,p_notify:on}); else await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:null,p_countries:null,p_notify:on}); admToast(t("savedOk")) }catch(e){ box.checked=!on; admToast(e.message||"error","bad") } } });
-  $$("[data-aaask]").forEach(function(b){ b.onclick=function(){ var p=this.dataset.aaask.split(":"); ADM.aaAsk={what:p[0],id:p[1]}; ADM.editPermsFor=null; render(); var i=$("#aaPw"); if(i) i.focus() } });
+  $$("[data-aaask]").forEach(function(b){ b.onclick=function(){ var p=this.dataset.aaask.split(":"); ADM.aaAsk={what:p[0],id:p[1]}; ADM.editPermsFor=null; render(); ["aaTp1","aaTp2"].forEach(function(k){ var x=$("#"+k); if(x){ x.value=""; x.type="password" } }); if($("#aaTp1")) pwUpdate("aaTp"); var i=$("#aaTp1"); if(i) i.focus() } });
+  $$("[data-aaunlock]").forEach(function(b){ b.onclick=async function(){ if(b.disabled) return; b.disabled=true; try{ await rpc("bk_admin_unlock",{p_token:ADM.token,p_user:b.dataset.aaunlock}); await aaReloadAdmins(); admToast(aaL({ar:"فُكّ القفل. يمكنه الدخول الآن.",en:"Unlocked. They can sign in now.",de:"Entsperrt."})) }catch(e){ b.disabled=false; admToast(e,"bad") } } });
   $$("[data-aano]").forEach(function(b){ b.onclick=function(){ ADM.aaAsk=null; render() } });
-  if($("#aaPw")) $("#aaPw").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); var y=$('[data-aayes^="pw:"]'); if(y) y.click() } };
+  if($("#aaTp2")) $("#aaTp2").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); var y=$('[data-aayes^="pw:"]'); if(y) y.click() } };
   $$("[data-aayes]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.aayes.split(":"), what=p[0], id=p[1], btn=this;
-    if(what==="pw"){ var pw=(($("#aaPw")||{}).value||""); if(pw.length<6){ admToast(t("shortPass"),"bad"); return } }
+    if(what==="pw"){ var np=pwPairRead("aaTp"); if(np.err){ admToast(np.err,"bad"); return } var pw=np.pw }
     btn.disabled=true;
     if(what==="enter"){ try{ var r=await rpc("bk_admin_login_as_admin",{p_token:ADM.token,p_admin:id}); if(!r||!r.token) throw new Error(r&&r.error==="super"?aaL({ar:"ما فيك تدخل لوحة مشرف رئيسي.",en:"Not possible for a super admin.",de:"Nicht für Super-Admins."}):(r&&r.error)||"error");
         try{ localStorage.setItem("balkoun_adm_home",ADM.token); localStorage.setItem("balkoun_adm_as",((r.name||"")+" "+(r.family_name||"")).trim()); localStorage.setItem("balkoun_adm",r.token) }catch(x){ throw new Error("storage") }
@@ -3993,8 +4100,8 @@ function admAdminsWire(){ var A=ADM.aa;
       if(what==="remove") await rpc("bk_admin_remove_admin",{p_token:ADM.token,p_admin:id});
       else if(what==="unpair"){ await rpc("bk_admin_tg_unpair",{p_token:ADM.token,p_admin:id}); ADM._meLoaded=false }
       else if(what==="pw") await rpc("bk_admin_reset_password",{p_token:ADM.token,p_user:id,p_new_pass:pw});
-      ADM.aaAsk=null; await aaReloadAdmins(); admToast(t("savedOk"));
-    }catch(e){ btn.disabled=false; admToast((what==="remove"?t("removeAdminFailed")+": ":"")+(e.message||"error"),"bad") } } });
+      ADM.aaAsk=null; await aaReloadAdmins(); admToast(what==="pw"?aaL({ar:"حُفظت كلمة المرور وفُكّ القفل. أعطها لصاحبها.",en:"Password saved and lock lifted. Hand it over.",de:"Passwort gespeichert."}):t("savedOk"));
+    }catch(e){ btn.disabled=false; admToast((what==="remove"?t("removeAdminFailed")+": ":"")+admErrMsg(e),"bad") } } });
 }
 // ── inside another admin's panel (2026-11-28): the super admin's own token waits in balkoun_adm_home ──
 function aaImpHome(){ try{ return localStorage.getItem("balkoun_adm_home") }catch(e){ return null } }
@@ -4021,7 +4128,7 @@ function adminAuditBody(){
   var who={}; A.forEach(function(x){ if(x.admin_id) who[x.admin_id]=x.admin_name||"—" });
   var f=ADM.auditF||{}, rows=A.filter(function(x){ return (!f.admin||x.admin_id===f.admin)&&(!f.res||(f.res==="ok"?x.ok:!x.ok)) });
   return '<div class="blk"><h3>'+GX("tAudit")+'</h3><div class="in"><div class="hintx" style="margin-bottom:10px">'+GX("auditHint")+'</div>'+
-    '<div class="rtop" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><select id="auAdmin"><option value="">'+GX("auditAllAdmins")+'</option>'+Object.keys(who).map(function(id){ return '<option value="'+esc(id)+'"'+(f.admin===id?' selected':'')+'>'+esc(who[id])+'</option>' }).join("")+'</select>'+
+    '<div class="rtop" style="display:flex;gap:8px;flex-wrap:wrap;margin-bottom:10px"><select id="auAdmin"><option value="">'+GX("auditAllAdmins")+'</option>'+Object.keys(who).map(function(id){ return '<option value="'+escOnce(id)+'"'+(f.admin===id?' selected':'')+'>'+esc(who[id])+'</option>' }).join("")+'</select>'+
     '<select id="auRes"><option value="">'+GX("auditAll")+'</option><option value="ok"'+(f.res==="ok"?' selected':'')+'>'+GX("auditDone")+'</option><option value="no"'+(f.res==="no"?' selected':'')+'>'+GX("auditDenied")+'</option></select></div>'+
     (rows.length?'<div class="atable"><table><thead><tr><th>'+GX("auditWhen")+'</th><th>'+GX("auditWho")+'</th><th>'+GX("auditWhat")+'</th><th>'+GX("auditTarget")+'</th><th>'+GX("cCountry")+'</th><th>'+GX("auditResult")+'</th></tr></thead><tbody>'+
       rows.slice(0,admShown("audit",100)).map(function(x){ return '<tr><td class="ltr" style="white-space:nowrap">'+esc(new Date(x.at).toLocaleString(L==="ar"?"ar-SY-u-nu-latn":L==="de"?"de-DE":L==="fr"?"fr-FR":"en-GB",{dateStyle:"short",timeStyle:"short"}))+'</td><td>'+esc(x.admin_name||"—")+'</td><td>'+esc(auditActLabel(x.action))+'</td><td class="ltr" style="max-width:280px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap" title="'+esc(x.target||"")+'">'+esc(x.target||"")+'</td><td>'+(x.country?flagOf(x.country)+' '+esc(x.country):'—')+'</td><td>'+(x.ok?'<span class="st st-live">'+GX("auditDone")+'</span>':'<span class="st st-removed" title="'+esc(x.reason||"")+'">'+GX("auditDenied")+'</span>')+'</td></tr>' }).join("")+
@@ -4372,7 +4479,7 @@ function countrySetupPanel(c){
    '</div></div>' }
 function adminCountryBar(){
   if(!PER_COUNTRY_TABS[ADM.tab]) return "";
-  var CS=ADM.countries||[]; if(!CS.length){ if(!ADM._cbarLoading){ ADM._cbarLoading=true; DB.rpc("bk_admin_countries",{p_token:ADM.token}).then(function(r){ ADM._cbarLoading=false; if(r&&r.data){ ADM.countries=r.data; render() } }) } return "" }
+  var CS=ADM.countries||[]; if(!CS.length){ if(!ADM._cbarLoading&&ADM._cbarTok!==ADM.token){ ADM._cbarLoading=true; ADM._cbarTok=ADM.token; DB.rpc("bk_admin_countries",{p_token:ADM.token}).then(function(r){ ADM._cbarLoading=false; if(r&&r.data){ ADM.countries=r.data; if(r.data.length) render() } }) } return "" }   // asked once per sign-in: an empty answer must not ask again on every redraw
   CS=admCountries(); var cur=countryOf(COUNTRY)||{}, all=ADM.scope==="ALL", editor=/^(mainpage|banners|ads|design|contact|geo)$/.test(ADM.tab);
   var now = all && !editor ? '<span class="ascope-globe">🌍</span><span>'+GX("cShowing")+': <b>'+GX("cAll")+'</b></span>'
           : flagSvg(COUNTRY)+'<span>'+GX(editor?"cEditing":"cShowing")+': <b>'+esc(countryName(cur))+'</b>'+(cur.enabled===false?' <i class="acbar-off">'+GX("cOffShort")+'</i>':'')+(all&&editor?' <i class="acbar-off">'+GX("cEditorAllNote")+'</i>':'')+'</span>';
@@ -4551,7 +4658,7 @@ function cpgCampaignRow(c, editing){
   var card='<div class="agcard2"><div class="agc-id"><b>'+esc(c.title)+'</b><small>'+(c.channels||[]).map(function(ch){ return cpgT(ch==="whatsapp"?"wa":ch==="telegram"?"tg":"chEmail") }).join("، ")+' · '+when(c.created_at)+'</small></div>'+
     '<div class="agc-meta"><span class="st '+(stMap[c.status]||"st-pending")+'">'+cpgT("st_"+c.status)+'</span>'+(c.sent_count||c.failed_count?' <small class="ltrnum">✓'+(c.sent_count||0)+' · ✗'+(c.failed_count||0)+'</small>':'')+'</div>'+
     '<div class="agc-acts">'+(c.status==="draft"||c.status==="scheduled"?'<button type="button" class="ab" data-cpgcedit="'+c.id+'">'+(editing?cpgT("cancel"):cpgT("edit"))+'</button><button type="button" class="ab bad" data-cpgcdel="'+c.id+'">'+cpgT("del")+'</button>':'<button type="button" class="ab" data-cpgcstats="'+c.id+'">'+cpgT("campStats")+'</button>')+'</div></div>'+
-    (ADM.cpgStats&&ADM.cpgStats[c.id]?'<div class="hintx" style="margin:4px 0 8px">'+Object.keys(ADM.cpgStats[c.id]).map(function(k){ return k+': '+ADM.cpgStats[c.id][k] }).join(" · ")+'</div>':"");
+    (ADM.cpgStats&&ADM.cpgStats[c.id]?'<div class="hintx" style="margin:4px 0 8px">'+cpgKeysTxt(ADM.cpgStats[c.id])+'</div>':"");
   if(!editing) return card;
   var aud=ADM.cpgAudience&&ADM.cpgAudience[c.id];
   return card+'<div class="tmedit"><div class="fl"><label>'+cpgT("campTitle")+'</label><input data-cpgcf="title" value="'+escOnce(c.title||"")+'" data-allow-autofill></div>'+
@@ -4562,17 +4669,36 @@ function cpgCampaignRow(c, editing){
     '<label class="xcheck"><input type="checkbox" id="cpgConsentReq"'+(c.consent_required!==false?' checked':'')+'><span>'+cpgT("campConsentReq")+'</span></label>'+
     (String(c.country_code||"SY")==="SY"&&(c.channels||[]).indexOf("whatsapp")>-1?'<div class="hintx" style="margin-top:6px;color:var(--danger)">'+cpgT("waSyriaHint")+'</div>':'')+
     '<div class="xactions"><button class="ab ok" data-cpgcsave="'+c.id+'">'+cpgT("save")+'</button>'+
-    '<button type="button" class="ab" data-cpgcaudience="'+c.id+'">'+cpgT("campAudience")+(aud?": "+Object.keys(aud).map(function(k){return k+" "+aud[k]}).join(" · "):"")+'</button>'+
+    (c.id==="new"?'<span class="hintx">'+aaL({ar:"احفظ المسودة أولاً، ثم تظهر أزرار عدد المستلمين والتجربة والإرسال.",en:"Save the draft first; recipients, test and send appear after that.",de:"Erst speichern; danach erscheinen Empfänger, Test und Senden."})+'</span>':
+    '<button type="button" class="ab" data-cpgcaudience="'+c.id+'">'+cpgT("campAudience")+(aud?": "+cpgKeysTxt(aud):"")+'</button>'+
     '<button type="button" class="ab" data-cpgctest="'+c.id+'">'+cpgT("campTest")+'</button>'+
-    '<button type="button" class="ab bad" data-cpgcsend="'+c.id+'">'+cpgT("campSend")+'</button>'+
+    '<button type="button" class="ab bad" data-cpgcsend="'+c.id+'">'+cpgT("campSend")+'</button>')+
     '<span class="xmsg" id="cpgcMsg-'+c.id+'"></span></div></div>';
 }
+// readable channel / status names instead of raw keys
+function cpgKeysTxt(o){ var lab={whatsapp:cpgT("wa"),telegram:cpgT("tg"),email:cpgT("chEmail"),total:aaL({ar:"المجموع",en:"Total",de:"Gesamt"}),sent:aaL({ar:"أُرسلت",en:"Sent",de:"Gesendet"}),failed:aaL({ar:"فشلت",en:"Failed",de:"Fehlgeschlagen"}),queued:aaL({ar:"بالانتظار",en:"Queued",de:"Wartend"}),pending:aaL({ar:"بالانتظار",en:"Pending",de:"Wartend"}),skipped:aaL({ar:"تُخطّيت",en:"Skipped",de:"Übersprungen"})};
+  return Object.keys(o||{}).map(function(k){ return (lab[k]||k)+' <b class="ltr">'+esc(String(o[k]))+'</b>' }).join(" · ")||"0" }
+function cpgCollect(root){ var p={};
+  $$("[data-cpgcf]", root).forEach(function(i){ p[i.dataset.cpgcf]=i.value });
+  p.channels=$$("[data-cpgch]", root).filter(function(i){ return i.checked }).map(function(i){ return i.dataset.cpgch });
+  p.governorate_id=(function(){ var s=$('[data-cpgf="governorate_id"]',root); return s&&s.value?parseInt(s.value,10):null })();
+  p.area_id=(function(){ var s=$('[data-cpgf="area_id"]',root); return s&&s.value?parseInt(s.value,10):null })();
+  p.consent_required=!!($("#cpgConsentReq",root)||{}).checked; p.country_code=admScope()||COUNTRY; return p }
+function cpgCheck(p){ if(!String(p.title||"").trim()) return aaL({ar:"اكتب عنواناً للحملة.",en:"Give the campaign a title.",de:"Titel eingeben."});
+  if(!p.channels.length) return aaL({ar:"اختر قناة واحدة على الأقل.",en:"Choose at least one channel.",de:"Mindestens einen Kanal wählen."});
+  if(!String(p.body_ar||"").trim() && !String(p.body_en||"").trim()) return aaL({ar:"اكتب نص الرسالة.",en:"Write the message.",de:"Nachricht eingeben."}); return "" }
+async function cpgSaveNow(id,p){ p=Object.assign({},p); if(id!=="new") delete p.country_code; else if(!p.country_code||p.country_code==="ALL") p.country_code=COUNTRY||"SY";   // an existing campaign keeps its country
+  var r=await DB.rpc("bk_admin_campaign_save",{p_token:ADM.token,p_id:id==="new"?null:id,p_patch:p}); if(r&&r.error) throw r.error; if(r&&r.data&&r.data.error) throw new Error(r.data.error); return (r&&r.data)||{} }
 function cpgCampaignsBody(){
   var list=ADM.cpgCampaigns;
   if(list==null) return '<div class="done2"><b>'+t("loading")+'</b></div>';
+  // one-to-one automatic messages (wanted matches, inquiry replies) are stored as campaigns too; they are not broadcasts
+  var isDirect=function(c){ return /^direct:/i.test(c.title||"") }, nDirect=list.filter(isDirect).length;
+  list=list.filter(function(c){ return ADM.cpgShowDirect ? isDirect(c) : !isDirect(c) });
+  var dirBtn=nDirect?'<button type="button" class="ab" id="cpgDirTgl">'+(ADM.cpgShowDirect?aaL({ar:"عرض الحملات",en:"Show campaigns",de:"Kampagnen zeigen"}):aaL({ar:"الرسائل الفردية التلقائية",en:"Automatic one-to-one messages",de:"Automatische Einzelnachrichten"})+' <span class="ltr">('+nDirect+')</span>')+'</button>':'';
   var addForm = ADM.cpgEditCampaign==="new" ? cpgCampaignRow({id:"new",title:"",channels:[],country_code:COUNTRY,consent_required:true,status:"draft"}, true) : "";
   var rows = !list.length ? '<div class="adashempty">'+cpgT("noCampaigns")+'</div>' : '<div class="elist">'+list.map(function(c){ return cpgCampaignRow(c, ADM.cpgEditCampaign===c.id) }).join("")+'</div>';
-  return '<div class="rtop" style="margin-bottom:10px"><button type="button" class="ab ok" id="cpgAddCampBtn">'+cpgT("campNew")+'</button></div>'+addForm+rows;
+  return '<div class="rtop" style="margin-bottom:10px;display:flex;gap:8px;flex-wrap:wrap">'+(ADM.cpgShowDirect?'':'<button type="button" class="ab ok" id="cpgAddCampBtn">'+cpgT("campNew")+'</button>')+dirBtn+'</div>'+(ADM.cpgShowDirect?'':addForm)+rows;
 }
 function cpgAutomationBody(){
   var cur=(ADM.countries||[]).filter(function(c){ return c.code===COUNTRY })[0]||{}; var cfg=cur.campaign_cfg||{};
@@ -4632,24 +4758,50 @@ function wireAdminCampaigns(){
   // campaigns
   if($("#cpgAddCampBtn")) $("#cpgAddCampBtn").onclick=function(){ ADM.cpgEditCampaign="new"; render() };
   $$("[data-cpgcedit]").forEach(function(b){ b.onclick=function(){ var id=b.dataset.cpgcedit; ADM.cpgEditCampaign=ADM.cpgEditCampaign===id?null:id; render() } });
-  $$("[data-cpgcdel]").forEach(function(b){ b.onclick=function(){ if(!confirm(cpgT("delConfirm"))) return; DB.rpc("bk_admin_campaign_delete",{p_token:ADM.token,p_id:b.dataset.cpgcdel}).then(function(){ ADM.cpgCampaigns=null; render() }) } });
-  $$("[data-cpgcstats]").forEach(function(b){ b.onclick=function(){ DB.rpc("bk_admin_campaign_stats",{p_token:ADM.token,p_id:b.dataset.cpgcstats}).then(function(raw){ ADM.cpgStats=Object.assign({},ADM.cpgStats); ADM.cpgStats[b.dataset.cpgcstats]=(raw&&raw.data)||{}; render() }) } });
-  $$("[data-cpgcsave]").forEach(function(b){ b.onclick=function(){
-    var id=b.dataset.cpgcsave, root=b.closest(".tmedit"), p={};
-    $$("[data-cpgcf]", root).forEach(function(i){ p[i.dataset.cpgcf]=i.value });
-    p.channels=$$("[data-cpgch]", root).filter(function(i){ return i.checked }).map(function(i){ return i.dataset.cpgch });
-    p.governorate_id=(function(){ var s=$('[data-cpgf="governorate_id"]',root); return s&&s.value?parseInt(s.value,10):null })();
-    p.area_id=(function(){ var s=$('[data-cpgf="area_id"]',root); return s&&s.value?parseInt(s.value,10):null })();
-    p.consent_required=!!$("#cpgConsentReq",root).checked; p.country_code=admScope()||COUNTRY;
-    DB.rpc("bk_admin_campaign_save",{p_token:ADM.token,p_id:id==="new"?null:id,p_patch:p}).then(function(raw){
-      var r=(raw&&raw.data)||{}; var m=$("#cpgcMsg-"+id); if((raw&&raw.error)||r.error){ if(m){ m.textContent=(raw&&raw.error&&raw.error.message)||r.error||"error"; m.style.color="var(--danger)" } return }
-      ADM.cpgCampaigns=null; ADM.cpgEditCampaign=null; render() }) } });
-  $$("[data-cpgcaudience]").forEach(function(b){ b.onclick=function(){ var id=b.dataset.cpgcaudience; b.textContent=cpgT("audLoading");
-    DB.rpc("bk_admin_campaign_audience_count",{p_token:ADM.token,p_id:id}).then(function(raw){ ADM.cpgAudience=Object.assign({},ADM.cpgAudience); ADM.cpgAudience[id]=(raw&&raw.data)||{}; render() }) } });
-  $$("[data-cpgctest]").forEach(function(b){ b.onclick=function(){ var id=b.dataset.cpgctest;
-    DB.rpc("bk_admin_campaign_send",{p_token:ADM.token,p_id:id,p_test:true}).then(function(raw){ var r=(raw&&raw.data)||{}; var m=$("#cpgcMsg-"+id); if(!m) return; if((raw&&raw.error)||r.error){ m.textContent=(raw&&raw.error&&raw.error.message)||r.error||"error"; m.style.color="var(--danger)" } else { m.textContent="✓ "+(r.queued||0); m.style.color="var(--ok)"; intakeAdmin("tick").catch(function(){}) } }) } });
-  $$("[data-cpgcsend]").forEach(function(b){ b.onclick=function(){ if(!confirm(cpgT("campSendConfirm"))) return; var id=b.dataset.cpgcsend;
-    DB.rpc("bk_admin_campaign_send",{p_token:ADM.token,p_id:id,p_test:false}).then(function(raw){ var r=(raw&&raw.data)||{}; if((raw&&raw.error)||r.error){ admToast((raw&&raw.error&&raw.error.message)||r.error||"error","bad"); return } admToast("✓ "+(r.queued||0)); ADM.cpgCampaigns=null; render(); intakeAdmin("tick").catch(function(){}) }) } });
+  if($("#cpgDirTgl")) $("#cpgDirTgl").onclick=function(){ ADM.cpgShowDirect=!ADM.cpgShowDirect; ADM.cpgEditCampaign=null; render() };
+  $$("[data-cpgcdel]").forEach(function(b){ b.onclick=async function(){ var id=b.dataset.cpgcdel, c=(ADM.cpgCampaigns||[]).filter(function(x){ return x.id===id })[0]||{};
+    if(!(await admConfirm({title:aaL({ar:"حذف الحملة «{t}»؟",en:"Delete the campaign «{t}»?",de:"Kampagne «{t}» löschen?"}).replace("{t}",c.title||""),danger:true,ok:cpgT("del")}))) return;
+    b.disabled=true; DB.rpc("bk_admin_campaign_delete",{p_token:ADM.token,p_id:id}).then(function(r){ if(r&&r.error) throw r.error; if(r&&r.data&&r.data.error) throw new Error(r.data.error); ADM.cpgCampaigns=null; ADM.cpgEditCampaign=null; render(); admToast(aaL({ar:"حُذفت الحملة",en:"Campaign deleted",de:"Kampagne gelöscht"})) })
+      .catch(function(e){ b.disabled=false; admToast(e,"bad") }) } });
+  $$("[data-cpgcstats]").forEach(function(b){ b.onclick=function(){ b.disabled=true; DB.rpc("bk_admin_campaign_stats",{p_token:ADM.token,p_id:b.dataset.cpgcstats}).then(function(raw){ if(raw&&raw.error) throw raw.error; ADM.cpgStats=Object.assign({},ADM.cpgStats); ADM.cpgStats[b.dataset.cpgcstats]=(raw&&raw.data)||{}; render() }).catch(function(e){ b.disabled=false; admToast(e,"bad") }) } });
+  $$("[data-cpgcsave]").forEach(function(b){ b.onclick=async function(){ if(b.disabled) return;
+    var id=b.dataset.cpgcsave, root=b.closest(".tmedit"), m=$("#cpgcMsg-"+id), p=cpgCollect(root), bad=cpgCheck(p);
+    if(bad){ if(m){ m.textContent=bad; m.style.color="var(--danger)" } return }
+    b.disabled=true; var txt=b.textContent; b.textContent=t("saving");
+    try{ var sv=await cpgSaveNow(id,p); ADM.cpgCampaigns=null; ADM.cpgEditCampaign=(id==="new"&&sv&&sv.id)?sv.id:null; render(); admToast(aaL({ar:"حُفظت المسودة",en:"Draft saved",de:"Entwurf gespeichert"})) }
+    catch(e){ b.disabled=false; b.textContent=txt; if(m){ m.textContent=admErrMsg(e); m.style.color="var(--danger)" } } } });
+  // recipients / test / send all save what is on screen first, so they never act on an older version; none of them redraws the form
+  $$("[data-cpgcaudience]").forEach(function(b){ b.onclick=async function(){ if(b.disabled) return; var id=b.dataset.cpgcaudience, root=b.closest(".tmedit"), m=$("#cpgcMsg-"+id);
+    b.disabled=true; b.textContent=cpgT("audLoading");
+    try{ if(can("campaigns.edit")) await cpgSaveNow(id,cpgCollect(root)); var raw=await DB.rpc("bk_admin_campaign_audience_count",{p_token:ADM.token,p_id:id}); if(raw&&raw.error) throw raw.error; var aud=(raw&&raw.data)||{};
+      ADM.cpgAudience=Object.assign({},ADM.cpgAudience); ADM.cpgAudience[id]=aud; b.innerHTML=cpgT("campAudience")+": "+cpgKeysTxt(aud) }
+    catch(e){ b.textContent=cpgT("campAudience"); if(m){ m.textContent=admErrMsg(e); m.style.color="var(--danger)" } } b.disabled=false } });
+  $$("[data-cpgctest]").forEach(function(b){ b.onclick=async function(){ if(b.disabled) return; var id=b.dataset.cpgctest, root=b.closest(".tmedit"), m=$("#cpgcMsg-"+id), p=cpgCollect(root), bad=cpgCheck(p);
+    if(bad){ if(m){ m.textContent=bad; m.style.color="var(--danger)" } return }
+    b.disabled=true;
+    try{ await cpgSaveNow(id,p); var raw=await DB.rpc("bk_admin_campaign_send",{p_token:ADM.token,p_id:id,p_test:true}); var r=(raw&&raw.data)||{}; if(raw&&raw.error) throw raw.error; if(r.error) throw new Error(r.error);
+      if(m){ m.textContent="✓ "+aaL({ar:"أُرسلت التجربة ({n})",en:"Test sent ({n})",de:"Test gesendet ({n})"}).replace("{n}",r.queued||0); m.style.color="var(--ok)" } intakeAdmin("tick").catch(function(){}) }
+    catch(e){ if(m){ m.textContent=admErrMsg(e); m.style.color="var(--danger)" } } b.disabled=false } });
+  $$("[data-cpgcsend]").forEach(function(b){ b.onclick=async function(){ if(b.disabled) return; var id=b.dataset.cpgcsend, root=b.closest(".tmedit"), m=$("#cpgcMsg-"+id), p=cpgCollect(root), bad=cpgCheck(p);
+    if(bad){ if(m){ m.textContent=bad; m.style.color="var(--danger)" } return }
+    var txt=b.textContent; b.disabled=true; b.textContent=t("saving");
+    try{
+      await cpgSaveNow(id,p);
+      var raw=await DB.rpc("bk_admin_campaign_audience_count",{p_token:ADM.token,p_id:id}); if(raw&&raw.error) throw raw.error;
+      var aud=(raw&&raw.data)||{}, total=Object.keys(aud).reduce(function(n,k){ return n+(+aud[k]||0) },0);
+      b.disabled=false; b.textContent=txt;
+      if(!total){ if(m){ m.textContent=aaL({ar:"لا يوجد مستلمون بهذه الشروط (القناة / المنطقة / الموافقة).",en:"No recipients match (channel / area / consent).",de:"Keine Empfänger."}); m.style.color="var(--danger)" } return }
+      var body=String(p.body_ar||p.body_en||"");
+      var yes=await admConfirm({title:aaL({ar:"إرسال «{t}» الآن؟",en:"Send «{t}» now?",de:"«{t}» jetzt senden?"}).replace("{t}",p.title), danger:true, ok:cpgT("campSend"), typed:String(total),
+        html:'<div>'+aaL({ar:"المستلمون",en:"Recipients",de:"Empfänger"})+': '+cpgKeysTxt(aud)+' · '+aaL({ar:"المجموع",en:"Total",de:"Gesamt"})+' <b class="ltr">'+total+'</b></div>'+
+          '<div style="margin-top:10px;padding:10px 12px;border:1px solid var(--line);border-radius:10px;background:var(--page);white-space:pre-wrap;max-height:220px;overflow:auto" dir="auto">'+esc(body)+'</div>'+
+          (String(p.country_code||"SY")==="SY"&&p.channels.indexOf("whatsapp")>-1?'<div class="hintx" style="color:var(--danger)">'+cpgT("waSyriaHint")+'</div>':'')});
+      if(!yes) return;
+      b.disabled=true; b.textContent=cpgT("campSend")+"…";
+      var sr=await DB.rpc("bk_admin_campaign_send",{p_token:ADM.token,p_id:id,p_test:false}); var r=(sr&&sr.data)||{}; if(sr&&sr.error) throw sr.error; if(r.error) throw new Error(r.error);
+      ADM.cpgCampaigns=null; ADM.cpgEditCampaign=null; render(); intakeAdmin("tick").catch(function(){});
+      var nq=r.queued||total; admToast(L==="ar"?"بدأ الإرسال إلى "+arCount(nq,["مستلم","مستلمَين","مستلمين","مستلماً"]):aaL({ar:"",en:"Sending to {n} recipients",de:"Senden an {n} Empfänger"}).replace("{n}",nq));
+    }catch(e){ b.disabled=false; b.textContent=txt; if(m){ m.textContent=e&&e.message==="already_sent"?aaL({ar:"هذه الحملة أُرسلت من قبل.",en:"This campaign was already sent.",de:"Bereits gesendet."}):admErrMsg(e); m.style.color="var(--danger)" } } } });
   // automation
   if($("#cpgAutoSave")) $("#cpgAutoSave").onclick=function(){
     var patch={auto_notify_new_listing_on:!!$("#cpgAutoOn").checked};
@@ -4840,7 +4992,7 @@ function adminIntakeBody(mode){
     '<div class="ikb-row"><label class="xcheck"><input type="checkbox" id="ikSelAll"'+(nVis&&nSel===nVis?' checked':'')+'><span>'+GX("ik_selAll")+'</span></label><span><b class="ikb-n ltr">'+nSel+'</b> '+GX("ik_selected")+'</span>'+
       '</div>'+
     '<div class="ikb-row"><span class="ikb-lbl">'+GX("ik_bulkSetL")+'</span>'+
-      '<select id="ikBulkGov"><option value="">'+GX("ik_bulkGov")+'</option>'+Object.keys(D.GEO).map(function(g){ return '<option value="'+esc(g)+'">'+gN(g)+'</option>' }).join("")+'</select>'+
+      '<select id="ikBulkGov"><option value="">'+GX("ik_bulkGov")+'</option>'+Object.keys(D.GEO).map(function(g){ return '<option value="'+escOnce(g)+'">'+gN(g)+'</option>' }).join("")+'</select>'+
       ikOwnerCombo(d,null,"bulk")+
       '<button type="button" class="ab ok" id="ikBulkApply" disabled>'+GX("ik_bulkApply")+'</button></div>'+
     '<div class="hintx" style="margin:0">'+GX("ik_bulkHint")+'</div>'+
@@ -4868,7 +5020,7 @@ function adminIntakeBody(mode){
     var TABS=[["chats",GX("ikt_chats")],["run",GX("ikt_run")],["read",GX("ikt_read")],["limits",GX("ikt_limits")],["welcome",GX("ikt_welcome")],["notify",GX("ikt_notify")],["conn",GX("ikt_connT")],["log",GX("ik_logH")]];
     var cur=ADM.ikTab; if(!TABS.some(function(x){ return x[0]===cur })) cur="chats";
     var tabsHtml='<div class="iktabs">'+TABS.map(function(x){ return '<button type="button" class="'+(x[0]===cur?'on':'')+'" data-iktab="'+x[0]+'">'+x[1]+'</button>' }).join("")+'</div>';
-    var body0={chats:'<div class="blk"><div class="in ikchat'+(ADM.ikChatSel?' has-sel':'')+'"><div class="ikc-list"><input id="ikChatQ" placeholder="'+esc(GX("ikt_chatQ"))+'" value="'+esc(ADM.ikChatQ||"")+'" data-allow-autofill><div id="ikChatList">'+ikChatListHtml()+'</div></div><div class="ikc-thread" id="ikThread">'+ikThreadHtml()+'</div></div></div>',run:tRun,read:tRead,limits:tLimits,welcome:tWelcome,notify:notify,conn:conn,log:logs}[cur];
+    var body0={chats:'<div class="blk"><div class="in ikchat'+(ADM.ikChatSel?' has-sel':'')+'"><div class="ikc-list"><input id="ikChatQ" placeholder="'+esc(GX("ikt_chatQ"))+'" value="'+escOnce(ADM.ikChatQ||"")+'" data-allow-autofill><div id="ikChatList">'+ikChatListHtml()+'</div></div><div class="ikc-thread" id="ikThread">'+ikThreadHtml()+'</div></div></div>',run:tRun,read:tRead,limits:tLimits,welcome:tWelcome,notify:notify,conn:conn,log:logs}[cur];
     return bar+tabsHtml+body0;
   }
   return stats+drafts }
@@ -5116,7 +5268,7 @@ function adminLperfBody(){
       cols.map(function(k){ return '<td class="lp-n'+(sort===k?' on':'')+'">'+n(l[k])+'</td>' }).join("")+'</tr>' }).join("");
   return '<div class="hintx" style="margin-bottom:10px">'+admLpT("hint")+'</div>'+
     '<div class="dash-top lp-range">'+tabs+'</div>'+tiles+
-    '<div class="lbar" style="margin-top:12px"><span class="lcnt"><b class="ltr">'+(P&&P.total!=null?P.total:"…")+'</b> '+admLpT("of")+'</span><label class="lq">'+AICO.search+'<input id="lpQ" dir="auto" value="'+esc(ADM.lpQ||"")+'" placeholder="'+t("searchPH")+'" autocomplete="off"></label></div>'+
+    '<div class="lbar" style="margin-top:12px"><span class="lcnt"><b class="ltr">'+(P&&P.total!=null?P.total:"…")+'</b> '+admLpT("of")+'</span><label class="lq">'+AICO.search+'<input id="lpQ" dir="auto" value="'+escOnce(ADM.lpQ||"")+'" placeholder="'+t("searchPH")+'" autocomplete="off"></label></div>'+
     '<div class="atable lp-table"><table><thead><tr><th>'+admLpT("listing")+'</th>'+cols.map(th).join("")+'</tr></thead><tbody>'+body+'</tbody></table></div>'+
     (P&&!P.error?admMoreBtn(+P.total||0,admShown("lperf",50),"lperf",50):'') }
 function admLpCss(){ if(document.getElementById("admLpCss")) return; var st=document.createElement("style"); st.id="admLpCss";
@@ -5273,7 +5425,7 @@ function adminListingsBody(d){
   var uniq=function(fn){ var m={}; all.forEach(function(x){ var k=fn(x); if(k) m[k]=(m[k]||0)+1 }); return Object.keys(m).sort(function(a,b){ return m[b]-m[a] }).map(function(k){ return [k,k,m[k]] }) };
   var fct=function(key){ return (PF[key]||[]).map(function(it){ return [it[0],it[0],it[1]] }) };   // [[value, count]] from the server → pill items
   var allN=srv?(+P.scope_total||0):all.length, totN=srv?(+P.total||0):LL.length;
-  var pill=function(key,label,items,cur,id){ return '<label class="lfc'+(cur?' on':'')+'"><span>'+label+':</span><select data-lf="'+key+'"'+(id?' id="'+id+'"':'')+'><option value="">'+GX("lfAll")+'</option>'+items.map(function(it){ return '<option value="'+esc(it[0])+'"'+(cur===it[0]?' selected':'')+'>'+esc(it[1])+(it[2]!=null?' ('+it[2]+')':'')+'</option>' }).join("")+'</select></label>' };
+  var pill=function(key,label,items,cur,id){ return '<label class="lfc'+(cur?' on':'')+'"><span>'+label+':</span><select data-lf="'+key+'"'+(id?' id="'+id+'"':'')+'><option value="">'+GX("lfAll")+'</option>'+items.map(function(it){ return '<option value="'+escOnce(it[0])+'"'+(cur===it[0]?' selected':'')+'>'+esc(it[1])+(it[2]!=null?' ('+it[2]+')':'')+'</option>' }).join("")+'</select></label>' };
   var stItems=["pending","live","hidden","rejected","sold","rented","expired","removed"].map(function(k){ var n=srv?(+((PF.status||{})[k])||0):all.filter(function(l){ return l.status===k }).length; return n?[k,admStLabel(k),n]:null }).filter(Boolean);
   var tyItems=(srv?fct("type"):uniq(function(l){ return l.property_type })).map(function(it){ return [it[0], D.TYPES[it[0]]?D.TYPES[it[0]][li()]:it[0], it[2]] });
   var sortItems=[["new",GX("sortNewest")],["views",GX("sortViews")],["contacts",GX("sortContacts")],["price",GX("lfSortPrice")]];
@@ -5319,6 +5471,8 @@ function adminListingsBody(d){
     var parent={}, kinds={}, keyFirst={};
     var find=function(a){ while(parent[a]!==a){ parent[a]=parent[parent[a]]; a=parent[a] } return a }, uni=function(a,b){ a=find(a); b=find(b); if(a!==b) parent[a]=b };
     (ADM.ldup||[]).forEach(function(p){ var id=String(p.listing_id); if(!(id in parent)) parent[id]=id; if(keyFirst[p.key]) uni(id,keyFirst[p.key]); else keyFirst[p.key]=id; (kinds[id]=kinds[id]||{})[p.kind]=1 });
+    Object.keys(parent).forEach(function(id){ if(!byId[id]){ var x0=admListingById(id); if(x0) byId[id]=x0 } });
+    var missD=Object.keys(parent).filter(function(id){ return !byId[id] }); if(missD.length) admListingsEnsure(missD);   // older than the newest 500
     var groups={}; Object.keys(parent).forEach(function(id){ var r=find(id); (groups[r]=groups[r]||[]).push(id) });
     var clusters=Object.keys(groups).map(function(r){ return groups[r].filter(function(id){ return byId[id] }) }).filter(function(c){ return c.length>1 });
     if(q) clusters=clusters.filter(function(c){ return c.some(function(id){ var l=byId[id]; return admNormQ([l.ref,l.id,l.gov,l.area,l.poster_name,l.agency_name,l.poster_phone,l.contact_phone,admTypeName(l),l.price_usd].join(" ")).indexOf(q)>-1 }) });
@@ -5335,7 +5489,7 @@ function adminListingsBody(d){
   }
   return (ADM.listUser?'<div class="ulchip"><span>'+GX("uListChip").replace("{n}",esc(ADM.listUser.name||""))+' · <b class="ltr">'+allN+'</b></span><button type="button" class="ab" id="ulClear">✕ '+GX("uListAll")+'</button></div>':'')+
    '<div class="lbar"><span class="lcnt"><b class="ltr">'+cntN+'</b>'+(!f.view&&totN!==allN?' / <span class="ltr">'+allN+'</span>':'')+' '+(f.view==="deleted"?GX("lfDeletedV"):f.view==="dupes"?GX("dupGroup"):t("listingsTab"))+(pend&&!f.view?'<span class="lpend">· '+GX("lfPendingN").replace("{n}",pend)+'</span>':'')+'</span>'+
-     '<label class="lq">'+AICO.search+'<input id="aqL" dir="auto" value="'+esc(f.q||"")+'" placeholder="'+t("searchPH")+'" autocomplete="off"></label>'+rangeTabs()+
+     '<label class="lq">'+AICO.search+'<input id="aqL" dir="auto" value="'+escOnce(f.q||"")+'" placeholder="'+t("searchPH")+'" autocomplete="off"></label>'+rangeTabs()+
      '<span title="'+esc(GX("countsOnHint"))+'" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap">'+GX("countsOnL")+'<label class="xswitch"><input type="checkbox" id="lCountsOn"'+(SXb("listing_counts_on",true)?" checked":"")+'><i></i></label></span></div>'+
    '<div class="lfilters">'+pill("view",GX("lfView"),[["deleted",GX("lfDeletedV"),ADM.ldel?ADM.ldel.length:null],["dupes",GX("lfDupesV"),ADM.ldupN!=null?ADM.ldupN:null]],f.view)+
      (f.view?'':pill("status",GX("lfStatus"),stItems,f.status,"afStatus")+pill("gov",GX("lfGov"),srv?fct("gov"):uniq(function(l){ return l.gov }),f.gov)+pill("type",GX("lfType"),tyItems,f.type)+pill("who",GX("lfWho"),srv?fct("who"):uniq(function(l){ return l.agency_name||l.poster_name }),f.who)+
@@ -5407,7 +5561,7 @@ function wireAdminListings(){
     var why=null; if(what==="del"){ why=prompt(GX("ldelReasonQ"),""); if(why===null) return; why=why.trim()||null }
     this.disabled=true; var done=0, fail=0;
     for(var i=0;i<ids.length;i++){ var id=+ids[i]; try{
-        if(what==="del"){ await trashListingFiles(id); await rpc("bk_admin_delete_listing",{p_token:ADM.token,p_listing:id,p_reason:why}) }
+        if(what==="del"){ await rpc("bk_admin_delete_listing",{p_token:ADM.token,p_listing:id,p_reason:why}); await trashListingFiles(id) }
         else await rpc("bk_admin_set_status",{p_token:ADM.token,p_listing:id,p_status:what});
         done++ }catch(e){ fail++ } }
     ADM.lsel={}; if(what==="del") ADM.lopen=null;
@@ -5467,7 +5621,7 @@ function adminMapsBody(){
     '<div class="prow" style="margin:0 16px 4px"><label class="lfc'+(toggleOn?' on':'')+'" style="cursor:pointer;display:inline-flex;align-items:center;gap:6px"><input type="checkbox" id="mapsFallbackToggle"'+(toggleOn?' checked':'')+'> <span>'+GX("mapsFallbackToggleL")+'</span></label></div>'+
     '<div class="hintx" style="margin:0 16px 14px">'+GX("mapsFallbackHint")+'</div>'+
     (view!=="areas" ? '<button type="button" class="ab" id="mapsBackToAreas" style="margin:0 16px 10px">‹ '+GX("mapsBackToAreas")+'</button>' : '')+
-    '<label class="lq" style="margin:0 16px 12px;max-width:320px">'+AICO.search+'<input id="mapsQ" dir="auto" value="'+esc(ADM.mapsQ||"")+'" placeholder="'+esc(searchPH)+'" autocomplete="off"></label>'+
+    '<label class="lq" style="margin:0 16px 12px;max-width:320px">'+AICO.search+'<input id="mapsQ" dir="auto" value="'+escOnce(ADM.mapsQ||"")+'" placeholder="'+esc(searchPH)+'" autocomplete="off"></label>'+
     '<div id="mapsTableRegion">'+mapsTableRegionHtml()+'</div>'+
     (ADM.mapsPick ? adminMapPickerHtml() : '');
 }
@@ -5584,8 +5738,8 @@ function adminSocialBody(){
   if(!l){
     var set=ADM._promoSettings||{};
     var settingsPanel = ADM._promoSettingsLoaded ? '<div class="ld-sec">'+GX("socialSettingsH")+'</div><div class="promo" style="margin-bottom:18px">'+
-      '<div class="fl" style="max-width:280px"><label>'+GX("socialDueHoursL")+'</label><input type="number" min="1" id="socialDueHours" value="'+esc(String(set.due_hours!=null?set.due_hours:24))+'"></div>'+
-      PROMO_SRC.filter(function(o){ return o[0].indexOf("fb-")===0 }).map(function(o){ return '<div class="fl"><label>'+o[1]+'</label><input type="text" dir="ltr" data-socialgroupurl="'+o[0]+'" value="'+esc((set.group_urls||{})[o[0]]||"")+'" placeholder="https://facebook.com/groups/..."></div>' }).join("")+
+      '<div class="fl" style="max-width:280px"><label>'+GX("socialDueHoursL")+'</label><input type="number" min="1" id="socialDueHours" value="'+escOnce(String(set.due_hours!=null?set.due_hours:24))+'"></div>'+
+      PROMO_SRC.filter(function(o){ return o[0].indexOf("fb-")===0 }).map(function(o){ return '<div class="fl"><label>'+o[1]+'</label><input type="text" dir="ltr" data-socialgroupurl="'+o[0]+'" value="'+escOnce((set.group_urls||{})[o[0]]||"")+'" placeholder="https://facebook.com/groups/..."></div>' }).join("")+
       '<div class="ld-acts"><button type="button" class="ab ok" id="socialSettingsSave">'+t("save")+'</button></div></div>' : '';
     // live listings from the database, a page at a time (every listing, not only the newest 500)
     var sKey=JSON.stringify([(s.q||"").trim(),admShown("social",24),admScope()]);
@@ -5595,7 +5749,7 @@ function adminSocialBody(){
     var rows=(ADM._soc&&ADM._soc.rows)||[], allRows={length:(ADM._soc&&ADM._soc.total)||rows.length};
     return '<div class="ld-sec">📣 '+GX("tSocial")+'</div><div class="hintx" style="margin-bottom:10px">'+GX("socialPickHint")+'</div>'+
       settingsPanel+
-      '<input id="socialQ" dir="auto" class="asearch" placeholder="'+esc(t("searchPH"))+'" value="'+esc(s.q||"")+'" style="max-width:420px;margin-bottom:12px">'+
+      '<input id="socialQ" dir="auto" class="asearch" placeholder="'+esc(t("searchPH"))+'" value="'+escOnce(s.q||"")+'" style="max-width:420px;margin-bottom:12px">'+
       '<div class="sociallist">'+(rows.length?rows.map(function(x){ return '<button type="button" class="socialrow" data-socialpick="'+x.id+'">'+(x.cover?'<img src="'+esc(x.cover)+'">':'<span class="socialrow-ph"></span>')+'<span class="socialrow-mid"><b class="ltr">'+esc(x.ref||x.id)+'</b><small>'+esc(admTypeName(x))+(x.area?' · '+esc(x.area):'')+'</small></span><span class="ltr">'+(x.price_usd!=null?"$"+Number(x.price_usd).toLocaleString("en"):"—")+'</span></button>' }).join(""):'<div class="done2"><b>'+GX("lfNone")+'</b></div>')+'</div>'+admMoreBtn(allRows.length,admShown("social",24),"social",24);
   }
   var text=promoText(l,{hidePrice:s.hidePrice}), photoUrl=socialPhotoUrl(l), photos=promoPhotos(l), due=socialDueFor(l.id);
@@ -5615,7 +5769,7 @@ function adminSocialBody(){
      '<div class="ld-sec">'+esc(l.ref||l.id)+' · '+admTypeName(l)+(l.price_usd!=null?' · $'+Number(l.price_usd).toLocaleString("en"):'')+'</div>'+
      '<div class="prow"><label class="lfc on"><span>'+GX("promoSrc")+':</span><select id="socialSrc">'+PROMO_SRC.map(function(o){ return '<option value="'+o[0]+'"'+(s.src===o[0]?' selected':'')+'>'+o[1]+'</option>' }).join("")+'</select></label>'+
        '<label class="lfc'+(s.hidePrice?' on':'')+'"><input type="checkbox" id="socialNoPrice"'+(s.hidePrice?' checked':'')+'> <span>'+GX("promoHidePrice")+'</span></label></div>'+
-     '<div class="prow"><input type="text" id="socialLinkOut" class="plink" readonly dir="ltr" value="'+esc(promoLink(l))+'"><button class="ab ok" id="socialLinkCopy">📋 '+GX("promoLinkCopy")+'</button></div>'+
+     '<div class="prow"><input type="text" id="socialLinkOut" class="plink" readonly dir="ltr" value="'+escOnce(promoLink(l))+'"><button class="ab ok" id="socialLinkCopy">📋 '+GX("promoLinkCopy")+'</button></div>'+
      '<div class="ld-sec">'+GX("socialPhotoH")+'</div>'+
      '<div class="socialphotos">'+photos.map(function(u,i){ return '<button type="button" class="'+((!s.customPhoto&&(s.photoIdx||0)===i)?'on':'')+'" data-socialphoto="'+i+'"><img src="'+esc(u)+'"></button>' }).join("")+
        '<label class="socialupload'+(s.customPhoto?' on':'')+'">'+(s.customPhoto?'<img src="'+s.customPhoto+'">':'<span>+ '+GX("socialUpload")+'</span>')+'<input type="file" id="socialUploadIn" accept="image/*" hidden></label>'+
@@ -5699,9 +5853,9 @@ function ikOwnerLine(x,d,open){
 function ikOwnerCombo(d,x,key){
   var cur = x ? (x.agency_id ? "a:"+x.agency_id : (x.user_id ? "u:"+x.user_id : "")) : "";
   var hit=cur?ikOwnerList(d).filter(function(r){ return r.v===cur })[0]:null;
-  return '<div class="chipsel ikpick" data-ikown="'+key+'"><div class="chipsel-box"><input class="chipsel-input" data-ikownq="'+key+'" autocomplete="off" placeholder="'+esc(GX("ik_ownerPH"))+'" value="'+esc(hit?hit.label:"")+'">'+
+  return '<div class="chipsel ikpick" data-ikown="'+key+'"><div class="chipsel-box"><input class="chipsel-input" data-ikownq="'+key+'" autocomplete="off" placeholder="'+esc(GX("ik_ownerPH"))+'" value="'+escOnce(hit?hit.label:"")+'">'+
     (cur?'<button type="button" class="ikpick-x" data-ikownclear="'+key+'" title="'+esc(GX("ik_ownerNone"))+'">✕</button>':'')+'</div><div class="chipsel-drop" data-ikowndrop="'+key+'"></div>'+
-    '<input type="hidden" data-ikag="'+key+'"'+(key==="bulk"?' id="ikBulkAg"':'')+' value="'+esc(cur)+'"></div>';
+    '<input type="hidden" data-ikag="'+key+'"'+(key==="bulk"?' id="ikBulkAg"':'')+' value="'+escOnce(cur)+'"></div>';
 }
 function wireIkOwnerCombos(){
   var d=ADM.ik||{}, all=null;
@@ -5854,7 +6008,7 @@ function adminOutreachBody(){
     if(q){ var hay=admNormQ([o.name,o.phone,o.city,o.area,o.source,o.notes].join(" ")); if(hay.indexOf(admNormQ(q))===-1) return false }
     return true });
   var pipe='<div class="astat ikstats">'+OUT_STAGES.map(function(s){ return '<button type="button" class="astat ikstat'+(f===s?' on':'')+'" data-outf="'+s+'" style="cursor:pointer;border:0"><b class="ltr">'+counts[s]+'</b><span>'+outStageLabel(s)+'</span></button>' }).join("")+'</div>';
-  var tools='<div class="rtop" style="margin:10px 0"><input id="outQ" dir="auto" class="aq" placeholder="'+esc(GX("outSearchPH"))+'" value="'+esc(ADM.outQ||"")+'" data-allow-autofill style="max-width:260px">'+
+  var tools='<div class="rtop" style="margin:10px 0"><input id="outQ" dir="auto" class="aq" placeholder="'+esc(GX("outSearchPH"))+'" value="'+escOnce(ADM.outQ||"")+'" data-allow-autofill style="max-width:260px">'+
     '<button type="button" class="ab'+(f==="open"?' ok':'')+'" data-outf="open">'+GX("outOpen")+'</button>'+
     '<button type="button" class="ab'+(f==="due"?' ok':'')+'" data-outf="due">⏰ '+GX("outDue")+(due?' <b class="ltr">'+due+'</b>':'')+'</button>'+
     '<button type="button" class="ab'+(f==="all"?' ok':'')+'" data-outf="all">'+GX("lfAll")+'</button>'+
@@ -5879,7 +6033,7 @@ function adminOutreachBody(){
       '<td>'+linked+'</td>'+
       '<td class="ltr"><small>'+fmtD(o.last_contact_at)+'</small></td>'+
       '<td><input type="date" class="ltr" data-outnext="'+o.id+'" value="'+(o.next_at?new Date(o.next_at).toISOString().slice(0,10):'')+'" style="width:140px"'+(overdue?' title="'+esc(GX("outDue"))+'"':'')+'></td>'+
-      '<td><input data-outnotes="'+o.id+'" value="'+esc(o.notes||"")+'" placeholder="…" style="width:170px" data-allow-autofill></td>'+
+      '<td><input data-outnotes="'+o.id+'" value="'+escOnce(o.notes||"")+'" placeholder="…" style="width:170px" data-allow-autofill></td>'+
       '<td><div class="eacts">'+(o.phone?'<a class="ab ok" href="'+outWaLink(o)+'" target="_blank" rel="noopener" data-outwa="'+o.id+'">💬 '+GX("outWa")+'</a>':'')+
         '<button type="button" class="ab" data-outtouch="'+o.id+'" title="'+esc(GX("outTouchHint"))+'">✓ '+GX("outTouch")+'</button>'+
         '<button type="button" class="ab bad" data-outdel="'+o.id+'">'+t("del")+'</button></div></td></tr>' }).join("");
@@ -6053,15 +6207,15 @@ function plcBookingRow(b){ var S=plcState(), o=b.obj||{}, sp=plcSpan(b);
   var H='<div class="plc-it"><div class="h"><b>'+name+(b.ref_text&&b.ref_text!==b.client_name?' <span class="ltr" style="font-weight:400;color:var(--pc-mut)">'+esc(b.ref_text)+'</span>':'')+'</b><span class="plc-tag">'+GX("plc_"+b.placement)+(b.gov_name&&PLC_PER_GOV[b.placement]?' · '+esc(b.gov_name):'')+'</span></div>'+
     '<div class="m">'+GX("plcFromD")+' '+(sp[0]?plcHuman(sp[0]):"—")+' '+GX("plcToD")+' '+(sp[1]==="9999-12-31"?GX("plcOpenEnd"):plcHuman(sp[1]))+' '+money+'</div>'+(stats?'<div class="m">'+stats+'</div>':'');
   if(S.edit===b.id){ var st=sp[0]||plcKey(new Date()), en=sp[1]==="9999-12-31"?"":sp[1];
-    H+='<div class="plc-form"><div class="row2"><label>'+GX("plcClient")+'<input type="text" id="plcEClient" value="'+esc(b.client_name||"")+'"></label><label>'+GX("plcPhone")+'<input type="text" id="plcEPhone" dir="ltr" value="'+esc(b.phone||"")+'"></label></div>'+
-      '<div class="row2"><label>'+GX("plcStart")+'<input type="date" id="plcEStart" value="'+st+'"></label><label>'+GX("plcEnd")+'<input type="date" id="plcEEnd" value="'+en+'"></label></div>'+
-      '<div class="row2"><label>'+GX("plcPrice")+'<input type="number" min="0" step="1" id="plcEPrice" value="'+(b.price_usd!=null?+b.price_usd:"")+'"></label><label style="align-self:end"><span><input type="checkbox" id="plcEPaid"'+(b.paid?" checked":"")+'> '+GX("plcPaid")+'</span></label></div>'+
+    H+='<div class="plc-form"><div class="row2"><label>'+GX("plcClient")+'<input type="text" id="plcEClient" value="'+escOnce(S.editVals&&S.editVals.client!=null?S.editVals.client:(b.client_name||""))+'"></label><label>'+GX("plcPhone")+'<input type="text" id="plcEPhone" dir="ltr" value="'+escOnce(S.editVals&&S.editVals.phone!=null?S.editVals.phone:(b.phone||""))+'"></label></div>'+
+      '<div class="row2"><label>'+GX("plcStart")+'<input type="date" id="plcEStart" value="'+escOnce(S.editVals&&S.editVals.start!=null?S.editVals.start:st)+'"></label><label>'+GX("plcEnd")+'<input type="date" id="plcEEnd" value="'+escOnce(S.editVals&&S.editVals.end!=null?S.editVals.end:en)+'"></label></div>'+
+      '<div class="row2"><label>'+GX("plcPrice")+'<input type="number" min="0" step="1" id="plcEPrice" value="'+escOnce(S.editVals&&S.editVals.price!=null?S.editVals.price:(b.price_usd!=null?+b.price_usd:""))+'"></label><label style="align-self:end"><span><input type="checkbox" id="plcEPaid"'+((S.editVals&&S.editVals.paid!=null?S.editVals.paid:b.paid)?" checked":"")+'> '+GX("plcPaid")+'</span></label></div>'+
       (b.placement==="banner"||plcTargeted(b.placement)?(function(){ var eu=S.editMedia||{url:o.image,mt:/\/videos\//.test(String(o.image||""))?"video":"image"};
         var lay=S.editLay!=null?S.editLay:(o.layout||"card");
         return (b.placement==="results"?'<label>'+GX("plcLayout")+'<select id="plcELay"><option value="card"'+(lay==="card"?" selected":"")+'>'+GX("plcLayCard")+'</option><option value="full"'+(lay==="full"?" selected":"")+'>'+GX("plcLayFull")+'</option></select></label>':'')+
           (eu.url?plcPreview(eu.url,eu.mt,b.placement,o.banner_no,lay):'')+'<label>'+GX("plcChange")+'<input type="file" id="plcEFile" accept="image/*,video/mp4,video/webm"></label>'+
-          '<label>'+GX("plcLink")+'<input type="text" id="plcELink" dir="ltr" placeholder="https://…  /  +963…" value="'+esc(S.editLink!=null?S.editLink:(o.link||""))+'"></label>'+((S.editLink!=null?S.editLink:o.link)?'':'<div class="hintx" style="font-size:11.5px;color:var(--pc-warn)">'+GX("plcNoLink")+'</div>') })():'')+
-      '<label>'+GX("plcNotes")+'<input type="text" id="plcENotes" value="'+esc(b.notes||"")+'"></label>'+
+          '<label>'+GX("plcLink")+'<input type="text" id="plcELink" dir="ltr" placeholder="https://…  /  +963…" value="'+escOnce(S.editLink!=null?S.editLink:(o.link||""))+'"></label>'+((S.editLink!=null?S.editLink:o.link)?'':'<div class="hintx" style="font-size:11.5px;color:var(--pc-warn)">'+GX("plcNoLink")+'</div>') })():'')+
+      '<label>'+GX("plcNotes")+'<input type="text" id="plcENotes" value="'+escOnce(S.editVals&&S.editVals.notes!=null?S.editVals.notes:(b.notes||""))+'"></label>'+
       '<div class="acts" style="display:flex;gap:6px"><button type="button" class="btn-n" data-plcsave="'+b.id+'">'+GX("plcSave")+'</button><button type="button" class="ab" data-plccancel="1">'+GX("plcCancel")+'</button></div><div class="msg" id="plcEMsg"></div></div>';
   } else if(S.ext===b.id){
     H+='<div class="acts">'+[7,14,30].map(function(n){ return '<button type="button" data-plcext="'+b.id+':'+n+'">'+GX("plcPlus").replace("{n}",n)+'</button>' }).join("")+'<button type="button" data-plccancel="1">'+GX("plcCancel")+'</button></div><div class="msg" id="plcXMsg" style="color:var(--pc-full);font-size:12.5px"></div>';
@@ -6072,9 +6226,9 @@ function plcBookingRow(b){ var S=plcState(), o=b.obj||{}, sp=plcSpan(b);
 function plcNewForm(){ var S=plcState(), f=S.form||{}, D=S.data||{}, p=f.p||"featured";
   var H='<div class="plc-form" style="margin-top:10px;border-top:1px solid var(--pc-line);padding-top:10px"><label>'+GX("plcWhat")+'<select id="plcFP">'+PLC_KINDS.map(function(k){ return '<option value="'+k+'"'+(k===p?" selected":"")+'>'+GX("plc_"+k+"L")+'</option>' }).join("")+'</select></label>';
   if(p==="featured"){
-    H+='<label>'+GX("plcListing")+'<input type="text" id="plcFRef" dir="ltr" value="'+esc(f.ref||"")+'"></label>'+
+    H+='<label>'+GX("plcListing")+'<input type="text" id="plcFRef" dir="ltr" value="'+escOnce(f.ref||"")+'"></label>'+
       '<div class="row2"><label>'+GX("plcStart")+'<input type="date" id="plcFStart" value="'+(f.start||S.sel)+'"></label><label>'+GX("plcLen")+'<select id="plcFDays"><option value="7">'+GX("plcW1")+'</option><option value="14">'+GX("plcW2")+'</option><option value="30">'+GX("plcM1")+'</option></select></label></div>'+
-      '<div class="row2"><label>'+GX("plcClient")+'<input type="text" id="plcFClient" value="'+esc(f.client||"")+'"></label><label>'+GX("plcPrice")+'<input type="number" min="0" id="plcFPrice" value="'+esc(f.price||"")+'"></label></div>'+
+      '<div class="row2"><label>'+GX("plcClient")+'<input type="text" id="plcFClient" value="'+escOnce(f.client||"")+'"></label><label>'+GX("plcPrice")+'<input type="number" min="0" id="plcFPrice" value="'+escOnce(f.price||"")+'"></label></div>'+
       '<label><span><input type="checkbox" id="plcFPaid"> '+GX("plcPaid")+'</span></label>'+
       '<div style="display:flex;gap:6px"><button type="button" class="btn-n" id="plcFBook">'+GX("plcBook")+'</button><button type="button" class="ab" data-plcformclose="1">'+GX("plcCancel")+'</button></div>';
   } else if(p==="square"){
@@ -6089,12 +6243,12 @@ function plcNewForm(){ var S=plcState(), f=S.form||{}, D=S.data||{}, p=f.p||"fea
       '<label>'+GX("plcMedia")+'<input type="file" id="plcFFile" accept="image/*,video/mp4,video/webm"></label>'+
       (p==="results"?'<label>'+GX("plcLayout")+'<select id="plcFLay">'+opt("card",GX("plcLayCard"),f.lay||"card")+opt("full",GX("plcLayFull"),f.lay||"card")+'</select></label>':'')+
       (f.url?plcPreview(f.url,f.mt,p,f.bn||1,f.lay):'')+
-      '<label>'+GX("plcSponsor")+'<input type="text" id="plcFSponsor" value="'+esc(f.sponsor||"")+'"></label>'+
-      (p==="results"?'<label>'+GX("plcAdText")+'<input type="text" id="plcFLabel" maxlength="120" value="'+esc(f.label||"")+'"></label>':'')+
-      '<label>'+GX("plcLink")+'<input type="text" id="plcFLink" dir="ltr" placeholder="https://…  /  +963…" value="'+esc(f.link||"")+'"></label>'+(f.link?'':'<div class="hintx" style="font-size:11.5px;color:var(--pc-warn)">'+GX("plcNoLink")+'</div>')+
+      '<label>'+GX("plcSponsor")+'<input type="text" id="plcFSponsor" value="'+escOnce(f.sponsor||"")+'"></label>'+
+      (p==="results"?'<label>'+GX("plcAdText")+'<input type="text" id="plcFLabel" maxlength="120" value="'+escOnce(f.label||"")+'"></label>':'')+
+      '<label>'+GX("plcLink")+'<input type="text" id="plcFLink" dir="ltr" placeholder="https://…  /  +963…" value="'+escOnce(f.link||"")+'"></label>'+(f.link?'':'<div class="hintx" style="font-size:11.5px;color:var(--pc-warn)">'+GX("plcNoLink")+'</div>')+
       '<div class="row2"><label>'+GX("plcStart")+'<input type="date" id="plcFStart" value="'+(f.start||S.sel)+'"></label><label>'+GX("plcLen")+'<select id="plcFDays">'+opt(7,GX("plcW1"),f.days||7)+opt(14,GX("plcW2"),f.days||7)+opt(30,GX("plcM1"),f.days||7)+'</select></label></div>'+
-      '<div class="row2"><label>'+GX("plcClient")+'<input type="text" id="plcFClient" value="'+esc(f.client||"")+'"></label><label>'+GX("plcPhone")+'<input type="text" id="plcFPhone" dir="ltr" value="'+esc(f.phone||"")+'"></label></div>'+
-      '<div class="row2"><label>'+GX("plcPrice")+'<input type="number" min="0" id="plcFPrice" value="'+esc(f.price||"")+'"></label><label style="align-self:end"><span><input type="checkbox" id="plcFPaid"'+(f.paid?" checked":"")+'> '+GX("plcPaid")+'</span></label></div>'+
+      '<div class="row2"><label>'+GX("plcClient")+'<input type="text" id="plcFClient" value="'+escOnce(f.client||"")+'"></label><label>'+GX("plcPhone")+'<input type="text" id="plcFPhone" dir="ltr" value="'+escOnce(f.phone||"")+'"></label></div>'+
+      '<div class="row2"><label>'+GX("plcPrice")+'<input type="number" min="0" id="plcFPrice" value="'+escOnce(f.price||"")+'"></label><label style="align-self:end"><span><input type="checkbox" id="plcFPaid"'+(f.paid?" checked":"")+'> '+GX("plcPaid")+'</span></label></div>'+
       '<div style="display:flex;gap:6px"><button type="button" class="btn-n" id="plcFAdBook">'+GX("plcBook")+'</button><button type="button" class="ab" data-plcformclose="1">'+GX("plcCancel")+'</button></div>';
   }
   return H+'<div class="msg" id="plcFMsg"></div></div>' }
@@ -6161,14 +6315,16 @@ function wirePlacements(){ var S=plcState();
   if($("#plcAGo")) $("#plcAGo").onclick=function(){ var F=Object.assign({p:"featured",days:7},S.find||{}); F.res=plcFind(F.p,plcGovFor(F.p),F.days); F.pick=0; S.find=F; S.view=F.p;
     if(F.res[0]){ S.sel=F.res[0].s; var d=plcDate(F.res[0].s); S.y=d.getFullYear(); S.m=d.getMonth() } render() };
   $$("[data-plcpick]").forEach(function(b){ b.onclick=function(){ var F=S.find; F.pick=+this.dataset.plcpick; S.sel=F.res[F.pick].s; var d=plcDate(S.sel); S.y=d.getFullYear(); S.m=d.getMonth(); render() } });
-  $$("[data-plcedit]").forEach(function(b){ b.onclick=function(){ S.edit=+this.dataset.plcedit; S.ext=null; S.editMedia=null; S.editLink=null; S.editLay=null; render() } });
+  $$("[data-plcedit]").forEach(function(b){ b.onclick=function(){ S.edit=+this.dataset.plcedit; S.ext=null; S.editMedia=null; S.editLink=null; S.editLay=null; S.editVals=null; render() } });
   $$("[data-plcextopen]").forEach(function(b){ b.onclick=function(){ S.ext=+this.dataset.plcextopen; S.edit=null; render() } });
-  $$("[data-plccancel]").forEach(function(b){ b.onclick=function(){ S.edit=null; S.ext=null; S.editMedia=null; S.editLink=null; render() } });
+  $$("[data-plccancel]").forEach(function(b){ b.onclick=function(){ S.edit=null; S.ext=null; S.editMedia=null; S.editLink=null; S.editVals=null; render() } });
   var bk=function(id){ return ((S.data&&S.data.bookings)||[]).filter(function(x){ return x.id===id })[0] };
+  var keepEdit=function(){ if(!$("#plcEClient")) return; var v=function(id){ var e=$(id); return e?e.value:undefined };
+    S.editVals={client:v("#plcEClient"),phone:v("#plcEPhone"),start:v("#plcEStart"),end:v("#plcEEnd"),price:v("#plcEPrice"),paid:!!($("#plcEPaid")||{}).checked,notes:v("#plcENotes")} };
   var fullMsg=function(r){ return r&&r.error==="full"?GX("plcFullOn").replace("{d}",plcHuman(r.day)):(r&&r.error)||"" };
-  if($("#plcELay")) $("#plcELay").onchange=function(){ S.editLay=this.value; S.editLink=($("#plcELink")||{}).value; render() };
+  if($("#plcELay")) $("#plcELay").onchange=function(){ keepEdit(); S.editLay=this.value; S.editLink=($("#plcELink")||{}).value; render() };
   if($("#plcEFile")) $("#plcEFile").onchange=async function(){ var file=this.files&&this.files[0], m=$("#plcEMsg"); if(!file) return; var b=bk(S.edit);
-    S.editLink=($("#plcELink")||{}).value; if(m){ m.style.color="var(--pc-mut)"; m.textContent=GX("plcUploading") }
+    keepEdit(); S.editLink=($("#plcELink")||{}).value; if(m){ m.style.color="var(--pc-mut)"; m.textContent=GX("plcUploading") }
     try{ var url=await hsUpload(file,b&&b.placement==="banner"?"banners":"ads"); S.editMedia={url:url,mt:/^video\//.test(file.type)?"video":"image"}; render() }catch(e){ if(m){ m.style.color=""; m.textContent=e.message||"error" } } };
   $$("[data-plcsave]").forEach(function(btn){ btn.onclick=async function(){ var id=+this.dataset.plcsave, b=bk(id), m=$("#plcEMsg"); btn.disabled=true;
     try{ var price=($("#plcEPrice")||{}).value;
@@ -6180,7 +6336,7 @@ function wirePlacements(){ var S=plcState();
         if(r2&&r2.error){ if(m) m.textContent=fullMsg(r2); btn.disabled=false; return }
         await rpc("bk_admin_booking_save",{p_token:ADM.token,p_id:id,p_client:null,p_phone:null,p_notes:($("#plcENotes")||{}).value||null,p_price:null,p_paid:null});
         if(b.placement==="results"){ var nl=($("#plcELay")||{}).value||"card"; if(nl!==(o.layout||"card")) await rpc("bk_admin_ad_layout",{p_token:ADM.token,p_id:b.ref_id,p_layout:nl==="full"?"full":null}) }
-        S.edit=null; S.editMedia=null; S.editLink=null; S.editLay=null; admToast(t("savedOk")); re(); return }
+        S.edit=null; S.editMedia=null; S.editLink=null; S.editLay=null; S.editVals=null; admToast(t("savedOk")); re(); return }
       await rpc("bk_admin_booking_save",{p_token:ADM.token,p_id:id,p_client:($("#plcEClient")||{}).value||null,p_phone:($("#plcEPhone")||{}).value||null,p_notes:($("#plcENotes")||{}).value||null,p_price:price===""?null:+price,p_paid:!!($("#plcEPaid")||{}).checked});
       var st=($("#plcEStart")||{}).value, en=($("#plcEEnd")||{}).value, sp=plcSpan(b);
       if(st!==sp[0] || (en||"9999-12-31")!==sp[1]){ var r=await rpc("bk_admin_booking_dates",{p_token:ADM.token,p_id:id,p_starts:new Date(st+"T00:00:00").toISOString(),p_ends:en?new Date(en+"T23:59:59").toISOString():null});
@@ -6367,7 +6523,7 @@ function adminServicesBody(){ var S=saState(), D=S.data;
     if(S.edit===p.id) H+=saForm(p);
     return H+'</div>' };
   var cats=(D.cats||[]).map(function(c){ return '<div class="sa-cat"><label style="display:inline-flex;gap:5px;align-items:center;font-size:12.5px"><input type="checkbox" data-sacat="'+esc(c.slug)+'" data-k="enabled"'+(c.enabled?' checked':'')+'> '+GX("saCatOn")+'</label>'+
-    '<input type="text" data-sacat="'+esc(c.slug)+'" data-k="name_ar" value="'+esc(c.name_ar)+'"><input class="en" type="text" dir="ltr" data-sacat="'+esc(c.slug)+'" data-k="name_en" value="'+esc(c.name_en||"")+'"><input type="number" data-sacat="'+esc(c.slug)+'" data-k="sort" value="'+esc(c.sort)+'" title="'+esc(GX("saOrder"))+'"></div>' }).join("");
+    '<input type="text" data-sacat="'+esc(c.slug)+'" data-k="name_ar" value="'+escOnce(c.name_ar)+'"><input class="en" type="text" dir="ltr" data-sacat="'+esc(c.slug)+'" data-k="name_en" value="'+escOnce(c.name_en||"")+'"><input type="number" data-sacat="'+esc(c.slug)+'" data-k="sort" value="'+escOnce(c.sort)+'" title="'+esc(GX("saOrder"))+'"></div>' }).join("");
   return css+'<div class="blk"><h3>'+GX("saProviders")+'</h3><div class="in">'+
     '<div class="sa-tabs">'+[["pending",GX("st_pending")],["approved",GX("st_approved")],["hidden",GX("st_hidden")],["rejected",GX("st_rejected")],["all",GX("saAll")]].map(function(o){ return '<button type="button" data-saf2="'+o[0]+'" class="'+(S.f===o[0]?"on":"")+'">'+o[1]+(o[0]!=="all"?' <span class="ltr">'+(n[o[0]]||0)+'</span>':'')+'</button>' }).join("")+
       '<button type="button" class="btn-n" id="saNew" style="margin-inline-start:auto">'+GX("saNew")+'</button></div>'+
