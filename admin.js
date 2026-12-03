@@ -372,7 +372,8 @@ async function admAgencyEdit(o){
 }
 // "إضافة عضو": the admin creates a member (optionally with an approved agency page) without the verification code;
 // a temporary password is generated here, shown once, and sent to the member on WhatsApp unless the box is unticked
-function admAddMember(){
+function admAddMember(opt){
+  opt=opt||{};
   var old=$("#admDm"); if(old) old.remove();
   var ov=document.createElement("div"); ov.className="admdm-ov"; ov.id="admDm";
   var cs=(ADM.countries||[]).filter(function(c){ return c.enabled!==false || c.code===COUNTRY }); if(!cs.length) cs=[{code:COUNTRY||"SY"}];
@@ -411,6 +412,7 @@ function admAddMember(){
       var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(GX("am_"+d.error)||d.error);
       if(d.id && ($("#amBotOff")||{}).checked){ try{ await rpc("bk_admin_set_bot_off",{p_token:ADM.token,p_user:d.id,p_off:true}) }catch(e3){} }
       if(send){ try{ await intakeAdmin("tick") }catch(e2){} }
+      if(d.id && typeof opt.onCreated==="function"){ try{ opt.onCreated(d.id) }catch(e4){} }
       m.textContent="";
       $("#amDone").innerHTML='<div class="done2" style="margin-top:12px;text-align:start"><b>'+GX("amDone")+'</b><p style="margin:8px 0 0;font-size:14px">'+GX("amMemberNo")+' <b class="ltr">'+esc(d.member_no||"")+'</b> · <span class="ltr">'+esc(d.phone||"")+'</span>'+(d.agency_id?' · '+GX("amAgencyMade"):'')+'</p>'+
         '<p style="margin:8px 0 0;font-size:14px">'+GX("amPw")+' <b class="ltr" style="user-select:all;font-size:16px;letter-spacing:1px">'+esc(pw)+'</b> <button type="button" class="ab" data-ecopy="'+esc(pw)+'">'+GX("engCopy")+'</button></p>'+
@@ -419,6 +421,7 @@ function admAddMember(){
       ["amName","amFam","amPhone","amEmail","amAgency"].forEach(function(id){ $("#"+id).value="" }); btn.disabled=false;
       ADM._uactLoaded=false; adminLoad();
     }catch(e){ btn.disabled=false; m.style.color="var(--danger)"; m.textContent=e.message||"error" } };
+  if(opt.phone){ var dg=String(opt.phone).replace(/\D/g,""), cc0=String(($("#amCC")||{}).value||"").replace(/\D/g,""); if(cc0 && dg.indexOf(cc0)===0) dg=dg.slice(cc0.length); $("#amPhone").value=dg.replace(/^0+/,"") }
   $("#amName").focus();
 }
 async function admDirectMsg(o){
@@ -1785,6 +1788,7 @@ function wireAdmin(){
   // the member's listings, filtered inside the panel's listings tab
   $$("[data-ulist]").forEach(function(e){ e.onclick=function(){ ADM.listUser={id:e.dataset.ulist,name:e.dataset.name||""}; admGo("listings") }});
   if($("#ulClear")) $("#ulClear").onclick=function(){ ADM.listUser=null; render() };
+  ownWire();   // the advertiser card: «⋯» list, open-member links, copy number, link a bot listing to a member
   $$("[data-astar]").forEach(function(s){ s.onclick=function(){ ADM.rateStars=+this.dataset.astar; render() } });
   if($("#aRevSave")) $("#aRevSave").onclick=async function(){
     if(!ADM.rateStars){ ADM.rateMsg=t("pickStars"); render(); return }
@@ -3693,14 +3697,14 @@ function adminUsersBody(d){
         '<td data-label="'+t("contactName")+'"><div class="ucell"><div>'+scopeFlag(x.country)+'<span class="uline"><b>'+esc(nm)+'</b>'+levelBadge(x.level)+'</span>'+
           '<div class="usub">'+(x.is_house?'<span class="uunv" style="background:var(--navy);color:#fff">'+GX("houseBadge")+'</span> · ':'')+(x.member_no?'<b class="ltr">'+esc(x.member_no)+'</b> · ':'')+'<span class="ltr">'+esc(x.phone||GX("uNoPhone"))+'</span>'+(x.email?' · <span class="ltr">'+esc(x.email)+'</span>':'')+'</div></div></div></td>'+
         '<td data-label="'+GX("uJoined")+'">'+fmtD(x.joined_at)+'</td>'+
-        '<td data-label="'+t("myAds")+'" class="unum ucount"><b class="ltr">'+(x.listings_count||0)+'</b></td>'+
+        '<td data-label="'+ownT("his")+'" class="unum ucount"><b class="ltr">'+(x.listings_count||0)+'</b></td>'+
         '<td data-label="'+GX("uDeletedAt")+'">'+(x.deleted_at?when(x.deleted_at):"—")+'<div class="usub">'+fmtD(x.deleted_at)+'</div></td>'+
         '<td data-label="'+GX("uDeletedBy")+'">'+byText(x)+'</td></tr>' }).join("");
     var dbody = ADM.delUsers==null ? '<tr><td colspan="5" class="hintx">'+t("loading")+'</td></tr>'
       : ADM.delUsersErr ? '<tr><td colspan="5" class="hintx">'+esc(ADM.delUsersErr)+'</td></tr>'
       : !delList.length ? '<tr><td colspan="5" class="hintx">'+GX("uNoDeleted")+'</td></tr>' : drows;
     return toolbar+'<div class="hintx" style="margin:0 0 10px">'+GX("uDelLogHint")+'</div><div class="lpage"><div class="atable atable-stack utable"><table><thead><tr>'+
-      [GX("uMemberCol"),GX("uJoined"),t("myAds"),GX("uDeletedAt"),GX("uDeletedBy")].map(function(h){ return '<th>'+h+'</th>' }).join("")+
+      [GX("uMemberCol"),GX("uJoined"),ownT("his"),GX("uDeletedAt"),GX("uDeletedBy")].map(function(h){ return '<th>'+h+'</th>' }).join("")+
       '</tr></thead><tbody id="aUserBody">'+dbody+'</tbody></table></div></div>';
   }
   var uShown=ADM.uQ?list.length:admShown("users");
@@ -3711,7 +3715,7 @@ function adminUsersBody(d){
       '<td data-label="'+t("contactName")+'"><div class="ucell">'+avatar(u.avatar_url,u.name,36)+'<div>'+scopeFlag(u.country)+'<span class="uline"><a data-byuser="'+u.id+'" data-name="'+esc(nm)+'" class="uname">'+esc(nm)+'</a>'+levelBadge(u.level)+'</span>'+
         '<div class="usub">'+(u.is_house?'<span class="uunv" style="background:var(--navy);color:#fff" title="'+esc(GX("desc_house"))+'">'+GX("houseBadge")+'</span> · ':'')+(u.member_no?'<b class="ltr">'+esc(u.member_no)+'</b> · ':'')+'<span class="ltr">'+(u.phone||GX("uNoPhone"))+'</span>'+(u.signup_source?' · <span class="usrc" title="'+esc(u.signup_source_detail||"")+'">'+esc(srcLabel(u.signup_source))+'</span>':'')+(u.phone_verified===false?' · <span class="uunv" title="'+esc(GX("uUnverified"))+'">'+GX("uUnverified")+'</span>':'')+(joined?' <span class="ujoin">· '+GX("uJoined")+' '+joined+'</span>':'')+'</div></div></div></td>'+
       '<td data-label="'+GX("colLastSeen")+'">'+(function(){ var d=lastSeen(u), a=uact[u.id]||{}; var fresh=d && (Date.now()-d.getTime())<86400000; return '<span class="'+(fresh?"useen-fresh":"useen")+'">'+(d?when(d.toISOString()):GX("never"))+'</span>'+(a.views_30d?'<div class="usub" title="'+esc(GX("kViews"))+' · 30d"><span class="ltr">'+a.views_30d+'</span> '+GX("uViewsShort")+'</div>':'') })()+'</td>'+
-      '<td data-label="'+t("myAds")+'" class="unum ucount"><b class="ltr">'+(u.listings||0)+'</b>'+(ADM_WC&&ADM_WC[u.id]?'<small style="display:block">'+GX("uReqN").replace("{n}",ADM_WC[u.id])+'</small>':'')+(abMode_on?'<small>'+GX("abLastPost")+' '+(uact[u.id]&&uact[u.id].last_listing_at?'<span class="ltr">'+admWhen(uact[u.id].last_listing_at)+'</span>':GX("abNever"))+'</small>':'')+(ADM.scope==="ALL"&&u.countries?' <span class="sflag">'+String(u.countries).split(",").map(function(cc){ return flagSvg(cc) }).join("")+'</span>':'')+(uact[u.id]&&uact[u.id].live_listings!=null&&uact[u.id].live_listings!==(u.listings||0)?'<small>'+t("st_live")+' <span class="ltr">'+uact[u.id].live_listings+'</span></small>':'')+'</td>'+
+      '<td data-label="'+ownT("his")+'" class="unum ucount"><b class="ltr">'+(u.listings||0)+'</b>'+(ADM_WC&&ADM_WC[u.id]?'<small style="display:block">'+GX("uReqN").replace("{n}",ADM_WC[u.id])+'</small>':'')+(abMode_on?'<small>'+GX("abLastPost")+' '+(uact[u.id]&&uact[u.id].last_listing_at?'<span class="ltr">'+admWhen(uact[u.id].last_listing_at)+'</span>':GX("abNever"))+'</small>':'')+(ADM.scope==="ALL"&&u.countries?' <span class="sflag">'+String(u.countries).split(",").map(function(cc){ return flagSvg(cc) }).join("")+'</span>':'')+(uact[u.id]&&uact[u.id].live_listings!=null&&uact[u.id].live_listings!==(u.listings||0)?'<small>'+t("st_live")+' <span class="ltr">'+uact[u.id].live_listings+'</span></small>':'')+'</td>'+
       '<td data-label="'+t("ratingCol")+'" class="unum ucount">'+(u.rating?'<b class="ltr">'+u.rating+'</b> <span class="ustar">★</span>':'<span class="udash">—</span>')+'</td>'+
       '<td data-label="'+t("levelCol")+'">'+(isAdmin?'<span class="lvl lvl-vip">Admin</span>':'<div class="usel"><select class="lvlpick" data-utype="'+u.id+'" title="'+esc(GX("accTypeL"))+'">'+[["member",GX("acctMember")],["broker",GX("acctBroker")],["agency",GX("acctAgency")]].map(function(o){ return '<option value="'+o[0]+'"'+((u.account_type||"member")===o[0]?' selected':'')+'>'+o[1]+'</option>' }).join("")+'</select>'+
         '<select class="lvlpick" data-uid="'+u.id+'" title="'+GX("uLevelHint")+'">'+LEVELS_ALL.map(function(lv){ return '<option value="'+lv+'"'+(u.level===lv?" selected":"")+'>'+t("lv_"+lv)+'</option>' }).join("")+'</select></div>')+'</td>'+
@@ -3726,15 +3730,7 @@ function adminUsersBody(d){
       var nm=((u.name||"")+" "+(u.family_name||"")).trim()||"—", isAdmin=false, d2=lastSeen(u), a2=uact[u.id]||{};
       var joined=u.created_at?new Date(u.created_at).toLocaleDateString(L==="ar"?"ar-u-nu-latn":L==="de"?"de-DE":L==="fr"?"fr-FR":"en-GB",{year:"numeric",month:"short",day:"numeric"}):"";
       var html='<aside class="ldrawer" id="uDrawer"><div class="ld-hd">'+avatar(u.avatar_url,u.name,30)+'<h2>'+esc(nm)+'</h2>'+levelBadge(u.level)+'<span class="st '+(u.blocked?"st-removed":"st-live")+'">'+(u.blocked?GX("uBlocked"):GX("uActive"))+'</span><button type="button" class="lx" id="udClose" aria-label="'+GX("lfClose")+'">✕</button></div>'+
-        '<div class="ld-acts">'+
-          '<button class="ab" data-ulist="'+u.id+'" data-name="'+esc(nm)+'">'+GX("uViewListings")+' ('+(u.listings||0)+')</button>'+
-          '<button class="ab" data-uedit="'+u.id+'">'+GX("uEditInfo")+'</button>'+
-          '<a class="ab" data-byuser="'+u.id+'" data-name="'+esc(nm)+'" style="text-decoration:none">'+GX("uPublicPage")+'</a>'+
-          '<button class="ab" data-umsg="'+u.id+'">'+GX("uMessage")+'</button>'+
-          '<button class="ab" data-uloginas="'+u.id+'" data-name="'+esc(nm)+'" title="'+esc(GX("uLoginAsHint"))+'">'+GX("uLoginAs")+'</button>'+
-          '<button class="ab" data-uagency="'+u.id+'" data-name="'+esc(nm)+'">'+GX("uAgencyBtn")+'</button>'+
-          '<button class="ab ok" data-udm="'+u.id+'" data-name="'+esc(nm)+'">'+GX("dmBtn")+'</button>'+
-          '<button class="ab" data-arate="'+u.id+'">★ '+t("rateMember")+'</button></div>'+
+        '<div style="height:12px"></div>'+ownCard(u.id,{},"member")+
         '<div class="ld-sec">'+t("levelCol")+'</div><div class="ld-pan usel">'+
           '<select class="lvlpick" data-utype="'+u.id+'" title="'+esc(GX("accTypeL"))+'">'+[["member",GX("acctMember")],["broker",GX("acctBroker")],["agency",GX("acctAgency")]].map(function(o){ return '<option value="'+o[0]+'"'+((u.account_type||"member")===o[0]?' selected':'')+'>'+o[1]+'</option>' }).join("")+'</select>'+
           '<select class="lvlpick" data-uid="'+u.id+'" title="'+GX("uLevelHint")+'">'+LEVELS_ALL.map(function(lv){ return '<option value="'+lv+'"'+(u.level===lv?" selected":"")+'>'+t("lv_"+lv)+'</option>' }).join("")+'</select></div>'+
@@ -3744,18 +3740,17 @@ function adminUsersBody(d){
           '<dt>'+GX("lfPhone")+'</dt><dd class="ltr">'+esc(u.phone||GX("uNoPhone"))+(u.phone_verified===false?' <span class="uunv">'+GX("uUnverified")+'</span>':'')+'</dd>'+
           (joined?'<dt>'+GX("uJoined")+'</dt><dd>'+joined+'</dd>':'')+
           '<dt>'+GX("colLastSeen")+'</dt><dd>'+(d2?when(d2.toISOString()):GX("never"))+(a2.views_30d?' · <span class="ltr">'+a2.views_30d+'</span> '+GX("uViewsShort"):'')+'</dd>'+
-          '<dt>'+t("myAds")+'</dt><dd class="ltr">'+(u.listings||0)+(a2.live_listings!=null?' ('+a2.live_listings+' '+t("st_live")+')':'')+'</dd>'+
+          '<dt>'+ownT("his")+'</dt><dd class="ltr">'+(u.listings||0)+(a2.live_listings!=null?' ('+a2.live_listings+' '+t("st_live")+')':'')+'</dd>'+
           '<dt>'+t("ratingCol")+'</dt><dd class="ltr">'+(u.rating?'★ '+u.rating:'—')+'</dd>'+
         '</dl>'+
-        '<div class="ld-sec">'+GX("uModeration")+'</div><div class="ld-acts">'+
+        ((u.avatar_url||u.bio)&&can("users_edit")?'<div class="ld-sec">'+GX("uModeration")+'</div><div class="ld-acts">'+
           (u.avatar_url?'<button class="ab" data-clravatar="'+u.id+'">'+t("clearPhoto")+'</button>':'')+
-          (u.bio?'<button class="ab" data-clrbio="'+u.id+'">'+t("clearBio")+'</button>':'')+
-          (can("passwords")?'<button class="ab" data-apw="'+u.id+'">'+t("resetPass")+'</button>':'')+
-          (!u.avatar_url&&!u.bio&&!can("passwords")?'<span class="hintx">—</span>':'')+'</div>'+
-        '<div class="ld-sec">'+GX("uDanger")+'</div><div class="ld-acts">'+
-          '<button class="ab '+(u.blocked?"ok":"bad")+'" data-ablock="'+u.id+'" data-on="'+(u.blocked?"0":"1")+'">'+(u.blocked?t("unblock"):t("block"))+'</button>'+
-          (ADM.isSuper?'<button class="ab bad" data-adeluser="'+u.id+'" data-name="'+esc(nm)+'">'+GX("uDelete")+'</button>':'')+'</div>'+
-          (ADM.isSuper?'<div class="hintx ld-pan">'+GX("uDeleteHint")+'</div>':'');
+          (u.bio?'<button class="ab" data-clrbio="'+u.id+'">'+t("clearBio")+'</button>':'')+'</div>':'')+
+        // the danger row stays in sight at the bottom of the full member file (option B's red line), apart from everything else
+        (can("users_edit")||ADM.isSuper?'<div class="ld-dz"><b>'+ownT("danger")+'</b><span style="display:flex;gap:8px;flex-wrap:wrap">'+
+          (can("users_edit")?'<button class="ab '+(u.blocked?"ok":"bad")+'" data-ablock="'+u.id+'" data-on="'+(u.blocked?"0":"1")+'">'+(u.blocked?t("unblock"):t("block"))+'</button>':'')+
+          (ADM.isSuper?'<button class="ab bad" data-adeluser="'+u.id+'" data-name="'+esc(nm)+'">'+GX("uDelete")+'</button>':'')+'</span></div>'+
+          (ADM.isSuper?'<div class="hintx ld-pan">'+GX("uDeleteHint")+'</div>':''):'');
       if(ADM.rateTarget===u.id){
         html+='<div class="ld-sec">'+t("rateMember")+'</div><div class="ld-pan">'+
           '<div class="starpick" id="astarpick">'+[1,2,3,4,5].map(function(nS){ return '<span data-astar="'+nS+'" class="'+(nS<=ADM.rateStars?"on":"")+'">★</span>' }).join("")+'</div>'+
@@ -3792,70 +3787,8 @@ function adminUsersBody(d){
             return '<div class="ulrow"><b class="ltr adlink" data-open="'+l.id+'">'+(l.ref||l.id)+'</b><span>'+typeName+(l.area?' · '+l.area:'')+' · <i class="ltr">'+admPrice(l.price_usd)+'</i></span><span class="st st-'+l.status+'">'+stLabel+'</span><button class="ab" data-adopen="'+l.id+'">'+t("edit")+'</button></div>' }).join("")+
             (ls.length>30?'<div class="hintx ltr">+'+(ls.length-30)+'</div>':'')+'</div>' })()+'</div><div class="ld-sp"></div></aside>';
       drawer=html; })(ou) }
-  if(false){ (function(u,nm,isAdmin,open){ var html='';
-    if(open && !isAdmin){
-      html+='<tr class="udetail"><td colspan="9"><div class="udrawer">'+
-        '<div class="ugroup"><b>'+GX("uSummary")+'</b><div class="ubtns">'+
-          '<button class="ab" data-ulist="'+u.id+'" data-name="'+esc(nm)+'">'+GX("uViewListings")+' ('+(u.listings||0)+')</button>'+
-          '<button class="ab" data-uedit="'+u.id+'">'+GX("uEditInfo")+'</button>'+
-          '<a class="ab" data-byuser="'+u.id+'" data-name="'+esc(nm)+'" style="text-decoration:none">'+GX("uPublicPage")+'</a>'+
-          '<button class="ab" data-umsg="'+u.id+'">'+GX("uMessage")+'</button>'+
-          (isAdmin?'':'<button class="ab" data-uloginas="'+u.id+'" data-name="'+esc(nm)+'" title="'+esc(GX("uLoginAsHint"))+'">'+GX("uLoginAs")+'</button>'+
-          '<button class="ab" data-uagency="'+u.id+'" data-name="'+esc(nm)+'">'+GX("uAgencyBtn")+'</button>')+
-          '<button class="ab ok" data-udm="'+u.id+'" data-name="'+esc(nm)+'">'+GX("dmBtn")+'</button>'+
-          '<button class="ab" data-arate="'+u.id+'">★ '+t("rateMember")+'</button></div></div>'+
-        '<div class="ugroup"><b>'+GX("uModeration")+'</b><div class="ubtns">'+
-          (u.avatar_url?'<button class="ab" data-clravatar="'+u.id+'">'+t("clearPhoto")+'</button>':'')+
-          (u.bio?'<button class="ab" data-clrbio="'+u.id+'">'+t("clearBio")+'</button>':'')+
-          (can("passwords")?'<button class="ab" data-apw="'+u.id+'">'+t("resetPass")+'</button>':'')+
-          (!u.avatar_url&&!u.bio&&!can("passwords")?'<span class="hintx">—</span>':'')+'</div></div>'+
-        '<div class="ugroup"><b>'+GX("uDanger")+'</b><div class="ubtns">'+
-          '<button class="ab '+(u.blocked?"ok":"bad")+'" data-ablock="'+u.id+'" data-on="'+(u.blocked?"0":"1")+'">'+(u.blocked?t("unblock"):t("block"))+'</button>'+
-          (ADM.isSuper&&!isAdmin?'<button class="ab bad" data-adeluser="'+u.id+'" data-name="'+esc(nm)+'">'+GX("uDelete")+'</button>':'')+'</div>'+
-          (ADM.isSuper&&!isAdmin?'<div class="hintx">'+GX("uDeleteHint")+'</div>':'')+'</div>'+
-        '<div class="ugroup" style="grid-column:1/-1"><b>'+GX("uListingsH")+'</b>'+(function(){
-          ADM.uListings=ADM.uListings||{}; var uc=ADM.uListings[u.id];
-          if(uc===undefined){ ADM.uListings[u.id]=null; admLq({user:u.id},30).then(function(r){ if(ADM.uListings) ADM.uListings[u.id]=r.rows; render() }).catch(function(){ if(ADM.uListings) ADM.uListings[u.id]=[]; render() }) }
-          if(uc==null) return '<div class="hintx">'+t("loading")+'</div>';
-          var ls=uc;
-          if(!ls.length) return '<div class="hintx">'+GX("uNoListings")+'</div>';
-          return '<div class="ulist">'+ls.slice(0,30).map(function(l){
-            var typeName=D.TYPES[l.property_type]?D.TYPES[l.property_type][li()]:(l.property_type||"");
-            var stLabel=l.status==="paused"?GX("st_paused_adm"):l.status==="hidden"?GX("st_hidden"):l.status==="rejected"?GX("st_rejected"):(t("st_"+l.status)||l.status);
-            return '<div class="ulrow"><b class="ltr adlink" data-open="'+l.id+'">'+(l.ref||l.id)+'</b><span>'+typeName+(l.area?' · '+l.area:'')+' · <i class="ltr">'+admPrice(l.price_usd)+'</i></span><span class="st st-'+l.status+'">'+stLabel+'</span><button class="ab" data-adopen="'+l.id+'">'+t("edit")+'</button></div>' }).join("")+
-            (ls.length>30?'<div class="hintx ltr">+'+(ls.length-30)+'</div>':'')+'</div>' })()+'</div>'+
-        '</div></td></tr>';
-    }
-    if(ADM.rateTarget===u.id){
-      html+='<tr class="udetail"><td colspan="9"><div class="udrawer" style="display:block">'+
-        '<b style="font-size:13.5px">'+t("rateMember")+' — '+esc(nm)+'</b>'+
-        '<div class="starpick" id="astarpick" style="margin-top:8px">'+[1,2,3,4,5].map(function(nS){ return '<span data-astar="'+nS+'" class="'+(nS<=ADM.rateStars?"on":"")+'">★</span>' }).join("")+'</div>'+
-        '<textarea id="aRevBody" maxlength="300" placeholder="'+t("reviewPH")+'" style="margin-top:8px;width:100%;max-width:420px"></textarea>'+
-        '<div class="xactions"><button class="ab ok" id="aRevSave">'+t("submitReview")+'</button><button class="ab" id="aRevCancel">'+t("cancel")+'</button><span class="xmsg">'+(ADM.rateMsg||"")+'</span></div></div></td></tr>';
-    }
-    if(ADM.pwTarget===u.id){
-      html+='<tr class="udetail"><td colspan="9"><div class="udrawer" style="display:block">'+
-        '<b style="font-size:13.5px">'+t("resetPass")+' — '+esc(nm)+'</b>'+
-        '<div class="xactions" style="flex-wrap:wrap"><input id="aNewPass" type="text" placeholder="'+t("min6")+'" style="max-width:220px">'+
-        '<button class="ab ok" id="aPwSave">'+t("savePass")+'</button><button class="ab" id="aPwCancel">'+t("cancel")+'</button><span class="xmsg">'+(ADM.pwMsg||"")+'</span></div>'+
-        '<div class="hintx" style="margin-top:6px">'+t("adminPwHint")+'</div></div></td></tr>';
-    }
-    if(ADM.uEdit===u.id){
-      var ue=ADM.uEditData||{}, fl=function(id,label,val,type){ return '<div class="fl"><label>'+label+'</label><input id="'+id+'" type="'+(type||"text")+'" value="'+escOnce(val||"")+'"'+(type==="tel"?' class="ltr" dir="ltr"':'')+'></div>' };
-      html+='<tr class="udetail"><td colspan="9"><div class="udrawer" style="display:block">'+
-        '<b style="font-size:13.5px">'+GX("uEditInfo")+' — '+esc(nm)+'</b>'+
-        (ADM.uEditLoading ? '<div class="hintx" style="margin-top:8px">…</div>' :
-        '<div class="row" style="margin-top:8px;flex-wrap:wrap">'+fl("ueName",t("firstName"),ue.name)+fl("ueFamily",t("familyName"),ue.family_name)+fl("uePhone",GX("uPhoneL"),ue.phone,"tel")+'</div>'+
-        '<div class="row" style="flex-wrap:wrap">'+fl("ueEmail",GX("uEmailL"),ue.email,"email")+fl("ueCity",t("city"),ue.city)+
-          '<div class="fl"><label>'+t("country")+'</label><select id="ueCountry">'+(ADM.countries||[]).map(function(c){ return '<option value="'+c.code+'"'+((ue.country||"")===c.code?" selected":"")+'>'+esc(countryName(c))+'</option>' }).join("")+((ADM.countries||[]).some(function(c){ return c.code===(ue.country||"") })?'':'<option value="'+escOnce(ue.country||"")+'" selected>'+esc(ue.country||"—")+'</option>')+'</select></div></div>'+
-        '<div class="fl"><label>'+t("bio")+'</label><textarea id="ueBio" maxlength="1500" rows="4" style="width:100%">'+escOnce(ue.bio||"")+'</textarea></div>'+
-        '<div class="hintx">'+GX("uEditHint")+'</div>'+
-        '<div class="xactions"><button class="ab ok" id="ueSave">'+t("save")+'</button><button class="ab" id="ueCancel">'+t("cancel")+'</button><span class="xmsg">'+(ADM.uEditMsg||"")+'</span></div>')+
-        '</div></td></tr>';
-    }
-    return html })(null,"",false,false) }
   return toolbar+(abMode_on?'<div class="hintx" style="margin:0 0 10px">'+GX("abHint")+'</div>':'')+'<div class="lpage'+(drawer?' has-drawer':'')+'"><div class="atable atable-stack utable"><table><thead><tr>'+
-    [GX("uMemberCol"),GX("colLastSeen"),t("myAds"),t("ratingCol"),t("levelCol"),GX("uSettingsCol"),t("role")].map(function(h){ return '<th>'+h+'</th>' }).join("")+
+    [GX("uMemberCol"),GX("colLastSeen"),ownT("his"),t("ratingCol"),t("levelCol"),GX("uSettingsCol"),t("role")].map(function(h){ return '<th>'+h+'</th>' }).join("")+
     '</tr></thead><tbody id="aUserBody">'+rows+'</tbody></table>'+admMoreBtn(list.length,uShown,"users")+'</div>'+drawer+'</div>';
 }
 function stFileRow(f, actions, kindLabel){
@@ -5680,6 +5613,148 @@ function adminListingsBody(d){
      '<tbody id="aListBody">'+tbody+'</tbody></table>'+moreHtml+
    '</div>'+(open?admListingDrawer(open,S[open.id]||{}):'')+'</div>';
 }
+// ── the advertiser card (2026-12-03, owner's pick «أ»): who posted the listing, the two daily buttons (راسل · إعلاناته)
+// and everything else under «⋯». The same card sits at the top of the member drawer. Buttons the admin has no right to are
+// left out (the server checks again). A bot listing with no member gets the yellow card: link it to a member or make one.
+var OWN_T={sec:{ar:"المعلن",en:"Advertiser",de:"Inserent"},dm:{ar:"راسل",en:"Message",de:"Nachricht"},list:{ar:"إعلاناته",en:"Listings",de:"Anzeigen"},
+  more:{ar:"المزيد",en:"More",de:"Mehr"},open:{ar:"افتح ملف العضو",en:"Open member file",de:"Mitgliedsakte öffnen"},edit:{ar:"تعديل بياناته",en:"Edit details",de:"Daten bearbeiten"},
+  agency:{ar:"بيانات المكتب",en:"Office details",de:"Büro-Daten"},notify:{ar:"إرسال إشعار داخل الموقع",en:"Send a site notification",de:"Benachrichtigung senden"},
+  pub:{ar:"صفحته العامة",en:"Public page",de:"Öffentliche Seite"},rate:{ar:"قيّمه",en:"Rate",de:"Bewerten"},special:{ar:"صلاحيات خاصة",en:"Special rights",de:"Sonderrechte"},
+  loginas:{ar:"ادخل بحسابه",en:"Sign in as this member",de:"Als Mitglied anmelden"},pw:{ar:"تغيير كلمة المرور",en:"Change password",de:"Passwort ändern"},
+  block:{ar:"حظر العضو",en:"Block member",de:"Mitglied sperren"},unblock:{ar:"فكّ الحظر",en:"Unblock",de:"Entsperren"},del:{ar:"حذف نهائي…",en:"Delete for good…",de:"Endgültig löschen…"},
+  danger:{ar:"منطقة الخطر",en:"Danger zone",de:"Gefahrenzone"},
+  nouser:{ar:"بلا حساب عضو",en:"No member account",de:"Kein Mitgliedskonto"},sender:{ar:"رقم المرسل",en:"Sender number",de:"Absendernummer"},
+  link:{ar:"اربطه بعضو…",en:"Link to a member…",de:"Mit Mitglied verknüpfen…"},mk:{ar:"أنشئ عضواً بهذا الرقم",en:"Create a member with this number",de:"Mitglied mit dieser Nummer anlegen"},
+  linkPH:{ar:"ابحث بالاسم أو الرقم أو رقم العضوية",en:"Search by name, phone or member no.",de:"Name, Telefon oder Mitgliedsnr."},
+  linkQ:{ar:"ربط الإعلان {r} بالعضو «{n}»؟ سيظهر الإعلان باسمه في الموقع وفي «إعلاناتي» عنده.",en:"Link listing {r} to «{n}»? It will show under their name on the site and in their own listings.",de:"Anzeige {r} mit «{n}» verknüpfen?"},
+  linked:{ar:"تم ربط الإعلان بالعضو",en:"Listing linked to the member",de:"Anzeige verknüpft"},noHit:{ar:"لا يوجد عضو بهذا البحث",en:"No member matches",de:"Kein Treffer"},
+  copied:{ar:"نُسخ الرقم",en:"Number copied",de:"Nummer kopiert"},copy:{ar:"انسخ الرقم",en:"Copy number",de:"Nummer kopieren"},
+  ads:{ar:"إعلان",en:"listings",de:"Anzeigen"},live:{ar:"منشور",en:"live",de:"live"},seen:{ar:"آخر دخول",en:"Last seen",de:"Zuletzt"},
+  bot:{ar:"بوت",en:"Bot",de:"Bot"},verified:{ar:"موثّق",en:"verified",de:"verifiziert"},blocked:{ar:"محظور",en:"Blocked",de:"Gesperrt"},
+  his:{ar:"إعلاناته",en:"Their listings",de:"Seine Anzeigen"}};
+function ownT(k){ return aaL(OWN_T[k]) }
+function ownUser(id){ return id?((ADM.data&&ADM.data.users)||[]).filter(function(u){ return u.id===id })[0]||null:null }
+function ownMi(attrs,icon,label,cls){ return '<button type="button" role="menuitem" class="own-mi'+(cls?' '+cls:'')+'" '+attrs+'><span class="own-ic" aria-hidden="true">'+icon+'</span><span>'+label+'</span></button>' }
+// the «⋯» list. ctx "listing": everything (the member drawer is one tap away); ctx "member": the drawer already shows the file
+// and its own danger row, so those two parts are left out here
+function ownMenu(u,nm,ctx){
+  var id=u.id, n=' data-name="'+esc(nm)+'"', inL=ctx==="listing", a=[], s=[], d=[];
+  if(inL && canTab("users")) a.push(ownMi('data-uown="'+id+'" data-uact="open"','👤',ownT("open")));
+  if(can("users_edit")) a.push(ownMi((inL?'data-uown="'+id+'" data-uact="edit"':'data-uedit="'+id+'"'),'✏️',ownT("edit")));
+  if(can("agencies")) a.push(ownMi('data-uagency="'+id+'"'+n,'🏢',ownT("agency")));
+  if(can("notify")) a.push(ownMi('data-umsg="'+id+'"','🔔',ownT("notify")));
+  a.push(ownMi('data-byuser="'+id+'"'+n,'↗',ownT("pub")));
+  if(can("users_edit")) a.push(ownMi((inL?'data-uown="'+id+'" data-uact="rate"':'data-arate="'+id+'"'),'★',ownT("rate")));
+  if(can("login_as")) s.push(ownMi('data-uloginas="'+id+'"'+n+' title="'+esc(GX("uLoginAsHint"))+'"','🔑',ownT("loginas")));
+  if(can("passwords")) s.push(ownMi((inL?'data-uown="'+id+'" data-uact="pw"':'data-apw="'+id+'"'),'🔒',ownT("pw")));
+  if(inL){
+    if(can("users_edit")) d.push(ownMi('data-ablock="'+id+'" data-on="'+(u.blocked?"0":"1")+'"',u.blocked?'✓':'⛔',u.blocked?ownT("unblock"):ownT("block"),u.blocked?'':'bad'));
+    if(ADM.isSuper) d.push(ownMi('data-adeluser="'+id+'"'+n,'🗑',ownT("del"),'bad'));
+  }
+  return '<div class="own-menu" role="menu" hidden>'+a.join("")+(s.length?'<div class="own-mh">'+ownT("special")+'</div>'+s.join(""):'')+(d.length?'<div class="own-msep"></div>'+d.join(""):'')+'</div>';
+}
+function ownCopyChip(phone){ return phone?'<button type="button" class="own-chip own-copy" data-owncopy="'+esc(phone)+'" title="'+esc(ownT("copy"))+'"><span class="ltr">'+esc(phone)+'</span><span aria-hidden="true">⧉</span></button>':'' }
+// u = the member row (ADM.data.users) when the panel has it; o = what the listing itself knows (name, phone, office)
+function ownCard(uid,o,ctx){
+  o=o||{}; var u=ownUser(uid)||(uid?{id:uid,name:o.name||"",listings:null}:null);
+  if(!u) return ownCardNone(o)+ownCss();
+  var nm=((u.name||"")+" "+(u.family_name||"")).trim()||o.name||"—", a=(ADM.uact||{})[u.id]||{}, d=a.last_seen_at?new Date(a.last_seen_at):null;
+  var acct=u.account_type==="agency"?GX("acctAgency"):u.account_type==="broker"?GX("acctBroker"):"";
+  var title=o.agency&&ctx==="listing"?o.agency:nm, sub=[];
+  if(o.agency&&ctx==="listing"&&o.agency!==nm) sub.push(esc(nm));
+  if(u.member_no) sub.push('<span class="ltr">'+esc(u.member_no)+'</span>');
+  var phone=u.phone||o.phone||"", n=u.listings, chips=[ownCopyChip(phone)];
+  if(n!=null) chips.push('<span class="own-chip"><b class="ltr">'+n+'</b> '+ownT("ads")+(a.live_listings!=null?' · <span class="ltr">'+a.live_listings+'</span> '+ownT("live"):'')+'</span>');
+  if(ctx==="listing" && (d||a.last_seen_at===null)) chips.push('<span class="own-chip">'+ownT("seen")+': '+(d?when(d.toISOString()):GX("never"))+'</span>');
+  var nameEl=(ctx==="listing"&&canTab("users"))?'<button type="button" class="own-nm" data-uown="'+u.id+'" data-uact="open">'+esc(title)+'</button>':'<b class="own-nm">'+esc(title)+'</b>';
+  var main=[];
+  if(can("users_view")||can("campaigns")) main.push('<button type="button" class="ab ok own-b" data-udm="'+u.id+'" data-name="'+esc(nm)+'">💬 '+ownT("dm")+'</button>');
+  if(can("listings_view")) main.push('<button type="button" class="ab own-b" data-ulist="'+u.id+'" data-name="'+esc(nm)+'">'+ownT("list")+(n!=null?' ('+n+')':'')+'</button>');
+  return ownCss()+'<div class="own'+(u.blocked?' own-blk':'')+'">'+
+    (ctx==="listing"?'<div class="own-top">'+avatar(u.avatar_url,nm,40)+'<div class="own-id"><div class="own-l1">'+nameEl+(acct?'<span class="own-tag">'+esc(acct)+'</span>':'')+(u.blocked?'<span class="own-tag own-tbad">'+ownT("blocked")+'</span>':'')+'</div>'+(sub.length?'<div class="own-sub">'+sub.join(" · ")+'</div>':'')+'</div></div>':'')+
+    '<div class="own-facts">'+chips.join("")+'</div>'+
+    '<div class="own-row">'+main.join("")+'<button type="button" class="ab own-more" data-ownmore aria-haspopup="true" aria-expanded="false" title="'+esc(ownT("more"))+'" aria-label="'+esc(ownT("more"))+'">⋯</button></div>'+
+    ownMenu(u,nm,ctx)+'</div>';
+}
+// the listing came in through the bot and belongs to no member: say so plainly, and offer the two ways out
+function ownCardNone(o){
+  var phone=o.phone||"";
+  return '<div class="own own-none"><div class="own-top"><span class="own-q" aria-hidden="true">؟</span><div class="own-id"><div class="own-l1"><b class="own-nm">'+(o.name?esc(o.name):ownT("nouser"))+'</b><span class="own-tag">'+(o.via?ownT("bot")+' · '+(o.via==="telegram"?"Telegram":o.via==="whatsapp"?"WhatsApp":esc(o.via)):ownT("nouser"))+'</span></div>'+
+    (o.name?'<div class="own-sub">'+ownT("nouser")+'</div>':'')+'</div></div>'+
+    (phone?'<div class="own-facts"><span class="own-chip">'+ownT("sender")+'</span>'+ownCopyChip(phone)+'</div>':'')+
+    (o.lid&&can("listings_edit")?'<div class="own-row">'+'<button type="button" class="ab ok own-b" data-ownlink="'+o.lid+'">'+ownT("link")+'</button>'+(can("users_edit")?'<button type="button" class="ab own-b" data-ownmk="'+o.lid+'" data-phone="'+esc(phone)+'">'+ownT("mk")+'</button>':'')+'</div>'+
+      '<div class="own-pick" data-ownpick="'+o.lid+'" hidden><input type="search" class="own-pq" data-ownq="'+o.lid+'" autocomplete="off" placeholder="'+esc(ownT("linkPH"))+'"><div class="own-hits" data-ownhits="'+o.lid+'"></div></div>':'')+
+  '</div>';
+}
+// open the member drawer (users page) from a listing, optionally straight on «edit» / «rate» / «password»
+async function ownOpenMember(id,what){
+  var u=ownUser(id);
+  ADM.userLevelFilter=""; ADM.userActFilter=""; ADM.uQ=""; ADM.userBlockedFilter=(u&&u.is_house)?"test":"";
+  ADM.userOpen=id; ADM.rateTarget=null; ADM.pwTarget=null; ADM.uEdit=null;
+  if(what==="rate"){ ADM.rateTarget=id; ADM.rateStars=0; ADM.rateMsg="" }
+  if(what==="pw"){ ADM.pwTarget=id; ADM.pwMsg="" }
+  if(what==="edit"){ ADM.uEdit=id; ADM.uEditData=null; ADM.uEditMsg=""; ADM.uEditLoading=true }
+  await admGo("users");
+  if(what==="edit"){ try{ ADM.uEditData=(await rpc("bk_admin_get_user",{p_token:ADM.token,p_user:id}))||{} }catch(err){ ADM.uEditMsg=err.message||"error" } ADM.uEditLoading=false; render() }
+  setTimeout(function(){ var dr=document.getElementById("uDrawer"); if(dr&&dr.scrollIntoView&&what&&what!=="open"){ var p=dr.querySelector("#astarpick,#aNew,#ueName"); if(p) p.scrollIntoView({block:"center"}) } },60);
+}
+async function ownLink(lid,uid){
+  var l=admListingById(lid)||{}, u=ownUser(uid)||{}, nm=((u.name||"")+" "+(u.family_name||"")).trim()||u.member_no||"—";
+  if(!(await admAsk(ownT("linkQ").replace("{r}",l.ref||lid).replace("{n}",nm)))) return;
+  try{ await rpc("bk_admin_edit_listing",{p_token:ADM.token,p_id:+lid,p_patch:{user_id:uid}});
+    if(ADM.lcache) delete ADM.lcache[String(lid)]; ADM._lpgRev=(ADM._lpgRev||0)+1; ADM.uListings=null; admToast(ownT("linked")); await adminLoad() }
+  catch(e){ admToast(e,"bad") }
+}
+function ownWire(){
+  $$("[data-ownmore]").forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); var m=b.closest(".own").querySelector(".own-menu"); if(!m) return; var open=m.hidden;
+    $$(".own-menu").forEach(function(x){ x.hidden=true }); $$("[data-ownmore]").forEach(function(x){ x.setAttribute("aria-expanded","false") });
+    m.hidden=!open; b.setAttribute("aria-expanded",open?"true":"false"); if(open){ var f=m.querySelector(".own-mi"); if(f) f.focus() } } });
+  $$(".own-menu .own-mi").forEach(function(x){ x.addEventListener("click",function(){ var m=x.closest(".own-menu"); if(m) m.hidden=true }) });
+  $$("[data-uown]").forEach(function(b){ b.onclick=function(){ ownOpenMember(b.dataset.uown,b.dataset.uact||"open") } });
+  $$("[data-owncopy]").forEach(function(b){ b.onclick=function(){ admCopy(b.dataset.owncopy,ownT("copied")) } });
+  $$("[data-ownlink]").forEach(function(b){ b.onclick=function(){ var p=document.querySelector('[data-ownpick="'+b.dataset.ownlink+'"]'); if(!p) return; p.hidden=!p.hidden; if(!p.hidden){ var q=p.querySelector("input"); if(q){ q.focus(); q.dispatchEvent(new Event("input")) } } } });
+  $$("[data-ownq]").forEach(function(q){ q.oninput=function(){
+    var lid=q.dataset.ownq, box=document.querySelector('[data-ownhits="'+lid+'"]'); if(!box) return;
+    var v=(q.value||"").trim().toLowerCase(), digits=v.replace(/\D/g,"");
+    var hits=((ADM.data&&ADM.data.users)||[]).filter(function(u){ if(u.role==="admin") return false; if(!v) return false;
+      var hay=((u.name||"")+" "+(u.family_name||"")+" "+(u.member_no||"")).toLowerCase(); return hay.indexOf(v)>-1 || (digits.length>=3 && String(u.phone||"").replace(/\D/g,"").indexOf(digits)>-1) }).slice(0,8);
+    box.innerHTML=!v?'':!hits.length?'<div class="hintx">'+ownT("noHit")+'</div>':hits.map(function(u){ var nm=((u.name||"")+" "+(u.family_name||"")).trim()||"—";
+      return '<button type="button" class="own-hit" data-ownpickto="'+u.id+'" data-lid="'+lid+'"><b>'+esc(nm)+'</b><span class="ltr">'+esc(u.member_no||"")+'</span><span class="ltr">'+esc(u.phone||"")+'</span></button>' }).join("");
+    box.querySelectorAll("[data-ownpickto]").forEach(function(h){ h.onclick=function(){ ownLink(h.dataset.lid,h.dataset.ownpickto) } }) } });
+  $$("[data-ownmk]").forEach(function(b){ b.onclick=function(){ var lid=b.dataset.ownmk;
+    admAddMember({phone:b.dataset.phone||"",onCreated:function(id){ if(id) ownLink(lid,id) }}) } });
+  if(!window._ownDocWired){ window._ownDocWired=true;   // tap outside or Escape closes an open «⋯» list
+    document.addEventListener("click",function(e){ if(e.target.closest&&e.target.closest(".own-menu,[data-ownmore]")) return; $$(".own-menu").forEach(function(x){ if(!x.hidden){ x.hidden=true; var b=x.closest(".own").querySelector("[data-ownmore]"); if(b) b.setAttribute("aria-expanded","false") } }) });
+    document.addEventListener("keydown",function(e){ if(e.key!=="Escape") return; $$(".own-menu").forEach(function(x){ if(!x.hidden){ x.hidden=true; var b=x.closest(".own").querySelector("[data-ownmore]"); if(b){ b.setAttribute("aria-expanded","false"); b.focus() } } }) }) }
+}
+function ownCss(){ return '<style>'+
+  '.own{margin:0 16px 4px;border:1px solid var(--p-line,#e3e3e3);border-radius:10px;padding:12px;background:var(--p-surface,#fff)}'+
+  '.own-top{display:flex;gap:10px;align-items:center;margin-bottom:10px}.own-top .avatar,.own-top img{flex:none}.own-id{min-width:0;flex:1}'+
+  '.own-l1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}'+
+  '.own-nm{font:700 14.5px/1.35 inherit;font-family:inherit;color:var(--navy,#14213D);background:none;border:0;padding:0;margin:0;text-align:start;overflow-wrap:anywhere}'+
+  'button.own-nm{cursor:pointer;text-decoration:underline;text-underline-offset:3px;text-decoration-color:rgba(20,33,61,.35)}button.own-nm:hover{text-decoration-color:currentColor}'+
+  '.own-tag{white-space:nowrap;font-size:11px;font-weight:700;border-radius:6px;padding:1px 7px;background:#FDF1D8;color:#8A5A00}.own-tag.own-tbad{background:#FDE7E5;color:#B42318}'+
+  '.own-sub{font-size:12.5px;color:var(--p-ink2,#616161);margin-top:2px}'+
+  '.own-facts{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 10px}'+
+  '.own-chip{display:inline-flex;align-items:center;gap:6px;font:12px/1.4 inherit;font-family:inherit;background:var(--p-sel,#f1f1f1);color:var(--p-ink,#303030);border:0;border-radius:6px;padding:3px 8px;margin:0}'+
+  'button.own-chip{cursor:pointer}button.own-chip:hover{background:#e6e6e6}'+
+  '.own-row{display:flex;gap:8px;align-items:stretch}.adm .own .own-row .ab{margin:0;min-height:34px}.own-row .own-b{flex:1;justify-content:center;white-space:nowrap}'+
+  '.adm .own .own-row .own-more{flex:none;width:42px;padding:0 0 6px;justify-content:center;font-size:22px;font-weight:700;line-height:1;letter-spacing:1px}.adm .own .own-row .own-more[aria-expanded=true]{background:var(--p-sel,#f1f1f1)}'+
+  '.own-menu{margin-top:8px;border:1px solid var(--p-line,#e3e3e3);border-radius:10px;padding:6px;background:var(--p-surface,#fff);box-shadow:0 8px 24px rgba(20,33,61,.10)}'+
+  '.own-mi{display:flex;width:100%;align-items:center;gap:10px;padding:9px 10px;border:0;background:none;border-radius:6px;font:13.5px/1.3 inherit;font-family:inherit;color:var(--p-ink,#303030);text-align:start;cursor:pointer;margin:0}'+
+  '.own-mi:hover,.own-mi:focus-visible{background:var(--p-hover,#f7f7f7);outline:none}.own-mi.bad{color:#B42318}.own-ic{width:18px;text-align:center;flex:none}'+
+  '.own-mh{font-size:11px;color:var(--p-ink3,#8a8a8a);padding:8px 10px 2px}.own-msep{border-top:1px solid var(--p-line2,#ebebeb);margin:6px 0}'+
+  '.own-none{background:#FFF8E6;border-color:#F0DCA8}.own-q{width:40px;height:40px;border-radius:50%;background:#8A5A00;color:#fff;display:flex;align-items:center;justify-content:center;font-weight:700;flex:none}'+
+  '.own-pick{margin-top:10px}.own-pq{width:100%;box-sizing:border-box}.own-hits{display:grid;gap:4px;margin-top:6px}'+
+  '.own-hit{display:flex;gap:10px;align-items:center;flex-wrap:wrap;text-align:start;padding:8px 10px;border:1px solid var(--p-line,#e3e3e3);border-radius:8px;background:var(--p-surface,#fff);font:13px inherit;font-family:inherit;cursor:pointer;margin:0;color:var(--p-ink,#303030)}.own-hit:hover{background:var(--p-hover,#f7f7f7)}.own-hit span{color:var(--p-ink2,#616161);font-size:12px}'+
+  '.own-blk{border-color:#F3C5C0}'+
+  '.ld-dz{margin:14px 16px 0;border-top:1px dashed #E4B4B0;padding-top:10px;display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}.ld-dz>b{font-size:12px;color:#B42318}.ld-dz .ab{margin:0}'+
+  'html.adm-dark .own,html.adm-dark .own-menu,html.adm-dark .own-hit{background:hsla(222,27%,16%,1);border-color:hsla(222,20%,25%,1)}html.adm-dark .own-nm{color:#E6E9EF}'+
+  'html.adm-dark .own-chip{background:#2A3344;color:#D5DBE5}html.adm-dark button.own-chip:hover,html.adm-dark .own-mi:hover,html.adm-dark .own-mi:focus-visible,html.adm-dark .own-hit:hover,html.adm-dark .own-more[aria-expanded=true]{background:#2F3A4E}'+
+  'html.adm-dark .own-mi{color:#E6E9EF}html.adm-dark .own-mi.bad,html.adm-dark .ld-dz>b{color:#F0998F}html.adm-dark .own-sub,html.adm-dark .own-hit span{color:#9AA4B5}'+
+  'html.adm-dark .own-tag{background:#3A2F17;color:#E9C27A}html.adm-dark .own-tag.own-tbad{background:#3A1E1C;color:#F0998F}'+
+  'html.adm-dark .own-none{background:#2E2715;border-color:#5A4A22}html.adm-dark .ld-dz{border-color:#5A2C28}'+
+'</style>' }
 function admListingDrawer(l,ls){
   var cc=String(l.country_code||"SY").toLowerCase(), pub=(cc==="sy"?"":"/"+cc)+"/listing/"+l.id;
   var deed=D.TABU[l.tabu]?D.TABU[l.tabu][li()]:(l.tabu||"—"), cond=(D.COND&&D.COND[l.condition])?D.COND[l.condition][li()]:((D.LANDC&&D.LANDC[l.condition])?D.LANDC[l.condition][li()]:"");
@@ -5696,6 +5771,7 @@ function admListingDrawer(l,ls){
     '<div class="ld-hd"><span class="st st-'+l.status+'">'+admStLabel(l.status)+'</span><h2 class="ltr">'+esc(l.ref||l.id)+'</h2>'+(l.is_featured?'<span class="lstar" title="'+t("featuredBadgeDefault")+'">★</span>':'')+'<button type="button" class="lx" id="ldClose" aria-label="'+GX("lfClose")+'">✕</button></div>'+
     (l.cover?'<img class="ld-cover" src="'+esc(l.cover)+'" alt="">':'<div class="ld-cover ph">'+GX("lfNoPhotos")+'</div>')+
     '<div class="ld-acts">'+acts+'</div>'+
+    '<div class="ld-sec">'+ownT("sec")+'</div>'+ownCard(l.poster_id,{name:l.poster_name,phone:l.poster_phone||l.contact_phone,agency:l.agency_name,via:l.via,lid:l.id},"listing")+
     '<div class="ld-sec">'+GX("lfData")+'</div><dl class="ld-kv">'+
       '<dt>'+GX("lfType")+'</dt><dd>'+admTypeName(l)+' · '+admDealLabel(l)+'</dd>'+
       '<dt>'+GX("price")+'</dt><dd class="ltr">'+admPrice(l.price_usd)+'</dd>'+
@@ -5703,8 +5779,7 @@ function admListingDrawer(l,ls){
       (l.deal!=="rent"?'<dt>'+t("deed")+'</dt><dd>'+esc(deed)+'</dd>':'')+
       (cond?'<dt>'+GX("ik_f_cond")+'</dt><dd>'+esc(cond)+'</dd>':'')+
       '<dt>'+GX("lfPlace")+'</dt><dd>'+esc([l.gov,l.area].filter(Boolean).join(" – ")||"—")+'</dd>'+
-      '<dt>'+GX("lfWho")+'</dt><dd>'+(l.poster_id?'<a data-byuser="'+l.poster_id+'" data-name="'+esc(l.poster_name||"")+'" class="uname">'+esc(l.poster_name||"—")+'</a>':esc(l.poster_name||"—"))+(l.agency_name?'<br><small>'+GX("lfAgency")+': '+esc(l.agency_name)+'</small>':'')+'</dd>'+
-      '<dt>'+GX("lfPhone")+'</dt><dd class="ltr">'+esc(l.contact_phone||l.poster_phone||"—")+'</dd>'+
+      (function(){ var ou=ownUser(l.poster_id), op=(ou&&ou.phone)||l.poster_phone||""; return l.contact_phone&&String(l.contact_phone).replace(/\D/g,"")!==String(op).replace(/\D/g,"")?'<dt>'+GX("lfPhone")+'</dt><dd class="ltr">'+esc(l.contact_phone)+'</dd>':'' })()+
       '<dt>'+t("photos")+'</dt><dd class="ltr">'+(l.photos||0)+'</dd>'+
       '<dt>'+GX("lfCreated")+'</dt><dd><span class="ltr">'+admWhen(l.created_at)+'</span></dd>'+
     '</dl>'+
