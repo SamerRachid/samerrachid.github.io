@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-uATvk6zKEAmPRCc4Wdx2y6513uXNigtsJAN9t3bZbhM=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-RTOjDgto1eF1yX8UUZfroI5Pjvv8CPBdL5ZcU22YV5I=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -6184,7 +6184,7 @@ function wireDrawer(){
   // the account shortcuts go straight to their pages (the hidden header menu they used to click is not wired on the theme)
   // «لوحة الإدارة» (owner 2026-11-25): the app has no address bar to type /admin, so an admin account gets the panel here
   var MD_GO={mAdm:function(){ VIEW="admin"; if(ADM.token&&!ADM.data) adminLoad() },mMine:function(){LOADED.mine=false;VIEW="mine"},mSaved:function(){LOADED.saved=false;SAVEDFULL=[];VIEW="saved"},mSearch:function(){LOADED.searches=false;SEARCHES=[];VIEW="searches"},mMsgs:function(){LOADED.msgs=false;MYMSGS={reports:[],feedback:[]};VIEW="msgs"},mSet:function(){VIEW="account"}};
-  $$("[data-md]").forEach(function(a){ a.onclick=function(){ var md=this.dataset.md, el=$("#"+md); mdwClose(); if(MD_GO[md]){ MD_GO[md](); scrollTo(0,0); render(); return } if(el) el.click() } });
+  $$("[data-md]").forEach(function(a){ a.onclick=function(){ var md=this.dataset.md, el=$("#"+md); mdwClose(); if(md==="out"){ bkLogout(); return } if(MD_GO[md]){ MD_GO[md](); scrollTo(0,0); render(); return } if(el) el.click() } });
   $$("[data-mdcur]").forEach(function(a){ a.onclick=function(){ if(this.dataset.mdcur!==CUR){ var c=$("#cur"); if(c) c.click() } else mdwClose() } });
   $$("[data-cpick]").forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var code=this.dataset.cpick; var m=$("#cMenu"); if(m) m.classList.remove("on"); mdwClose(); switchCountry(code) } });
   if($("#mdwCountry")) $("#mdwCountry").onclick=function(e){ e.preventDefault(); mdwClose(); showChooser() };
@@ -6343,6 +6343,15 @@ async function rpc(fn,args){
   // several functions hand back the caller's own profile without the token — keep the session
   if(r.data && USER && USER.token && !r.data.token && r.data.id===USER.id && r.data.phone) r.data.token=USER.token;
   return r.data}
+// sign out (2026-12-03): the menu's «تسجيل الخروج» used to click #out, whose handler was only wired when the old header chip
+// (#chip) existed; the chip is gone, so nothing happened. One function now, called from the menu and from #out.
+function bkLogout(){
+  if(DB&&USER&&USER.token){ try{ DB.rpc("bk_logout",{p_token:USER.token}).then(null,function(){}) }catch(e){} }
+  USER=null; clearSession(); NOTIFS={items:[],unread:0}; MYLIST=null; SAVEDFULL=[]; SAVED=[]; SEARCHES=[];
+  LOADED.mine=false; LOADED.saved=false; LOADED.msgs=false; LOADED.searches=false;
+  if(_notifPollTimer){ clearInterval(_notifPollTimer); _notifPollTimer=null }
+  VIEW="home"; scrollTo(0,0); render();
+}
 var _sessionExpiredShown=false;
 function sessionExpired(){
   if(_sessionExpiredShown) return; _sessionExpiredShown=true;   // several calls can fail in the same burst; handle it once
@@ -12495,16 +12504,12 @@ function wireAuth(){
        var nmr=$("#navMoreMenu"); if(nmr) nmr.classList.remove("on")});
    }
  }
+ if($("#out")) $("#out").onclick=function(){ bkLogout() };
  if($("#chip")){
    if($("#chip")) $("#chip").onclick=function(e){e.stopPropagation(); if(matchMedia("(max-width:860px)").matches && $("#mdw")){ mdwOpen(); return } closeAllMenus($("#menu")); $("#menu").classList.toggle("on")};
    if(!window._menuDocClose){ window._menuDocClose=true; document.addEventListener("click",function(){var m=$("#menu");if(m)m.classList.remove("on");
      var nm=$("#notifMenu");if(nm)nm.classList.remove("on");NOTIF_OPEN=false;
      var nmr=$("#navMoreMenu"); if(nmr) nmr.classList.remove("on")}) }
-   if($("#out"))  $("#out").onclick  =function(){
-     if(DB&&USER&&USER.token){ DB.rpc("bk_logout",{p_token:USER.token}).then(null,function(){}) }
-     USER=null;clearSession();NOTIFS={items:[],unread:0};
-     if(_notifPollTimer){clearInterval(_notifPollTimer);_notifPollTimer=null}
-     VIEW="home";render()};
    if($("#mMine"))$("#mMine").onclick=function(){LOADED.mine=false;VIEW="mine";scrollTo(0,0);render()};
    if($("#mSet")) $("#mSet").onclick =function(){VIEW="account";scrollTo(0,0);render()};
    if($("#mSaved")) $("#mSaved").onclick=function(){LOADED.saved=false;SAVEDFULL=[];VIEW="saved";scrollTo(0,0);render()};
