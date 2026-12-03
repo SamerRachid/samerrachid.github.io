@@ -460,6 +460,10 @@ function admErrMsg(m){ m=String((m&&m.message)||m||"");
   if(/^same$/i.test(m)) return aaL({ar:"كلمة المرور الجديدة هي نفس القديمة.",en:"The new password is the same as the old one.",de:"Neues Passwort ist gleich dem alten."});
   if(/phone already registered/i.test(m)) return aaL({ar:"هذا الرقم مسجّل كعضو. اختر «عضو عنده حساب» وابحث عنه.",en:"This number is already a member. Choose «A member with an account» and search for it.",de:"Nummer ist bereits Mitglied."});
   if(/failed to fetch|networkerror|load failed/i.test(m)) return aaL({ar:"لا يوجد اتصال بالإنترنت. حاول مرة أخرى.",en:"No connection. Try again.",de:"Keine Verbindung. Erneut versuchen."});
+  if(/^suspended$/i.test(m)) return aaL({ar:"هذا الحساب موقوف مؤقتاً.",en:"This account is suspended.",de:"Dieses Konto ist pausiert."});
+  if(/^must_change$/i.test(m)) return aaL({ar:"عليه اختيار كلمة مرور جديدة أولاً.",en:"A new password has to be chosen first.",de:"Zuerst muss ein neues Passwort gewählt werden."});
+  if(/^self$/i.test(m)) return aaL({ar:"لا يمكنك فعل هذا لحسابك أنت.",en:"You can't do this to your own account.",de:"Nicht für das eigene Konto."});
+  if(/^notadmin$/i.test(m)) return aaL({ar:"هذا الشخص ليس مشرفاً (ربما أُزيل).",en:"This person is not an admin (removed?).",de:"Kein Admin (entfernt?)."});
   if(/^storage$/i.test(m)) return aaL({ar:"المتصفح يمنع الحفظ المحلي (وضع خاص؟).",en:"The browser blocks local storage (private mode?).",de:"Browser blockiert lokalen Speicher."});
   return m||aaL({ar:"حدث خطأ. حاول مرة أخرى.",en:"Something went wrong. Try again.",de:"Fehler. Bitte erneut versuchen."}) }
 function admUiCss(){ if(document.getElementById("admUiCss")) return; var st=document.createElement("style"); st.id="admUiCss";
@@ -571,6 +575,7 @@ function adminRecoveryHtml(){
   if(m==="done") return '<div class="vok">✓ '+GX("admRecDone")+'</div><button class="btn-n" id="adRecBack" style="width:100%">'+t("login")+'</button>';
   return '' }
 function adminView(){
+ if(ADM.token && ADM.mustChange) return admMustChangeHtml();
  if(!ADM.token) return ''+
   '<div class="wrap adlogin" style="max-width:440px;padding:56px 18px 80px"><div class="blk">'+
   '<h3><span class="n">⚑</span>'+(REC.mode?GX("admRecT"):t("adminLogin"))+'</h3><div class="in">'+
@@ -1367,6 +1372,8 @@ async function adminLoad(){
     }
   }
   catch(e){ var em=e.message||"error";
+    if(/must_change/.test(em) && aaImpHome() && ADM.token!==aaImpHome()){ aaImpReturn(); return }
+    if(/must_change/.test(em)){ ADM.mustChange=true; ADM.mustTemp=null; ADM.loadErr=""; render(); return }
     // only a session the server refuses signs the admin out; a slow database or a dropped connection keeps the session and tries again
     if(/unauthori[sz]ed|not admin|forbidden/i.test(em)){ ADM.token=null; ADM.msg=em; ADM.loadErr=""; try{localStorage.removeItem("balkoun_adm")}catch(x){} }
     else { ADM.loadErr=em; clearTimeout(ADM._loadRetry); ADM._loadRetry=setTimeout(function(){ if(ADM.token&&ADM.loadErr) adminLoad() },5000) } }
@@ -1530,6 +1537,7 @@ function adminMeCard(){
     '<div class="hintx" style="margin:2px 0 8px">'+aaL({ar:"بعد الحفظ تُسجَّل خارجاً من لوحة الإدارة على كل الأجهزة الأخرى، ويبقى هذا الجهاز داخلاً.",en:"After saving, the panel signs you out on your other devices; this one stays signed in.",de:"Danach wird das Panel auf anderen Geräten abgemeldet."})+'</div>'+
     '<div class="xactions"><button class="ab ok" id="myPwSave">'+t("savePass")+'</button><span class="xmsg" id="myPwMsg" role="alert" style="color:var(--danger)">'+(ADM.myPwMsg||"")+'</span></div>'+
    '</div></div>'+
+   '<div class="blk"><h3>'+aaL({ar:"الأجهزة",en:"Devices",de:"Geräte"})+'</h3><div class="in"><div class="tmrow"><span>'+(+me.sessions>1?aaL({ar:"أنت داخل الآن على {n}، منها هذا الجهاز.",en:"You are signed in on {n}, including this one.",de:"Angemeldet auf {n}, inkl. diesem."}).replace("{n}",aaDevices(+me.sessions)):aaL({ar:"أنت داخل على هذا الجهاز فقط.",en:"You are signed in on this device only.",de:"Nur auf diesem Gerät angemeldet."}))+'</span>'+(+me.sessions>1?'<button type="button" class="ab bad" id="meRevoke">'+aaL({ar:"خروج من الأجهزة الأخرى",en:"Sign out other devices",de:"Andere Geräte abmelden"})+'</button>':'')+'</div></div></div>'+
    '<div class="blk"><h3>'+GX("admMeRecT")+'</h3><div class="in">'+
     '<div class="hintx" style="margin-bottom:10px">'+GX("admMeRecHint")+'</div>'+
     (codes ? '<div class="reccodes">'+codes.map(function(c){ return '<span class="ltr">'+esc(c)+'</span>' }).join("")+'</div><div class="hintx" style="color:var(--danger);margin:8px 0">'+GX("admMeRecWarn")+'</div><div class="xactions"><button type="button" class="ab" data-ecopy="'+esc(codes.join("\n"))+'">'+GX("engCopy")+'</button><button type="button" class="ab" id="meRecHide">'+GX("admMeRecHide")+'</button></div>'
@@ -1537,6 +1545,7 @@ function adminMeCard(){
    '</div></div>'+
   '</div></div>' }
 function wireAdmin(){
+  if(ADM.token && ADM.mustChange){ admMustChangeWire(); return }
   if(!window._permRoleWired){ window._permRoleWired=true; document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-permrole]"); if(!b) return; e.preventDefault();
     var set=ADM_ROLES[b.dataset.permrole]||[]; $$("input."+b.dataset.permcls).forEach(function(c){ c.checked=set.indexOf(c.value)>-1 }) }) }
   var doAdminLogin=async function(){
@@ -1550,9 +1559,11 @@ function wireAdmin(){
     try{
       var r=await rpc("bk_admin_login",{p_phone:ph,p_hash:await sha(pw)});
       ADM.token=r.token; try{localStorage.setItem("balkoun_adm",r.token)}catch(x){}
+      ADM.mustChange=!!r.must_change; ADM.mustTemp=r.must_change?pw:null;
+      if(r.must_change){ ADM.msg=""; render(); var f=$("#mcNew1"); if(f) f.focus(); return }   // a temporary password: choose your own first
       await adminLoad();
     }catch(e){ btn.disabled=false; btn.textContent=t("login");
-      ADM.msg = e.message==="notadmin"||e.message==="badpass"?aaL({ar:"رقم الهاتف أو كلمة المرور غير صحيحة.",en:"Wrong phone number or password.",de:"Telefonnummer oder Passwort falsch."}):e.message==="locked"?lockedMsg(e):admErrMsg(e);
+      ADM.msg = e.message==="notadmin"||e.message==="badpass"?aaL({ar:"رقم الهاتف أو كلمة المرور غير صحيحة.",en:"Wrong phone number or password.",de:"Telefonnummer oder Passwort falsch."}):e.message==="locked"?lockedMsg(e):e.message==="suspended"?aaL({ar:"حسابك في لوحة الإدارة موقوف مؤقتاً. تواصل مع المشرف الرئيسي.",en:"Your panel access is suspended. Contact the owner.",de:"Ihr Zugang ist pausiert. Wenden Sie sich an den Inhaber."}):admErrMsg(e);
       render();
       // a wrong password: the phone stays (admKeep), the password box is emptied and focused, as on any sign-in page
       if(e.message==="notadmin"||e.message==="badpass"){ var pp=$("#adPass"); if(pp){ pp.value=""; pp.focus() } } }
@@ -2117,6 +2128,9 @@ function wireAdmin(){
   if($("#meTgNew")) $("#meTgNew").onclick=async function(){ try{ ADM.me=await rpc("bk_admin_me_set",{p_token:ADM.token,p_new_code:true}); render() }catch(e){ admToast(e.message||"error","bad") } };
   if($("#meNotify")) $("#meNotify").onchange=async function(){ var box=this; try{ ADM.me=await rpc("bk_admin_me_set",{p_token:ADM.token,p_notify:box.checked}); box.defaultChecked=box.checked; admToast(t("savedOk")) }catch(e){ admToast(e.message||"error","bad") } };
   if($("#meRecGen")) $("#meRecGen").onclick=async function(){ if(ADM.me&&ADM.me.recovery_left&&!(await admConfirm({title:GX("admMeRecRegenConfirm"),danger:true,ok:GX("admMeRecRegen")}))) return; this.disabled=true; try{ var r=await rpc("bk_admin_recovery_new",{p_token:ADM.token}); ADM.recCodes=r.codes||[]; ADM._meLoaded=false; ADM.me=await rpc("bk_admin_me",{p_token:ADM.token}); render() }catch(e){ admToast(e.message||"error","bad"); this.disabled=false } };
+  if($("#meRevoke")) $("#meRevoke").onclick=async function(){ var btn=this; if(btn.disabled) return;
+    if(!(await admConfirm({title:aaL({ar:"الخروج من الأجهزة الأخرى؟",en:"Sign out your other devices?",de:"Andere Geräte abmelden?"}),html:esc(aaL({ar:"تنتهي جلساتك في اللوحة على كل جهاز آخر، ويبقى هذا الجهاز داخلاً.",en:"Your panel sessions on every other device end; this one stays signed in.",de:"Alle anderen Sitzungen enden."})),ok:aaL({ar:"خروج",en:"Sign out",de:"Abmelden"}),danger:true}))) return;
+    btn.disabled=true; try{ var r=await rpc("bk_admin_revoke_sessions",{p_token:ADM.token,p_admin:null}); ADM.me=await rpc("bk_admin_me",{p_token:ADM.token}); render(); admToast(aaL({ar:"تم. خرجت من {n}.",en:"Done. Signed out of {n}.",de:"Fertig: {n} abgemeldet."}).replace("{n}",aaDevices(+(r&&r.signed_out)||0))) }catch(e){ btn.disabled=false; admToast(e,"bad") } };
   if($("#meRecHide")) $("#meRecHide").onclick=function(){ ADM.recCodes=null; render() };
   if($("#myPwCancel")) $("#myPwCancel").onclick=function(){ ADM.myAccountOpen=false; ADM.recCodes=null; render() };
   if($("#meOv")) $("#meOv").onclick=function(e){ if(e.target.id==="meOv"){ ADM.myAccountOpen=false; ADM.recCodes=null; render() } };
@@ -3918,8 +3932,8 @@ function aaPagesFor(perms){ var lbl=ADM._LBL||{}, out=[]; perms=aaExpand(perms);
   Object.keys(TAB_PERM).forEach(function(k){ var p=TAB_PERM[k]; if(p==="super"||!lbl[k]) return; var ok=Array.isArray(p)?p.some(function(x){ return perms.indexOf(x)>-1 }):perms.indexOf(p)>-1; if(ok) out.push(lbl[k]) });
   return out }
 function aaPagesHtml(perms){ var pg=aaPagesFor(perms);
-  return '<b>'+aaL({ar:"الصفحات اللي رح تطلعلو بالقائمة:",en:"Pages they will see in the menu:",de:"Seiten im Menü:"})+'</b> '+
-    (pg.length?pg.map(function(x){ return '<span class="chip">'+esc(x)+'</span>' }).join(""):aaL({ar:"ولا صفحة لسا (بيشوف الرئيسية بس).",en:"none yet (home only).",de:"noch keine (nur Start)."})) }
+  return '<b>'+aaL({ar:"الصفحات التي ستظهر له في القائمة:",en:"Pages they will see in the menu:",de:"Seiten im Menü:"})+'</b> '+
+    (pg.length?pg.map(function(x){ return '<span class="chip">'+esc(x)+'</span>' }).join(""):aaL({ar:"لا صفحات بعد (الرئيسية فقط).",en:"none yet (home only).",de:"noch keine (nur Start)."})) }
 // the permission table: one row per page with its levels, then the sensitive switches, then the pages line
 function aaPermsHtml(sel,cls){ sel=aaExpand(sel||[]);
   return '<div class="aa-roles"><span>'+aaL({ar:"ابدأ من قالب جاهز:",en:"Start from a template:",de:"Vorlage:"})+'</span>'+
@@ -3955,154 +3969,300 @@ function aaResHtml(A){
   if(!A.res.length) return '<div class="aa-hint">'+aaL({ar:"ما لقيت عضو بهالبحث. جرّب جزء تاني من الاسم أو آخر 4 أرقام من الهاتف. (المشرفين الحاليين ما بيطلعوا هون.)",en:"No member found. Try another part of the name or the last 4 phone digits. (Current admins are not listed.)",de:"Kein Mitglied gefunden."})+'</div>';
   return A.res.map(function(m){ var nm=((m.name||"")+" "+(m.family_name||"")).trim()||"—", ac=aaAcct(m.account_type);
     return '<button type="button" class="aa-mem" data-aapick="'+esc(m.id)+'"><span class="ava2">'+esc((m.name||"?").charAt(0))+'</span><span class="aa-mi"><b>'+esc(nm)+'</b><small><span class="ltr">'+esc([m.member_no,m.phone].filter(Boolean).join(" · "))+'</span>'+(ac?' · '+esc(ac):'')+'</small></span></button>' }).join("") }
-function aaSumHtml(A){ var who=aaWho(A);
-  return (who?'<b>«'+esc(who)+'»</b> ':aaL({ar:"المشرف ",en:"The admin ",de:"Der Admin "}))+aaL({ar:"رح يدير: ",en:"will manage: ",de:"verwaltet: "})+
-    (A.cs.length?A.cs.map(function(c){ return flagOf(c)+' '+esc(aaCname(c)) }).join("، "):'<span style="color:var(--danger)">'+aaL({ar:"لسا ما اخترت دولة",en:"no country chosen yet",de:"noch kein Land"})+'</span>')+
-    ' · '+aaPermSum(A.perms) }
-function aaFormHtml(A){ var step=function(n,txt,done){ return '<div class="aa-step'+(done?' done':'')+'" id="aaStep'+n+'"><span class="aa-num">'+(done?'✓':n)+'</span>'+txt+'</div>' };
-  var h='<div class="aa-panel" id="aaPanel"><div class="aa-ph"><b>'+aaL({ar:"إضافة مشرف",en:"Add an admin",de:"Admin hinzufügen"})+'</b><button type="button" class="ab" id="aaClose">'+t("cancel")+'</button></div>';
-  h+=step(1,aaL({ar:"مين بدك تعمله مشرف؟",en:"Who should be an admin?",de:"Wer soll Admin werden?"}),aaWhoOk(A));
-  h+='<div class="aa-seg"><button type="button" data-aamode="member" class="'+(A.mode!=="new"?'on':'')+'">'+aaL({ar:"عضو عنده حساب على بلكون",en:"A member with an account",de:"Mitglied mit Konto"})+'</button><button type="button" data-aamode="new" class="'+(A.mode==="new"?'on':'')+'">'+aaL({ar:"شخص جديد (منعملّو حساب)",en:"A new person (new account)",de:"Neue Person (neues Konto)"})+'</button></div>';
-  if(A.mode!=="new"){
-    if(A.sel){ h+='<div class="aa-picked"><span class="ava2">'+esc((A.sel.name||"?").charAt(0))+'</span><span class="aa-mi"><b>'+esc(aaWho(A)||"—")+'</b><small><span class="ltr">'+esc([A.sel.member_no,A.sel.phone].filter(Boolean).join(" · "))+'</span>'+(aaAcct(A.sel.account_type)?' · '+esc(aaAcct(A.sel.account_type)):'')+'</small></span><button type="button" class="ab" id="aaUnpick">'+aaL({ar:"تغيير",en:"Change",de:"Ändern"})+'</button></div>'+
-        (A.sel.has_password===false?'<div class="aa-hint" style="color:var(--danger)">'+aaL({ar:"هالعضو ما عندو كلمة مرور. بعد الإضافة اكبس «كلمة المرور» على بطاقته وأعطيه وحدة ليقدر يدخل اللوحة.",en:"This member has no password; after adding, use «Password» on their card so they can sign in.",de:"Kein Passwort: danach «Passwort» auf der Karte nutzen."})+'</div>':'') }
-    else h+='<div class="aa-search"><input id="aaQ" type="search" autocomplete="off" placeholder="'+esc(aaL({ar:"اكتب الاسم أو رقم الهاتف أو رقم العضوية…",en:"Type a name, phone or member number…",de:"Name, Telefon oder Mitgliedsnummer…"}))+'" value="'+escOnce(A.q||"")+'"><div class="aa-res" id="aaRes">'+aaResHtml(A)+'</div></div>';
-  } else {
-    h+='<div class="aa-new"><div class="fl"><label class="req">'+GX("naNameL")+'</label><input id="aaName" autocomplete="off" value="'+escOnce(A.name||"")+'"></div>'+
-      '<div class="fl"><label class="req">'+t("mobile")+'</label><div class="pw">'+ccSelect("aaCC",A.cc||phoneCC())+'<input id="aaPhone" inputmode="numeric" autocomplete="off" value="'+escOnce(A.phone||"")+'"></div></div>'+
-      pwPair("aaPw",{gen:true,label:t("password")})+'<div class="aa-hint">'+aaL({ar:"أعطِ كلمة المرور لصاحبها بنفسك، ويمكنه تغييرها من «حسابي» بعد الدخول.",en:"Hand the password over yourself; they can change it under «My account» after signing in.",de:"Passwort selbst übergeben; änderbar unter «Mein Konto»."})+'</div></div>';
-  }
-  h+=step(2,aaL({ar:"شو الدول اللي بيديرها؟",en:"Which countries do they manage?",de:"Welche Länder verwaltet er?"}),A.cs.length>0)+
-    '<div id="aaCs">'+aaCountriesHtml(A.cs,"aaCountry")+'</div><div class="aa-hint">'+aaL({ar:"ما بيشوف ولا بيدير إلا الدول اللي بتختارها. لازم دولة وحدة على الأقل.",en:"They only see and manage the chosen countries. At least one is required.",de:"Sieht nur die gewählten Länder. Mindestens eines."})+'</div>';
-  h+=step(3,aaL({ar:"شو بيقدر يعمل؟",en:"What can they do?",de:"Was darf er?"}),A.perms.length>0)+
-    '<div id="aaPerms">'+aaPermsHtml(A.perms,"aaPerm")+'</div>';
-  h+='<div class="aa-foot"><div class="aa-sum" id="aaSum">'+aaSumHtml(A)+'</div><button type="button" class="btn-n" id="aaSave"'+(A.busy?' disabled':'')+'>'+(A.busy?'…':aaL({ar:"إضافة المشرف",en:"Add admin",de:"Admin hinzufügen"}))+'</button>'+
-    (A.msg?'<div class="aa-err" id="aaErr" role="alert">'+esc(A.msg)+'</div>':'')+'</div></div>';
-  return h }
-// what a pro team page shows at a glance: can this person actually sign in right now?
-function aaStatusHtml(a){ admUiCss(); var x=[];
-  if(+a.locked_secs>0) x.push('<span class="st st-expired">'+aaL({ar:"الدخول مقفول {m} د (محاولات خاطئة)",en:"Sign-in locked {m} min (wrong attempts)",de:"Anmeldung {m} Min. gesperrt"}).replace("{m}",Math.max(1,Math.ceil(a.locked_secs/60)))+'</span>'+(can("x.passwords")?'<button type="button" class="ab" data-aaunlock="'+a.id+'">'+aaL({ar:"فكّ القفل",en:"Unlock",de:"Entsperren"})+'</button>':''));
-  if(a.has_password===false) x.push('<span class="st st-pending">'+aaL({ar:"بلا كلمة مرور، لا يستطيع الدخول",en:"No password, cannot sign in",de:"Kein Passwort"})+'</span>');
-  else if(!a.is_super_admin && !a.last_login) x.push('<span class="st st-pending">'+aaL({ar:"لم يسجّل الدخول بعد",en:"Has not signed in yet",de:"Noch nie angemeldet"})+'</span>');
-  else if(a.last_login) x.push('<small style="color:var(--grey)">'+aaL({ar:"آخر دخول",en:"Last sign-in",de:"Letzte Anmeldung"})+' '+when(a.last_login)+(+a.sessions>0?' · '+(L==="ar"?"داخل الآن على "+arCount(a.sessions,["جهاز","جهازين","أجهزة","جهازاً"]):aaL({ar:"",en:"signed in on {n} device(s)",de:"auf {n} Gerät(en)"}).replace("{n}",a.sessions)):'')+'</small>');
-  return x.length?'<div class="tmstat">'+x.join("")+'</div>':'' }
+// ════ Team page v2 (2026-12-03): list → admin page → add wizard, in the manner of Shopify «Users and permissions» ════
+// the list answers «who can get in, and with what» at a glance; every action lives on the admin's own page
+function aaCss2(){ if(document.getElementById("aaCss2")) return; var st=document.createElement("style"); st.id="aaCss2";
+  st.textContent=[
+  ".tm2-head{display:flex;align-items:flex-end;justify-content:space-between;gap:12px;flex-wrap:wrap;margin-bottom:14px}.tm2-head p{margin:4px 0 0;color:var(--grey);font-size:13px;line-height:1.6;max-width:62ch}",
+  ".tm2-tools{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}.tm2-tools input{flex:1 1 240px;min-width:0;max-width:420px}",
+  ".tm2-chips{display:flex;gap:6px;flex-wrap:wrap}.tm2-chip{border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 12.5px var(--f);cursor:pointer;min-height:34px}",
+  ".tm2-chip b{font-variant-numeric:tabular-nums;color:var(--grey);margin-inline-start:4px;font-weight:600}.tm2-chip.on{background:var(--navy);border-color:var(--navy);color:#fff}.tm2-chip.on b{color:rgba(255,255,255,.75)}",
+  ".tm2-list{background:var(--card);border:1px solid var(--line);border-radius:14px;overflow:hidden}",
+  ".tm2-cols,.tm2-row{display:grid;grid-template-columns:minmax(0,2.2fr) minmax(0,1.3fr) minmax(0,1.2fr) minmax(0,1fr) minmax(0,1fr);gap:14px;align-items:center;padding:12px 16px}",
+  ".tm2-cols{background:var(--page);font-size:12px;color:var(--grey);font-weight:600;border-bottom:1px solid var(--line)}",
+  ".tm2-row{width:100%;border:0;border-top:1px solid var(--line);background:transparent;text-align:start;font:inherit;color:var(--ink);cursor:pointer}.tm2-row:first-of-type{border-top:0}",
+  ".tm2-row:hover{background:var(--page)}.tm2-row:focus-visible{outline:2px solid var(--gold);outline-offset:-2px}",
+  ".tm2-who{display:flex;align-items:center;gap:10px;min-width:0}.tm2-who>span:last-child{min-width:0}.tm2-who b{display:block;font-size:14px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}",
+  ".tm2-who small,.tm2-row small{display:block;color:var(--grey);font-size:12px;margin-top:2px}.tm2-cell{font-size:13px;min-width:0;overflow:hidden;text-overflow:ellipsis}",
+  ".tm2 .st-bad{background:rgba(220,38,38,.1);color:var(--danger)}",
+  ".tm2-empty{padding:28px 16px;text-align:center;color:var(--grey);font-size:13.5px}",
+  "@media(max-width:760px){.tm2-cols{display:none}.tm2-row{grid-template-columns:auto minmax(0,1fr);grid-template-areas:'who st' 'meta meta';gap:6px 10px}.tm2-row>.tm2-who{grid-area:who}.tm2-row>.tm2-stc{grid-area:st;justify-self:end}",
+  ".tm2-row>.tm2-cell:not(.tm2-stc){display:none}.tm2-row>.tm2-meta{display:block;grid-area:meta;color:var(--grey);font-size:12px}}",
+  ".tm2-meta{display:none}",
+  ".tm2-back{display:inline-flex;align-items:center;gap:6px;border:0;background:transparent;color:var(--grey);font:600 13px var(--f);cursor:pointer;padding:6px 0;margin-bottom:6px}.tm2-back:hover{color:var(--ink)}",
+  ".tm2 .ava2{width:38px;height:38px;border-radius:50%;background:var(--page);border:1px solid var(--line);color:var(--ink);display:inline-grid;place-items:center;font-weight:700;font-size:15px;flex:none;line-height:1}",
+  ".tm2-hero{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}.tm2-hero .ava2.big{width:56px;height:56px;font-size:22px;border-radius:50%}",
+  ".tm2-hero h2{margin:0;font-size:20px;color:var(--ink);display:flex;align-items:center;gap:8px;flex-wrap:wrap}.tm2-hero small{display:block;color:var(--grey);font-size:12.5px;margin-top:3px}",
+  ".tm2-hero .tm2-hacts{margin-inline-start:auto;display:flex;gap:8px;flex-wrap:wrap}",
+  ".tm2-grid{display:grid;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);gap:16px;align-items:start}@media(max-width:980px){.tm2-grid{grid-template-columns:minmax(0,1fr)}}",
+  ".tm2-card{background:var(--card);border:1px solid var(--line);border-radius:14px;margin-bottom:16px}.tm2-card>h3{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:0;padding:14px 16px;font-size:14.5px;color:var(--ink);border-bottom:1px solid var(--line)}",
+  ".tm2-card>.in{padding:14px 16px}.tm2-card.danger{border-color:rgba(220,38,38,.35)}.tm2-card.danger>h3{color:var(--danger)}",
+  ".tm2-kv{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);gap:8px 14px;font-size:13.5px;align-items:center}.tm2-kv>span:nth-child(odd){color:var(--grey);font-size:12.5px}",
+  ".tm2-line{display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:10px 0;border-top:1px solid var(--line)}.tm2-line:first-child{border-top:0;padding-top:0}.tm2-line>div{flex:1 1 220px;min-width:0}.tm2-line b{display:block;font-size:13.5px;color:var(--ink)}.tm2-line small{display:block;color:var(--grey);font-size:12.5px;margin-top:2px;line-height:1.55}",
+  ".tm2-act{list-style:none;margin:0;padding:0}.tm2-act li{display:flex;gap:10px;align-items:baseline;padding:8px 0;border-top:1px solid var(--line);font-size:13px}.tm2-act li:first-child{border-top:0}.tm2-act time{color:var(--grey);font-size:12px;flex:none;min-width:86px}.tm2-act span{flex:1;min-width:0;overflow-wrap:anywhere}",
+  ".tm2-pwbox{margin-top:10px;padding:12px;border:1px solid var(--line);border-radius:12px;background:var(--page)}",
+  ".tm2-steps{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 16px;padding:0;list-style:none;counter-reset:s}.tm2-steps li{display:flex;align-items:center;gap:8px;padding:8px 12px;border-radius:999px;background:var(--page);color:var(--grey);font-size:13px;font-weight:600}",
+  ".tm2-steps li i{font-style:normal;width:22px;height:22px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;background:var(--line);color:var(--ink);font-size:12px}",
+  ".tm2-steps li.on{background:var(--navy);color:#fff}.tm2-steps li.on i{background:#fff;color:var(--navy)}.tm2-steps li.done i{background:var(--ok);color:#fff}",
+  ".tm2-foot{display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:flex-end;padding:14px 16px;border-top:1px solid var(--line)}.tm2-foot .aa-err{flex:1 1 100%;order:-1}",
+  ".tm2-rev{display:grid;grid-template-columns:minmax(110px,max-content) minmax(0,1fr);gap:12px 16px;font-size:13.5px}.tm2-rev>span:nth-child(odd){color:var(--grey);font-size:12.5px;padding-top:3px}",
+  ".tm2-must{max-width:460px;margin:0 auto}"
+  ].join(""); document.head.appendChild(st) }
+
+function aaName(a){ return ((a.name||"")+" "+(a.family_name||"")).trim()||"—" }
+function aaState(a){ if(a.is_super_admin) return "owner"; if(a.suspended_at) return "suspended"; if(+a.locked_secs>0) return "locked"; if(a.has_password===false) return "nopw";
+  if(!a.last_login&&!a.last_seen_at) return "invited"; if(a.must_change) return "mustchange"; return "active" }
+var AA_ST={owner:["st-hidden",{ar:"مشرف رئيسي",en:"Owner",de:"Inhaber"}],active:["st-live",{ar:"نشط",en:"Active",de:"Aktiv"}],
+  invited:["st-pending",{ar:"لم يدخل بعد",en:"Not signed in yet",de:"Noch nicht angemeldet"}],mustchange:["st-pending",{ar:"عليه تغيير كلمة المرور",en:"Must change password",de:"Muss Passwort ändern"}],
+  locked:["st-bad",{ar:"مقفول مؤقتاً",en:"Locked",de:"Gesperrt"}],nopw:["st-bad",{ar:"بلا كلمة مرور",en:"No password",de:"Kein Passwort"}],
+  suspended:["st-removed",{ar:"موقوف",en:"Suspended",de:"Pausiert"}]};
+function aaPill(a){ var s=AA_ST[aaState(a)]; return '<span class="st '+s[0]+'">'+esc(aaL(s[1]))+'</span>' }
+function aaCsTxt(a){ return a.is_super_admin||!(a.admin_countries&&a.admin_countries.length) ? esc(GX("tmAllCountries")) : a.admin_countries.map(function(cc){ return flagOf(cc)+' '+esc(aaCname(cc)) }).join("، ") }
+function aaRoleTxt(a){ return a.is_super_admin ? esc(t("allPermissions")) : aaPermSum(a.permissions) }
+function aaLastTxt(a){ return (a.last_login||a.last_seen_at) ? when(a.last_login||a.last_seen_at) : '<span style="color:var(--grey)">'+aaL({ar:"أبداً",en:"Never",de:"Nie"})+'</span>' }
+function aaDevices(n){ return L==="ar"?arCount(n,["جهاز","جهازين","أجهزة","جهازاً"]):n+" "+aaL({en:n===1?"device":"devices",de:n===1?"Gerät":"Geräten"}) }
+
+// ── the list ──
+function aaRowsHtml(admins){ var f=ADM.aaF||"all", q=String(ADM.aaQ||"").trim().toLowerCase();
+  var rows=admins.filter(function(a){ return (f==="all"||aaState(a)===f) && (!q || [aaName(a),a.phone,a.member_no].join(" ").toLowerCase().indexOf(q)>-1) });
+  if(!rows.length) return '<div class="tm2-empty">'+aaL({ar:"لا يوجد مشرف بهذا البحث.",en:"No admin matches.",de:"Kein Treffer."})+'</div>';
+  return rows.map(function(a){ return '<button type="button" class="tm2-row" data-aaview="'+esc(a.id)+'">'+
+    '<span class="tm2-who"><span class="ava2">'+esc((a.name||"?").charAt(0))+'</span><span><b>'+esc(aaName(a))+(a.id===ADM.meId?' <small style="display:inline;color:var(--grey)">('+aaL({ar:"أنت",en:"you",de:"Sie"})+')</small>':'')+'</b><small class="ltr">'+esc([a.phone,a.member_no].filter(Boolean).join(" · "))+'</small></span></span>'+
+    '<span class="tm2-cell">'+aaRoleTxt(a)+'</span><span class="tm2-cell">'+aaCsTxt(a)+'</span><span class="tm2-cell tm2-stc">'+aaPill(a)+'</span><span class="tm2-cell">'+aaLastTxt(a)+'</span>'+
+    '<span class="tm2-meta">'+aaRoleTxt(a)+' · '+aaCsTxt(a)+' · '+aaL({ar:"آخر دخول",en:"Last sign-in",de:"Letzte Anmeldung"})+': '+aaLastTxt(a)+'</span></button>' }).join("") }
 function aaListHtml(admins){
-  if(!admins.length) return '<div class="done2"><b>'+(ADM._adminsErr?esc(ADM._adminsErr):ADM._adminsDone?GX("noAdminsYet"):t("loading"))+'</b></div>';
-  var ask=ADM.aaAsk||{};
-  return '<div class="tmlist">'+admins.map(function(a){
-    var nm=((a.name||"")+" "+(a.family_name||"")).trim()||"—", editing=ADM.editPermsFor===a.id, me=a.id===ADM.meId;
-    var countries=(a.admin_countries&&a.admin_countries.length)?a.admin_countries.map(function(cc){ return '<span class="chip">'+flagOf(cc)+' '+esc(aaCname(cc))+'</span>' }).join(""):'<span class="chip gold">'+GX("tmAllCountries")+'</span>';
-    var h='<div class="tmcard'+(editing?' open':'')+(ADM.aaFlash===a.id?' aa-flash':'')+'" data-aacard="'+esc(a.id)+'">'+
-      '<div class="tmid"><span class="ava2 big">'+esc((a.name||"?").charAt(0))+'</span><div><b>'+esc(nm)+'</b>'+(a.is_super_admin?' <span class="lvl lvl-vip">'+t("superAdmin")+'</span>':'')+
-        '<div class="usub"><span class="ltr">'+esc(a.member_no||"")+'</span> · <span class="ltr">'+esc(a.phone||"")+'</span>'+(a.last_seen_at?' · '+GX("tmLastSeen")+' '+when(a.last_seen_at):'')+'</div>'+aaStatusHtml(a)+'</div></div>'+
-      '<div class="tmcol"><small>'+GX("admCountriesL")+'</small><div class="chips">'+countries+'</div></div>'+
-      '<div class="tmcol"><small>'+t("permissionsL")+'</small><div class="chips">'+aaPermChips(a)+'</div></div>'+
-      '<div class="tmcol"><small>Telegram</small>'+(a.tg_paired?'<span class="st st-live">✓ '+GX("tmPaired")+(a.tg_name?' · '+esc(a.tg_name):'')+'</span>':'<span class="st st-removed">'+GX("tmNotPaired")+'</span>')+
-        '<label class="xswitch" title="'+esc(GX("tmAlerts"))+'" style="margin-top:6px"><input type="checkbox" data-tmnotify="'+a.id+'"'+(a.notify_tg!==false?' checked':'')+(a.is_super_admin&&!me?' disabled':'')+'><i></i></label><small style="display:block">'+GX("tmAlerts")+(a.recovery_left?' · '+GX("admMeRecLeft").replace("{n}",a.recovery_left):'')+'</small></div>'+
-      '<div class="tmacts">'+(a.is_super_admin?'':'<button type="button" class="ab" data-editperms="'+a.id+'">'+aaL({ar:"تعديل الصلاحيات",en:"Edit permissions",de:"Rechte bearbeiten"})+'</button>'+(can("passwords")?'<button type="button" class="ab" data-aaask="pw:'+a.id+'">'+aaL({ar:"كلمة المرور",en:"Password",de:"Passwort"})+'</button>':''))+
-        (a.is_super_admin||me?'':'<button type="button" class="ab ok" data-aaask="enter:'+a.id+'">'+aaL({ar:"ادخل لوحته",en:"Open their panel",de:"Sein Panel öffnen"})+'</button>')+(a.tg_paired?'<button type="button" class="ab" data-aaask="unpair:'+a.id+'">'+GX("tmUnpair")+'</button>':'')+(a.is_super_admin?'':'<button type="button" class="ab bad" data-aaask="remove:'+a.id+'">'+t("removeAdmin")+'</button>')+'</div>';
-    if(ask.id===a.id){
-      if(ask.what==="remove") h+='<div class="aa-ask"><span>'+aaL({ar:"«{n}» رح يرجع عضو عادي. حسابو وإعلاناته بيضلوا متل ما هني.",en:"«{n}» goes back to a normal member; account and listings stay.",de:"«{n}» wird wieder normales Mitglied."}).replace("{n}",esc(nm))+'</span><button type="button" class="ab bad" data-aayes="remove:'+a.id+'">'+aaL({ar:"نعم، أزل الصلاحية",en:"Yes, remove",de:"Ja, entfernen"})+'</button><button type="button" class="ab" data-aano="1">'+aaL({ar:"لا",en:"No",de:"Nein"})+'</button></div>';
-      else if(ask.what==="unpair") h+='<div class="aa-ask"><span>'+aaL({ar:"فك ربط تيليغرام عن «{n}»؟ بتوقف تنبيهاته لحتى يربط من جديد.",en:"Unpair Telegram from «{n}»? Alerts stop until they pair again.",de:"Telegram trennen?"}).replace("{n}",esc(nm))+'</span><button type="button" class="ab bad" data-aayes="unpair:'+a.id+'">'+aaL({ar:"نعم، فك الربط",en:"Yes, unpair",de:"Ja, trennen"})+'</button><button type="button" class="ab" data-aano="1">'+aaL({ar:"لا",en:"No",de:"Nein"})+'</button></div>';
-      else if(ask.what==="enter") h+='<div class="aa-ask pw"><span>'+aaL({ar:"رح تدخل لوحة «{n}» بدون كلمة سر، وتشوف بس اللي هو بيشوفو، لمدة ساعتين. أي شي بتعملو جوّا بيتسجّل باسمو. بترجع لحسابك من الشريط اللي فوق.",en:"You will open «{n}»'s panel without a password for 2 hours and see only what they see. Anything you do inside is logged under their name. Return from the bar at the top.",de:"Sie öffnen das Panel von «{n}» für 2 Stunden."}).replace("{n}",esc(nm))+'</span><button type="button" class="ab ok" data-aayes="enter:'+a.id+'">'+aaL({ar:"ادخل",en:"Open",de:"Öffnen"})+'</button><button type="button" class="ab" data-aano="1">'+aaL({ar:"لا",en:"No",de:"Nein"})+'</button></div>';
-      else if(ask.what==="pw") h+='<div class="aa-ask pw" style="display:block"><b style="display:block;margin-bottom:10px">'+aaL({ar:"كلمة مرور جديدة لـ «{n}»",en:"New password for «{n}»",de:"Neues Passwort für «{n}»"}).replace("{n}",esc(nm))+'</b>'+pwPair("aaTp",{gen:true})+
-        '<div class="aa-hint">'+aaL({ar:"الحفظ يفكّ قفل الدخول إن وُجد، ويُخرجه من أجهزته الأخرى. أعطه الكلمة بنفسك.",en:"Saving lifts any sign-in lock and signs them out of other devices. Hand the password over yourself.",de:"Speichern hebt Sperren auf und meldet andere Geräte ab."})+'</div>'+
-        '<div class="xactions" style="margin-top:10px"><button type="button" class="ab ok" data-aayes="pw:'+a.id+'">'+t("savePass")+'</button><button type="button" class="ab" data-aano="1">'+t("cancel")+'</button></div></div>';
-    }
-    if(editing) h+='<div class="tmedit"><b>'+GX("admCountriesL")+'</b><div style="margin:8px 0 4px">'+aaCountriesHtml(a.admin_countries||[],"editCountry")+'</div><div class="aa-hint">'+GX("admCountriesHint")+'</div>'+
-      '<b style="display:block;margin:16px 0 8px">'+t("permissionsL")+'</b>'+aaPermsHtml(a.permissions||[],"editPerm")+
-      '<div class="xactions" style="margin-top:12px"><button type="button" class="ab ok" data-saveperms="'+a.id+'">'+t("save")+'</button><button type="button" class="ab" id="aEditPermsCancel">'+t("cancel")+'</button></div></div>';
-    return h+'</div>' }).join("")+'</div>' }
-function admAdminsHtml(){ aaCss(); var admins=ADM.admins||[], A=ADM.aa;
-  return '<div class="aa-top"><div class="aa-tt"><b>'+aaL({ar:"عدد المشرفين:",en:"Admins:",de:"Admins:"})+' <span class="ltr">'+admins.length+'</span></b><br>'+aaL({ar:"كل مشرف بيشوف وبيدير بس الدول والصفحات اللي بتختارها إلو.",en:"Each admin sees and manages only the countries and pages you choose.",de:"Jeder Admin sieht nur die gewählten Länder und Seiten."})+'</div>'+
-      (A?'':'<button type="button" class="btn-n" id="aaOpen">+ '+aaL({ar:"إضافة مشرف",en:"Add admin",de:"Admin hinzufügen"})+'</button>')+'</div>'+
-    (A?aaFormHtml(A):'')+aaListHtml(admins)+
-    '<details class="aa-help"><summary>'+aaL({ar:"كيف بيوصل المشرف تنبيهات تيليغرام؟",en:"How do admins get Telegram alerts?",de:"Telegram-Benachrichtigungen?"})+'</summary><div>'+GX("tmHowPair")+'</div></details>' }
-// keeps ADM.aa in step with what is on screen, so any redraw (even one started elsewhere) loses nothing
+  if(!admins.length) return '<div class="done2"><b>'+(ADM._adminsErr?esc(admErrMsg(ADM._adminsErr)):ADM._adminsDone?GX("noAdminsYet"):t("loading"))+'</b></div>';
+  var f=ADM.aaF||"all", cnt={all:admins.length}; admins.forEach(function(a){ var s=aaState(a); cnt[s]=(cnt[s]||0)+1 });
+  var chips=[["all",{ar:"الكل",en:"All",de:"Alle"}]].concat(["active","invited","mustchange","locked","nopw","suspended"].filter(function(k){ return cnt[k] }).map(function(k){ return [k,AA_ST[k][1]] }));
+  return '<div class="tm2-tools"><input id="aaFind" type="search" autocomplete="off" class="noguard" aria-label="'+esc(aaL({ar:"بحث في المشرفين",en:"Search admins",de:"Admins suchen"}))+'" placeholder="'+esc(aaL({ar:"ابحث بالاسم أو الهاتف أو رقم العضوية",en:"Search by name, phone or member number",de:"Name, Telefon oder Mitgliedsnummer"}))+'" value="'+escOnce(ADM.aaQ||"")+'">'+
+      '<div class="tm2-chips" role="group" aria-label="'+esc(aaL({ar:"تصفية حسب الحالة",en:"Filter by status",de:"Nach Status filtern"}))+'">'+chips.map(function(c){ return '<button type="button" class="tm2-chip'+(f===c[0]?' on':'')+'" data-aaf="'+c[0]+'" aria-pressed="'+(f===c[0])+'">'+esc(aaL(c[1]))+'<b>'+(cnt[c[0]]||0)+'</b></button>' }).join("")+'</div></div>'+
+    '<div class="tm2-list"><div class="tm2-cols" aria-hidden="true"><span>'+aaL({ar:"المشرف",en:"Admin",de:"Admin"})+'</span><span>'+t("permissionsL")+'</span><span>'+GX("admCountriesL")+'</span><span>'+aaL({ar:"الحالة",en:"Status",de:"Status"})+'</span><span>'+aaL({ar:"آخر دخول",en:"Last sign-in",de:"Letzte Anmeldung"})+'</span></div>'+
+    '<div id="aaRows">'+aaRowsHtml(admins)+'</div></div>' }
+
+// ── one admin's page ──
+function aaActHtml(id){ var A=(ADM.aaAct||{})[id];
+  if(A===undefined) return '<div class="hintx">'+t("loading")+'</div>';
+  if(A&&A.error) return '<div class="hintx">'+esc(admErrMsg(A.error))+'</div>';
+  if(!A.length) return '<div class="hintx">'+aaL({ar:"لا نشاط مسجّل بعد.",en:"No activity yet.",de:"Noch keine Aktivität."})+'</div>';
+  return '<ul class="tm2-act">'+A.slice(0,25).map(function(x){ return '<li><time datetime="'+escOnce(x.at)+'">'+when(x.at)+'</time><span>'+esc(auditActLabel(x.action))+(x.target?' <small class="ltr" style="color:var(--grey)">'+esc(String(x.target).slice(0,40))+'</small>':'')+'</span>'+(x.ok?'':'<span class="st st-bad" style="flex:none">'+aaL({ar:"مرفوض",en:"Refused",de:"Abgelehnt"})+'</span>')+'</li>' }).join("")+'</ul>' }
+function aaDetailHtml(a){ var me=a.id===ADM.meId, sup=!!a.is_super_admin, st=aaState(a), nm=aaName(a), editing=ADM.editPermsFor===a.id, pwOpen=ADM.aaPw===a.id;
+  var h='<button type="button" class="tm2-back" id="aaBack">'+(L==="ar"?"→":"←")+' '+aaL({ar:"المشرفون",en:"Admins",de:"Admins"})+'</button>'+
+    '<div class="tm2-hero"><span class="ava2 big">'+esc((a.name||"?").charAt(0))+'</span><div><h2>'+esc(nm)+' '+aaPill(a)+'</h2><small class="ltr">'+esc([a.phone,a.member_no].filter(Boolean).join(" · "))+'</small>'+
+      '<small>'+aaL({ar:"مشرف منذ",en:"Admin since",de:"Admin seit"})+' '+esc(String(a.created_at||"").slice(0,10))+'</small></div>'+
+      '<div class="tm2-hacts">'+(sup||me||st==="suspended"||a.must_change?'':'<button type="button" class="ab ok" data-aaenter="'+a.id+'">'+aaL({ar:"ادخل لوحته",en:"Open their panel",de:"Sein Panel öffnen"})+'</button>')+'</div></div>';
+  if(st==="suspended") h+='<div class="aa-ask" style="margin:0 0 16px"><span>'+aaL({ar:"هذا الحساب موقوف منذ {d}: لا يستطيع دخول اللوحة، وصلاحياته محفوظة كما هي.",en:"Suspended since {d}: cannot open the panel; permissions are kept.",de:"Pausiert seit {d}."}).replace("{d}",esc(String(a.suspended_at).slice(0,10)))+'</span><button type="button" class="ab ok" data-aasusp="0">'+aaL({ar:"إعادة التفعيل",en:"Restore access",de:"Wieder aktivieren"})+'</button></div>';
+  h+='<div class="tm2-grid"><div>';
+  // access
+  h+='<section class="tm2-card"><h3>'+aaL({ar:"الوصول",en:"Access",de:"Zugriff"})+(sup||editing?'':'<button type="button" class="ab" data-editperms="'+a.id+'">'+aaL({ar:"تعديل",en:"Edit",de:"Bearbeiten"})+'</button>')+'</h3><div class="in">';
+  var ed=(editing&&ADM.editDraft&&ADM.editDraft.id===a.id)?ADM.editDraft:null;
+  if(editing) h+='<b>'+GX("admCountriesL")+'</b><div style="margin:8px 0 4px">'+aaCountriesHtml(ed?ed.cs:(a.admin_countries||[]),"editCountry")+'</div><div class="aa-hint">'+GX("admCountriesHint")+'</div>'+
+      '<b style="display:block;margin:16px 0 8px">'+t("permissionsL")+'</b>'+aaPermsHtml(ed?ed.perms:(a.permissions||[]),"editPerm")+
+      '<div class="xactions" style="margin-top:12px"><button type="button" class="ab ok" data-saveperms="'+a.id+'">'+t("save")+'</button><button type="button" class="ab" id="aEditPermsCancel">'+t("cancel")+'</button></div>';
+  else h+='<div class="tm2-kv"><span>'+GX("admCountriesL")+'</span><span>'+aaCsTxt(a)+'</span><span>'+t("permissionsL")+'</span><span class="chips">'+aaPermChips(a)+'</span></div>'+(sup?'':'<div class="aa-pages" style="margin-top:12px">'+aaPagesHtml(a.permissions||[])+'</div>');
+  h+='</div></section>';
+  // activity
+  h+='<section class="tm2-card"><h3>'+aaL({ar:"آخر النشاط",en:"Recent activity",de:"Letzte Aktivität"})+'<button type="button" class="ab" data-aagoaudit="'+a.id+'">'+aaL({ar:"السجل الكامل",en:"Full log",de:"Ganzes Protokoll"})+'</button></h3><div class="in">'+aaActHtml(a.id)+'</div></section>';
+  h+='</div><div>';
+  // security
+  h+='<section class="tm2-card"><h3>'+aaL({ar:"الأمان والدخول",en:"Security and sign-in",de:"Sicherheit"})+'</h3><div class="in">';
+  h+='<div class="tm2-line"><div><b>'+aaL({ar:"الدخول",en:"Sign-in",de:"Anmeldung"})+'</b><small>'+
+      (+a.locked_secs>0?aaL({ar:"مقفول {m} بعد محاولات خاطئة.",en:"Locked for {m} after wrong attempts.",de:"{m} gesperrt."}).replace("{m}",L==="ar"?arCount(Math.max(1,Math.ceil(a.locked_secs/60)),["دقيقة","دقيقتين","دقائق","دقيقة"]):Math.max(1,Math.ceil(a.locked_secs/60))+" min"):
+       a.last_login?aaL({ar:"آخر دخول",en:"Last sign-in",de:"Letzte Anmeldung"})+' '+when(a.last_login):aaL({ar:"لم يسجّل الدخول بعد.",en:"Has not signed in yet.",de:"Noch nie angemeldet."}))+'</small></div>'+
+      (+a.locked_secs>0?'<button type="button" class="ab" data-aaunlock="'+a.id+'">'+aaL({ar:"فكّ القفل",en:"Unlock",de:"Entsperren"})+'</button>':'')+'</div>';
+  if(!sup){
+    h+='<div class="tm2-line"><div><b>'+t("password")+'</b><small>'+(a.has_password===false?aaL({ar:"لا توجد كلمة مرور: لا يستطيع الدخول.",en:"No password: cannot sign in.",de:"Kein Passwort."}):a.must_change?aaL({ar:"سيختار كلمة مرور جديدة عند دخوله القادم.",en:"Will choose a new password at the next sign-in.",de:"Wählt beim nächsten Login ein neues Passwort."}):aaL({ar:"اختارها بنفسه. لا يعرفها أحد غيره.",en:"Chosen by them; nobody else knows it.",de:"Selbst gewählt."}))+'</small></div>'+
+      (pwOpen?'':'<button type="button" class="ab" data-aapw="'+a.id+'">'+aaL({ar:"كلمة مرور مؤقتة",en:"Temporary password",de:"Temporäres Passwort"})+'</button>')+
+      (a.must_change&&!pwOpen?'<button type="button" class="ab" data-aamc="0">'+aaL({ar:"إلغاء الطلب",en:"Cancel request",de:"Abbrechen"})+'</button>':'')+'</div>';
+    if(pwOpen) h+='<div class="tm2-pwbox">'+pwPair("aaTp",{gen:true})+
+      '<label class="xcheck" style="margin-top:8px"><input type="checkbox" id="aaTpMust"'+(ADM.aaPwMust===false?'':' checked')+'><span>'+aaL({ar:"اطلب منه اختيار كلمة مرور خاصة به عند الدخول (يُنصح به)",en:"Ask them to choose their own password at sign-in (recommended)",de:"Beim Login eigenes Passwort wählen lassen (empfohlen)"})+'</span></label>'+
+      '<div class="aa-hint">'+aaL({ar:"الحفظ يفكّ القفل إن وُجد ويُخرجه من كل أجهزته. أعطه الكلمة بنفسك.",en:"Saving lifts any lock and signs them out everywhere. Hand it over yourself.",de:"Speichern entsperrt und meldet überall ab."})+'</div>'+
+      '<div class="xactions" style="margin-top:10px"><button type="button" class="ab ok" id="aaTpSave">'+t("savePass")+'</button><button type="button" class="ab" id="aaTpCancel">'+t("cancel")+'</button></div></div>';
+  }
+  h+='<div class="tm2-line"><div><b>'+aaL({ar:"الأجهزة",en:"Devices",de:"Geräte"})+'</b><small>'+(+a.sessions>0?aaL({ar:"داخل الآن على {n}.",en:"Signed in on {n}.",de:"Angemeldet auf {n}."}).replace("{n}",aaDevices(+a.sessions)):aaL({ar:"غير داخل على أي جهاز الآن.",en:"Not signed in anywhere.",de:"Nirgends angemeldet."}))+'</small></div>'+
+      (+a.sessions>0&&!me&&!sup?'<button type="button" class="ab bad" data-aarevoke="'+a.id+'">'+aaL({ar:"خروج من كل الأجهزة",en:"Sign out everywhere",de:"Überall abmelden"})+'</button>':'')+'</div>';
+  h+='<div class="tm2-line"><div><b>Telegram</b><small>'+(a.tg_paired?'✓ '+GX("tmPaired")+(a.tg_name?' · '+esc(a.tg_name):''):GX("tmNotPaired"))+'</small></div>'+
+      '<span style="font-size:12.5px;color:var(--grey)">'+esc(GX("tmAlerts"))+'</span><label class="xswitch" title="'+esc(GX("tmAlerts"))+'"><input type="checkbox" data-tmnotify="'+a.id+'"'+(a.notify_tg!==false?' checked':'')+(sup&&!me?' disabled':'')+' aria-label="'+esc(GX("tmAlerts"))+'"><i></i></label>'+
+      (a.tg_paired?'<button type="button" class="ab" data-aaunpair="'+a.id+'">'+GX("tmUnpair")+'</button>':'')+'</div>';
+  h+='</div></section>';
+  // danger zone
+  if(!sup&&!me) h+='<section class="tm2-card danger"><h3>'+aaL({ar:"إجراءات حساسة",en:"Danger zone",de:"Gefahrenzone"})+'</h3><div class="in">'+
+      '<div class="tm2-line"><div><b>'+(st==="suspended"?aaL({ar:"إعادة التفعيل",en:"Restore access",de:"Wieder aktivieren"}):aaL({ar:"إيقاف مؤقت",en:"Suspend",de:"Pausieren"}))+'</b><small>'+aaL({ar:"يمنعه من دخول اللوحة فوراً، مع حفظ صلاحياته ودوله لإعادته بضغطة.",en:"Blocks panel access at once; permissions and countries are kept for a one-click restore.",de:"Sperrt sofort; Rechte bleiben erhalten."})+'</small></div>'+
+        '<button type="button" class="ab '+(st==="suspended"?'ok':'bad')+'" data-aasusp="'+(st==="suspended"?0:1)+'">'+(st==="suspended"?aaL({ar:"إعادة التفعيل",en:"Restore",de:"Aktivieren"}):aaL({ar:"إيقاف",en:"Suspend",de:"Pausieren"}))+'</button></div>'+
+      '<div class="tm2-line"><div><b>'+t("removeAdmin")+'</b><small>'+aaL({ar:"يعود عضواً عادياً. حسابه وإعلاناته تبقى كما هي.",en:"Goes back to a normal member; account and listings stay.",de:"Wird wieder normales Mitglied."})+'</small></div>'+
+        '<button type="button" class="ab bad" data-aaremove="'+a.id+'">'+t("removeAdmin")+'</button></div></div></section>';
+  return h+'</div></div>' }
+
+// ── add-admin wizard: who → countries → permissions → review ──
+var AA_STEPS=[{ar:"الشخص",en:"Person",de:"Person"},{ar:"الدول",en:"Countries",de:"Länder"},{ar:"الصلاحيات",en:"Permissions",de:"Rechte"},{ar:"مراجعة",en:"Review",de:"Prüfen"}];
+function aaStepOk(A,n){ return n===1?aaWhoOk(A)&&(A.mode!=="new"||A.pass===A.pass2):n===2?A.cs.length>0:n===3?true:false }
+function aaWizHtml(A){ var s=A.step||1;
+  var h='<button type="button" class="tm2-back" id="aaClose">'+(L==="ar"?"→":"←")+' '+aaL({ar:"المشرفون",en:"Admins",de:"Admins"})+'</button>'+
+    '<div class="tm2-head"><div><h2 style="margin:0;font-size:20px;color:var(--ink)">'+aaL({ar:"إضافة مشرف",en:"Add an admin",de:"Admin hinzufügen"})+'</h2></div></div>'+
+    '<ol class="tm2-steps">'+AA_STEPS.map(function(x,i){ var n=i+1; return '<li class="'+(n===s?'on':n<s?'done':'')+'"'+(n===s?' aria-current="step"':'')+'><i>'+(n<s?'✓':n)+'</i>'+esc(aaL(x))+'</li>' }).join("")+'</ol>'+
+    '<div class="tm2-card aa-panel" id="aaPanel" style="padding:0"><div class="in">';
+  if(s===1){
+    h+='<div class="aa-seg"><button type="button" data-aamode="member" class="'+(A.mode!=="new"?'on':'')+'">'+aaL({ar:"عضو عنده حساب على بلكون",en:"A member with an account",de:"Mitglied mit Konto"})+'</button><button type="button" data-aamode="new" class="'+(A.mode==="new"?'on':'')+'">'+aaL({ar:"شخص جديد (حساب جديد)",en:"A new person (new account)",de:"Neue Person (neues Konto)"})+'</button></div>';
+    if(A.mode!=="new"){
+      if(A.sel) h+='<div class="aa-picked"><span class="ava2">'+esc((A.sel.name||"?").charAt(0))+'</span><span class="aa-mi"><b>'+esc(aaWho(A)||"—")+'</b><small><span class="ltr">'+esc([A.sel.member_no,A.sel.phone].filter(Boolean).join(" · "))+'</span>'+(aaAcct(A.sel.account_type)?' · '+esc(aaAcct(A.sel.account_type)):'')+'</small></span><button type="button" class="ab" id="aaUnpick">'+aaL({ar:"تغيير",en:"Change",de:"Ändern"})+'</button></div>';
+      else h+='<div class="aa-search"><input id="aaQ" type="search" class="noguard" autocomplete="off" placeholder="'+esc(aaL({ar:"اكتب الاسم أو رقم الهاتف أو رقم العضوية…",en:"Type a name, phone or member number…",de:"Name, Telefon oder Mitgliedsnummer…"}))+'" value="'+escOnce(A.q||"")+'"><div class="aa-res" id="aaRes">'+aaResHtml(A)+'</div></div>';
+    } else h+='<div class="aa-new"><div class="fl"><label class="req" for="aaName">'+GX("naNameL")+'</label><input id="aaName" autocomplete="off" value="'+escOnce(A.name||"")+'"></div>'+
+      '<div class="fl"><label class="req" for="aaPhone">'+t("mobile")+'</label><div class="pw">'+ccSelect("aaCC",A.cc||phoneCC())+'<input id="aaPhone" inputmode="numeric" autocomplete="off" value="'+escOnce(A.phone||"")+'"></div></div>'+
+      pwPair("aaPw",{gen:true,label:aaL({ar:"كلمة مرور مؤقتة",en:"Temporary password",de:"Temporäres Passwort"})})+'<div class="aa-hint">'+aaL({ar:"أعطها له بنفسك. عند أول دخول سيُطلب منه اختيار كلمة مرور خاصة به، فلا يعرفها أحد غيره.",en:"Hand it over yourself. At the first sign-in they must choose their own password, so nobody else knows it.",de:"Beim ersten Login wählt er ein eigenes Passwort."})+'</div></div>';
+  } else if(s===2) h+='<div id="aaCs">'+aaCountriesHtml(A.cs,"aaCountry")+'</div><div class="aa-hint">'+aaL({ar:"لا يرى ولا يدير إلا الدول التي تختارها. دولة واحدة على الأقل.",en:"They only see and manage the chosen countries. At least one.",de:"Nur die gewählten Länder. Mindestens eines."})+'</div>';
+  else if(s===3) h+='<div id="aaPerms">'+aaPermsHtml(A.perms,"aaPerm")+'</div>';
+  else { var pa={permissions:A.perms};
+    h+='<div class="tm2-rev"><span>'+aaL({ar:"الشخص",en:"Person",de:"Person"})+'</span><span><b>'+esc(aaWho(A))+'</b> <span class="ltr" style="color:var(--grey)">'+esc(A.mode==="new"?"+"+String(A.cc||phoneCC()).replace(/\D/g,"")+" "+String(A.phone||"").replace(/\D/g,""):[A.sel&&A.sel.phone,A.sel&&A.sel.member_no].filter(Boolean).join(" · "))+'</span><br><small style="color:var(--grey)">'+(A.mode==="new"?aaL({ar:"حساب جديد. يختار كلمة مروره عند أول دخول.",en:"New account; chooses their password at the first sign-in.",de:"Neues Konto."}):aaL({ar:"عضو موجود. يدخل بكلمة مرور حسابه.",en:"Existing member; signs in with their account password.",de:"Bestehendes Mitglied."}))+'</small>'+
+        (A.mode!=="new"&&A.sel&&A.sel.has_password===false?'<br><small style="color:var(--danger)">'+aaL({ar:"ليس لديه كلمة مرور: بعد الإضافة ضع له كلمة مؤقتة من صفحته.",en:"No password yet: set a temporary one on their page after adding.",de:"Kein Passwort: danach temporäres setzen."})+'</small>':'')+'</span>'+
+      '<span>'+GX("admCountriesL")+'</span><span>'+A.cs.map(function(c){ return flagOf(c)+' '+esc(aaCname(c)) }).join("، ")+'</span>'+
+      '<span>'+t("permissionsL")+'</span><span class="chips">'+aaPermChips(pa)+'</span>'+
+      '<span>'+aaL({ar:"القائمة",en:"Menu",de:"Menü"})+'</span><span>'+aaPagesHtml(A.perms)+'</span></div>';
+  }
+  h+='</div><div class="tm2-foot">'+(A.msg?'<div class="aa-err" id="aaErr" role="alert">'+esc(A.msg)+'</div>':'')+
+    (s>1?'<button type="button" class="ab" id="aaPrev">'+aaL({ar:"السابق",en:"Back",de:"Zurück"})+'</button>':'<button type="button" class="ab" id="aaClose2">'+t("cancel")+'</button>')+
+    (s<4?'<button type="button" class="btn-n" id="aaNext">'+aaL({ar:"التالي",en:"Next",de:"Weiter"})+'</button>':'<button type="button" class="btn-n" id="aaSave"'+(A.busy?' disabled':'')+'>'+(A.busy?'…':aaL({ar:"إضافة المشرف",en:"Add admin",de:"Admin hinzufügen"}))+'</button>')+'</div></div>';
+  return h }
+
+function admAdminsHtml(){ aaCss(); aaCss2(); admUiCss(); var admins=ADM.admins||[], A=ADM.aa;
+  var body;
+  if(A) body=aaWizHtml(A);
+  else if(ADM.aaView){ var a=admins.filter(function(x){ return x.id===ADM.aaView })[0]; body=a?aaDetailHtml(a):(ADM._adminsDone?(ADM.aaView=null,null):'<div class="done2"><b>'+t("loading")+'</b></div>') }
+  if(!body) body='<div class="tm2-head"><p>'+aaL({ar:"كل مشرف يرى ويدير فقط الدول والصفحات التي تختارها له. اضغط على أي مشرف لترى صفحته.",en:"Each admin sees and manages only the countries and pages you choose. Click an admin to open their page.",de:"Jeder Admin sieht nur die gewählten Länder und Seiten."})+'</p>'+
+      '<button type="button" class="btn-n" id="aaOpen">+ '+aaL({ar:"إضافة مشرف",en:"Add admin",de:"Admin hinzufügen"})+'</button></div>'+aaListHtml(admins)+
+    '<details class="aa-help"><summary>'+aaL({ar:"كيف يصل المشرف تنبيهات تيليغرام؟",en:"How do admins get Telegram alerts?",de:"Telegram-Benachrichtigungen?"})+'</summary><div>'+GX("tmHowPair")+'</div></details>';
+  return '<div class="tm2">'+body+'</div>' }
+
+// keeps ADM.aa in step with what is on screen (only the current step's fields exist), so a redraw or a step change loses nothing
 function aaSync(){ var A=ADM.aa; if(!A) return; var g=function(id){ var e=$("#"+id); return e?e.value:undefined }, v;
-  if(A.mode==="new"){ if((v=g("aaName"))!==undefined) A.name=v; if((v=g("aaCC"))!==undefined) A.cc=v; if((v=g("aaPhone"))!==undefined) A.phone=v; if((v=g("aaPw1"))!==undefined) A.pass=v; if((v=g("aaPw2"))!==undefined) A.pass2=v }
-  else if((v=g("aaQ"))!==undefined) A.q=v;
+  if((v=g("aaName"))!==undefined) A.name=v; if((v=g("aaCC"))!==undefined) A.cc=v; if((v=g("aaPhone"))!==undefined) A.phone=v; if((v=g("aaPw1"))!==undefined) A.pass=v; if((v=g("aaPw2"))!==undefined) A.pass2=v;
+  if((v=g("aaQ"))!==undefined) A.q=v;
   if($("#aaCs")) A.cs=$$(".aaCountry:checked").map(function(c){ return c.value });
   if($("#aaPerms")) A.perms=aaCollect("aaPerm") }
-// small live updates without a redraw: step ticks, group counts, the pages line, the summary
-function aaLive(){ var A=ADM.aa; if(A){ aaSync();
-    [[1,aaWhoOk(A)],[2,A.cs.length>0],[3,A.perms.length>0]].forEach(function(x){ var st=$("#aaStep"+x[0]); if(st){ st.classList.toggle("done",!!x[1]); st.querySelector(".aa-num").textContent=x[1]?"✓":x[0] } });
-    var s=$("#aaSum"); if(s) s.innerHTML=aaSumHtml(A) }
+function aaLive(){ if(ADM.aa) aaSync();
+  var sp=$("[data-saveperms]"); if(sp) ADM.editDraft={id:sp.dataset.saveperms,perms:aaCollect("editPerm"),cs:$$(".editCountry:checked").map(function(c){ return c.value })};
   ["aaPerm","editPerm"].forEach(function(cls){ var box=$('[data-aapages="'+cls+'"]'); if(!box) return; box.innerHTML=aaPagesHtml(aaExpand(aaCollect(cls)));
     $$('[data-aamx="'+cls+'"] .aa-seg2 label').forEach(function(l){ var i=l.querySelector("input"); l.classList.toggle("on",!!(i&&i.checked)) }) });
   $$(".aa-cs label").forEach(function(l){ var i=l.querySelector("input"); if(i) l.classList.toggle("on",i.checked) }) }
-function aaErrText(m){ m=String(m||"");
-  if(/already an admin/i.test(m)) return aaL({ar:"هالشخص مشرف من قبل.",en:"This person is already an admin.",de:"Bereits Admin."});
-  if(/member not found/i.test(m)) return aaL({ar:"ما لقيت هالعضو. ابحث عنه من جديد.",en:"Member not found; search again.",de:"Mitglied nicht gefunden."});
-  if(/country/i.test(m)) return aaL({ar:"اختار دولة وحدة على الأقل.",en:"Choose at least one country.",de:"Mindestens ein Land wählen."});
+function aaErrText(m){ m=String((m&&m.message)||m||"");
+  if(/already an admin/i.test(m)) return aaL({ar:"هذا الشخص مشرف من قبل.",en:"This person is already an admin.",de:"Bereits Admin."});
+  if(/phone already registered/i.test(m)) return aaL({ar:"هذا الرقم مسجّل لعضو من قبل. اختر «عضو عنده حساب» وابحث عنه.",en:"This phone already belongs to a member; choose «A member with an account» and search for them.",de:"Nummer gehört bereits einem Mitglied."});
+  if(/member not found/i.test(m)) return aaL({ar:"لم أجد هذا العضو. ابحث عنه من جديد.",en:"Member not found; search again.",de:"Mitglied nicht gefunden."});
+  if(/at least one country/i.test(m)) return aaL({ar:"اختر دولة واحدة على الأقل.",en:"Choose at least one country.",de:"Mindestens ein Land wählen."});
   return admErrMsg(m) }
+function aaStepErr(A,n){
+  if(n===1){ if(A.mode!=="new") return A.sel?"":aaL({ar:"اختر العضو من نتائج البحث أولاً.",en:"Pick the member from the search results first.",de:"Zuerst das Mitglied wählen."});
+    if(!aaWho(A)) return t("nameRequired"); if(String(A.phone||"").replace(/\D/g,"").length<6) return aaL({ar:"اكتب رقم الهاتف كاملاً.",en:"Enter the full phone number.",de:"Telefonnummer eingeben."});
+    if(String(A.pass||"").length<6) return t("shortPass"); if(A.pass!==A.pass2) return t("noMatch"); return "" }
+  if(n===2) return A.cs.length?"":aaL({ar:"اختر دولة واحدة على الأقل.",en:"Choose at least one country.",de:"Mindestens ein Land wählen."});
+  return "" }
 async function aaSave(){ var A=ADM.aa; if(!A||A.busy) return; aaSync(); A.msg="";
-  var bad=function(n,msg){ A.msg=msg; render(); var st=$("#aaStep"+n); if(st) st.scrollIntoView({block:"center",behavior:"smooth"}) };
-  if(A.mode!=="new" && !A.sel) return bad(1,aaL({ar:"اختار العضو من نتائج البحث أولاً.",en:"Pick the member from the search results first.",de:"Zuerst das Mitglied wählen."}));
-  if(A.mode==="new"){ if(!aaWho(A)) return bad(1,t("nameRequired")); if(String(A.phone||"").replace(/\D/g,"").length<6) return bad(1,aaL({ar:"اكتب رقم الهاتف كامل.",en:"Enter the full phone number.",de:"Telefonnummer eingeben."})); if(String(A.pass||"").length<6) return bad(1,t("shortPass")); if(A.pass!==A.pass2) return bad(1,t("noMatch")) }
-  if(!A.cs.length) return bad(2,aaL({ar:"اختار دولة وحدة على الأقل.",en:"Choose at least one country.",de:"Mindestens ein Land wählen."}));
+  for(var n=1;n<=3;n++){ var e=aaStepErr(A,n); if(e){ A.step=n; A.msg=e; render(); return } }
   A.busy=true; render(); var who=aaWho(A), selId=A.sel&&A.sel.id;
   try{
     if(A.mode==="new") selId=((await rpc("bk_admin_create_admin",{p_token:ADM.token,p_phone:"+"+String(A.cc||phoneCC()).replace(/\D/g,"")+String(A.phone).replace(/\D/g,"").replace(/^0+/,""),p_name:who,p_family:"",p_pass:A.pass,p_permissions:A.perms,p_countries:A.cs}))||{}).id||null;
     else await rpc("bk_admin_promote_member",{p_token:ADM.token,p_user:selId,p_permissions:A.perms,p_countries:A.cs});
-  }catch(e){ A.busy=false; A.msg=aaErrText(e.message); render(); return }
-  ADM.aa=null;
+  }catch(e){ A.busy=false; A.msg=aaErrText(e); if(/phone already/i.test(e.message||"")) A.step=1; render(); return }
+  ADM.aa=null; ADM.aaView=selId||null;
   try{ ADM.admins=(await rpc("bk_admin_list_admins",{p_token:ADM.token}))||[]; ADM._adminsDone=true }catch(e){ ADM._adminsLoaded=false }
-  ADM.aaFlash=selId||((ADM.admins||[]).filter(function(a){ return ((a.name||"")+" "+(a.family_name||"")).trim()===who })[0]||{}).id||null;
-  render(); admToast(aaL({ar:"تمت الإضافة: «{n}» صار مشرف",en:"Done: «{n}» is now an admin",de:"Fertig: «{n}» ist jetzt Admin"}).replace("{n}",who));
-  var c=ADM.aaFlash&&$('[data-aacard="'+ADM.aaFlash+'"]'); if(c) c.scrollIntoView({block:"center",behavior:"smooth"});
-  setTimeout(function(){ ADM.aaFlash=null; $$(".tmcard.aa-flash").forEach(function(x){ x.classList.remove("aa-flash") }) },5000) }
+  if(!ADM.aaView) ADM.aaView=((ADM.admins||[]).filter(function(a){ return aaName(a)===who })[0]||{}).id||null;
+  render(); window.scrollTo(0,0); admToast(aaL({ar:"تمت الإضافة: «{n}» صار مشرفاً",en:"Done: «{n}» is now an admin",de:"Fertig: «{n}» ist jetzt Admin"}).replace("{n}",unesc(who))) }
 async function aaReloadAdmins(){ try{ ADM.admins=(await rpc("bk_admin_list_admins",{p_token:ADM.token}))||[]; ADM._adminsDone=true }catch(e){ ADM._adminsLoaded=false } render() }
-function admAdminsWire(){ var A=ADM.aa;
-  if(A&&A.mode==="new"){ var p1=$("#aaPw1"), p2=$("#aaPw2"); if(p1&&A.pass) p1.value=A.pass; if(p2&&A.pass2) p2.value=A.pass2; if(p1&&A.pass) pwUpdate("aaPw") }   // a redraw keeps the typed password
-  if($("#aaOpen")) $("#aaOpen").onclick=function(){ var sc=admScope(); ADM.aa={mode:"member",q:"",res:null,sel:null,cs:(sc&&sc!=="ALL")?[sc]:[],perms:[],name:"",phone:"",pass:"",cc:phoneCC()}; ADM.editPermsFor=null; ADM.aaAsk=null; render(); var q=$("#aaQ"); if(q) q.focus() };
-  if($("#aaClose")) $("#aaClose").onclick=function(){ ADM.aa=null; render() };
+function aaLoadAct(id,force){ ADM.aaAct=ADM.aaAct||{}; if(!force && ADM.aaAct[id]!==undefined) return;
+  ADM.aaAct[id]=undefined; rpc("bk_admin_audit",{p_token:ADM.token,p_admin:id,p_limit:25}).then(function(r){ ADM.aaAct[id]=Array.isArray(r)?r:[]; if(ADM.tab==="admins"&&ADM.aaView===id) render() }).catch(function(e){ ADM.aaAct[id]={error:e.message||"error"}; if(ADM.aaView===id) render() }) }
+function aaOpenView(id){ ADM.aaView=id; ADM.editPermsFor=null; ADM.editDraft=null; ADM.aaPw=null; ADM.aa=null; aaLoadAct(id,true); render(); window.scrollTo(0,0) }
+// one action on an admin, with the same busy / toast / reload handling everywhere
+async function aaDo(btn,fn,args,okMsg){ if(btn&&btn.disabled) return false; if(btn) btn.disabled=true;
+  try{ var r=await rpc(fn,args); if(r&&r.error) throw new Error(r.error); await aaReloadAdmins(); if(ADM.aaView) aaLoadAct(ADM.aaView,true); if(okMsg) admToast(okMsg); return r||true }
+  catch(e){ if(btn) btn.disabled=false; admToast(aaErrText(e),"bad"); return false } }
+
+function admAdminsWire(){ var A=ADM.aa, a=ADM.aaView&&(ADM.admins||[]).filter(function(x){ return x.id===ADM.aaView })[0], nm=a?unesc(aaName(a)):"";
+  if(a && (ADM.aaAct||{})[a.id]===undefined && !(ADM._aaActAsked||{})[a.id]){ ADM._aaActAsked=ADM._aaActAsked||{}; ADM._aaActAsked[a.id]=1; aaLoadAct(a.id) }
+  // list
+  if($("#aaOpen")) $("#aaOpen").onclick=function(){ var sc=admScope(); ADM.aa={step:1,mode:"member",q:"",res:null,sel:null,cs:(sc&&sc!=="ALL")?[sc]:[],perms:[],name:"",phone:"",pass:"",pass2:"",cc:phoneCC()}; ADM.aaView=null; ADM.editPermsFor=null; render(); window.scrollTo(0,0); var q=$("#aaQ"); if(q) q.focus() };
+  if($("#aaFind")) $("#aaFind").oninput=function(){ ADM.aaQ=this.value; var b=$("#aaRows"); if(b){ b.innerHTML=aaRowsHtml(ADM.admins||[]); wireRows() } };
+  $$("[data-aaf]").forEach(function(b){ b.onclick=function(){ ADM.aaF=this.dataset.aaf; render() } });
+  var wireRows=function(){ $$("[data-aaview]").forEach(function(b){ b.onclick=function(){ aaOpenView(this.dataset.aaview) } }) }; wireRows();
+  // wizard
+  if(A&&A.mode==="new"){ var p1=$("#aaPw1"), p2=$("#aaPw2"); if(p1&&A.pass&&!p1.value) p1.value=A.pass; if(p2&&A.pass2&&!p2.value) p2.value=A.pass2; if(p1&&A.pass) pwUpdate("aaPw") }
+  var closeWiz=function(){ ADM.aa=null; render() };
+  if($("#aaClose")) $("#aaClose").onclick=closeWiz; if($("#aaClose2")) $("#aaClose2").onclick=closeWiz;
   $$("[data-aamode]").forEach(function(b){ b.onclick=function(){ aaSync(); ADM.aa.mode=this.dataset.aamode; ADM.aa.msg=""; render(); var f=$(ADM.aa.mode==="new"?"#aaName":"#aaQ"); if(f) f.focus() } });
   if($("#aaUnpick")) $("#aaUnpick").onclick=function(){ aaSync(); ADM.aa.sel=null; render(); var q=$("#aaQ"); if(q){ q.focus(); q.setSelectionRange(q.value.length,q.value.length) } };
   var wirePicks=function(){ $$("[data-aapick]").forEach(function(b){ b.onclick=function(){ var id=this.dataset.aapick; aaSync(); ADM.aa.sel=(ADM.aa.res||[]).filter(function(m){ return m.id===id })[0]||null; ADM.aa.msg=""; render() } }) };
   wirePicks();
-  // suggestions while typing (from the 2nd letter); only the list redraws so the box keeps focus; the newest answer wins
   if($("#aaQ")) $("#aaQ").oninput=function(){ var P=ADM.aa, q=this.value.trim(); P.q=this.value; clearTimeout(ADM._aaT);
     var box=$("#aaRes"); if(q.length<2){ P.res=null; P.loading=false; if(box) box.innerHTML=aaResHtml(P); return }
     ADM._aaT=setTimeout(async function(){ var seq=(ADM._aaSeq=(ADM._aaSeq||0)+1); P.loading=true; var bx=$("#aaRes"); if(bx&&!P.res) bx.innerHTML=aaResHtml(P);
       var r=null; try{ r=(await rpc("bk_admin_find_member_for_admin",{p_token:ADM.token,p_q:q}))||[] }catch(e){ r=[] }
       if(seq!==ADM._aaSeq) return; P.loading=false; P.res=r; var b2=$("#aaRes"); if(b2){ b2.innerHTML=aaResHtml(P); wirePicks() } },250) };
   if($("#aaQ")) $("#aaQ").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); var first=$("[data-aapick]"); if(first && (ADM.aa.res||[]).length===1) first.click() } };
+  if($("#aaNext")) $("#aaNext").onclick=function(){ aaSync(); var P=ADM.aa, e=aaStepErr(P,P.step||1); if(e){ P.msg=e; render(); var er=$("#aaErr"); if(er) er.scrollIntoView({block:"center"}); return } P.msg=""; P.step=(P.step||1)+1; render(); window.scrollTo(0,0) };
+  if($("#aaPrev")) $("#aaPrev").onclick=function(){ aaSync(); ADM.aa.msg=""; ADM.aa.step=Math.max(1,(ADM.aa.step||1)-1); render(); window.scrollTo(0,0) };
   if($("#aaSave")) $("#aaSave").onclick=aaSave;
-  // typing anywhere in the form keeps the state; ticks update the counts, the pages line and the summary
-  var panel=$("#aaPanel"); if(panel) panel.oninput=function(e){ if(e.target.type!=="checkbox") aaLive() };   // ticks go through their own change handlers (the input event comes first and would undo a group tick)
-  // templates and the table rows, for both the add form and the edit form
+  var panel=$("#aaPanel"); if(panel) panel.oninput=function(e){ if(e.target.type!=="checkbox") aaLive() };
   $$("[data-aarole]").forEach(function(b){ b.onclick=function(){ aaApplyRole(this.dataset.aacls,this.dataset.aarole); aaLive() } });
   $$(".aa-mx input").forEach(function(i){ i.addEventListener("change",aaLive) });
   $$(".aa-cs input").forEach(function(i){ i.addEventListener("change",aaLive) });
   aaLive();
-  // existing admins: edit, and the on-card questions (remove / unpair / new password)
-  $$("[data-editperms]").forEach(function(e){ e.onclick=function(){ ADM.editPermsFor=ADM.editPermsFor===this.dataset.editperms?null:this.dataset.editperms; ADM.aaAsk=null; render() } });
-  if($("#aEditPermsCancel")) $("#aEditPermsCancel").onclick=function(){ ADM.editPermsFor=null; render() };
+  // one admin's page
+  if($("#aaBack")) $("#aaBack").onclick=function(){ ADM.aaView=null; ADM.editPermsFor=null; ADM.aaPw=null; render() };
+  $$("[data-editperms]").forEach(function(e){ e.onclick=function(){ ADM.editPermsFor=this.dataset.editperms; ADM.editDraft=null; ADM.aaPw=null; render() } });
+  if($("#aEditPermsCancel")) $("#aEditPermsCancel").onclick=function(){ ADM.editPermsFor=null; ADM.editDraft=null; render() };
   $$("[data-saveperms]").forEach(function(e){ e.onclick=async function(){ var id=this.dataset.saveperms, btn=this;
     var perms=aaCollect("editPerm"), cs=$$(".editCountry:checked").map(function(c){ return c.value });
-    if(!cs.length){ admToast(aaL({ar:"اختار دولة وحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}),"bad"); return }
-    btn.disabled=true;
-    try{ await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:perms,p_countries:cs}); ADM.editPermsFor=null; await aaReloadAdmins(); admToast(t("savedOk")) }
-    catch(e){ btn.disabled=false; admToast(e.message||"error","bad") } } });
-  $$("[data-tmnotify]").forEach(function(cb){ cb.onchange=async function(){ var id=this.dataset.tmnotify, on=this.checked, box=this; try{ if(id===ADM.meId) await rpc("bk_admin_me_set",{p_token:ADM.token,p_notify:on}); else await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:null,p_countries:null,p_notify:on}); admToast(t("savedOk")) }catch(e){ box.checked=!on; admToast(e.message||"error","bad") } } });
-  $$("[data-aaask]").forEach(function(b){ b.onclick=function(){ var p=this.dataset.aaask.split(":"); ADM.aaAsk={what:p[0],id:p[1]}; ADM.editPermsFor=null; render(); ["aaTp1","aaTp2"].forEach(function(k){ var x=$("#"+k); if(x){ x.value=""; x.type="password" } }); if($("#aaTp1")) pwUpdate("aaTp"); var i=$("#aaTp1"); if(i) i.focus() } });
-  $$("[data-aaunlock]").forEach(function(b){ b.onclick=async function(){ if(b.disabled) return; b.disabled=true; try{ await rpc("bk_admin_unlock",{p_token:ADM.token,p_user:b.dataset.aaunlock}); await aaReloadAdmins(); admToast(aaL({ar:"فُكّ القفل. يمكنه الدخول الآن.",en:"Unlocked. They can sign in now.",de:"Entsperrt."})) }catch(e){ b.disabled=false; admToast(e,"bad") } } });
-  $$("[data-aano]").forEach(function(b){ b.onclick=function(){ ADM.aaAsk=null; render() } });
-  if($("#aaTp2")) $("#aaTp2").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); var y=$('[data-aayes^="pw:"]'); if(y) y.click() } };
-  $$("[data-aayes]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.aayes.split(":"), what=p[0], id=p[1], btn=this;
-    if(what==="pw"){ var np=pwPairRead("aaTp"); if(np.err){ admToast(np.err,"bad"); return } var pw=np.pw }
-    btn.disabled=true;
-    if(what==="enter"){ try{ var r=await rpc("bk_admin_login_as_admin",{p_token:ADM.token,p_admin:id}); if(!r||!r.token) throw new Error(r&&r.error==="super"?aaL({ar:"ما فيك تدخل لوحة مشرف رئيسي.",en:"Not possible for a super admin.",de:"Nicht für Super-Admins."}):(r&&r.error)||"error");
-        try{ localStorage.setItem("balkoun_adm_home",ADM.token); localStorage.setItem("balkoun_adm_as",((r.name||"")+" "+(r.family_name||"")).trim()); localStorage.setItem("balkoun_adm",r.token) }catch(x){ throw new Error("storage") }
-        location.href="/admin" }catch(e){ btn.disabled=false; admToast(e.message||"error","bad") } return }
-    try{
-      if(what==="remove") await rpc("bk_admin_remove_admin",{p_token:ADM.token,p_admin:id});
-      else if(what==="unpair"){ await rpc("bk_admin_tg_unpair",{p_token:ADM.token,p_admin:id}); ADM._meLoaded=false }
-      else if(what==="pw") await rpc("bk_admin_reset_password",{p_token:ADM.token,p_user:id,p_new_pass:pw});
-      ADM.aaAsk=null; await aaReloadAdmins(); admToast(what==="pw"?aaL({ar:"حُفظت كلمة المرور وفُكّ القفل. أعطها لصاحبها.",en:"Password saved and lock lifted. Hand it over.",de:"Passwort gespeichert."}):t("savedOk"));
-    }catch(e){ btn.disabled=false; admToast((what==="remove"?t("removeAdminFailed")+": ":"")+admErrMsg(e),"bad") } } });
+    if(!cs.length){ admToast(aaL({ar:"اختر دولة واحدة على الأقل",en:"Choose at least one country",de:"Mindestens ein Land wählen"}),"bad"); return }
+    ADM.editPermsFor=null; if(!(await aaDo(btn,"bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:perms,p_countries:cs},t("savedOk")))){ ADM.editPermsFor=id; ADM.editDraft={id:id,perms:perms,cs:cs}; render() } else ADM.editDraft=null } });
+  $$("[data-tmnotify]").forEach(function(cb){ cb.onchange=async function(){ var id=this.dataset.tmnotify, on=this.checked, box=this; try{ if(id===ADM.meId) await rpc("bk_admin_me_set",{p_token:ADM.token,p_notify:on}); else await rpc("bk_admin_set_permissions",{p_token:ADM.token,p_admin:id,p_permissions:null,p_countries:null,p_notify:on}); box.defaultChecked=on; admToast(t("savedOk")) }catch(e){ box.checked=!on; admToast(e,"bad") } } });
+  $$("[data-aaunlock]").forEach(function(b){ b.onclick=function(){ aaDo(b,"bk_admin_unlock",{p_token:ADM.token,p_user:b.dataset.aaunlock},aaL({ar:"فُكّ القفل. يمكنه الدخول الآن.",en:"Unlocked. They can sign in now.",de:"Entsperrt."})) } });
+  if($("#aaTpMust")) $("#aaTpMust").onchange=function(){ ADM.aaPwMust=this.checked };
+  $$("[data-aapw]").forEach(function(b){ b.onclick=function(){ ADM.aaPw=this.dataset.aapw; ADM.aaPwMust=true; ADM.editPermsFor=null; render(); ["aaTp1","aaTp2"].forEach(function(k){ var x=$("#"+k); if(x){ x.value=""; x.type="password" } }); pwUpdate("aaTp"); var i=$("#aaTp1"); if(i) i.focus() } });
+  if($("#aaTpCancel")) $("#aaTpCancel").onclick=function(){ ADM.aaPw=null; render() };
+  if($("#aaTp2")) $("#aaTp2").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); var y=$("#aaTpSave"); if(y) y.click() } };
+  if($("#aaTpSave")) $("#aaTpSave").onclick=async function(){ var btn=this; if(btn.disabled||!a) return; var np=pwPairRead("aaTp"); if(np.err){ admToast(np.err,"bad"); return }
+    var must=!!($("#aaTpMust")||{}).checked; btn.disabled=true;
+    try{ await rpc("bk_admin_reset_password",{p_token:ADM.token,p_user:a.id,p_new_pass:np.pw}) }
+    catch(e){ btn.disabled=false; admToast(aaErrText(e),"bad"); return }
+    try{ await rpc("bk_admin_set_must_change",{p_token:ADM.token,p_admin:a.id,p_on:must}) }
+    catch(e){ ADM.aaPw=null; await aaReloadAdmins(); admToast(aaL({ar:"حُفظت كلمة المرور، لكن لم يُحفظ طلب تغييرها عند الدخول. جرّب «كلمة مرور مؤقتة» مرة أخرى.",en:"The password was saved, but the «change at sign-in» request was not. Try again.",de:"Passwort gespeichert, aber die Änderungsanforderung nicht."}),"bad"); return }
+    ADM.aaPw=null; await aaReloadAdmins(); aaLoadAct(a.id,true);
+    admToast(must?aaL({ar:"حُفظت الكلمة المؤقتة. أعطها له؛ سيختار كلمته عند الدخول.",en:"Temporary password saved. Hand it over; they choose their own at sign-in.",de:"Temporäres Passwort gespeichert."}):aaL({ar:"حُفظت كلمة المرور وفُكّ القفل. أعطها لصاحبها.",en:"Password saved and lock lifted. Hand it over.",de:"Passwort gespeichert."})) };
+  $$("[data-aamc]").forEach(function(b){ b.onclick=function(){ if(a) aaDo(b,"bk_admin_set_must_change",{p_token:ADM.token,p_admin:a.id,p_on:false},t("savedOk")) } });
+  $$("[data-aarevoke]").forEach(function(b){ b.onclick=async function(){ if(!a) return;
+    if(!(await admConfirm({title:aaL({ar:"إخراج «{n}» من كل الأجهزة؟",en:"Sign «{n}» out everywhere?",de:"«{n}» überall abmelden?"}).replace("{n}",nm),html:esc(aaL({ar:"تنتهي كل جلساته في اللوحة الآن، ويحتاج لتسجيل الدخول من جديد بكلمة مروره.",en:"All their panel sessions end now; they sign in again with their password.",de:"Alle Sitzungen enden sofort."})),ok:aaL({ar:"خروج من كل الأجهزة",en:"Sign out everywhere",de:"Überall abmelden"}),danger:true}))) return;
+    var r=await aaDo(b,"bk_admin_revoke_sessions",{p_token:ADM.token,p_admin:a.id}); if(r) admToast(aaL({ar:"خرج من {n}.",en:"Signed out of {n}.",de:"Abgemeldet: {n}."}).replace("{n}",aaDevices(+(r.signed_out||0)))) } });
+  $$("[data-aaunpair]").forEach(function(b){ b.onclick=async function(){ if(!a) return;
+    if(!(await admConfirm({title:aaL({ar:"فكّ ربط تيليغرام عن «{n}»؟",en:"Unpair Telegram from «{n}»?",de:"Telegram trennen?"}).replace("{n}",nm),html:esc(aaL({ar:"تتوقف تنبيهاته حتى يربط من جديد.",en:"Alerts stop until they pair again.",de:"Benachrichtigungen stoppen."})),ok:GX("tmUnpair"),danger:true}))) return;
+    ADM._meLoaded=false; aaDo(b,"bk_admin_tg_unpair",{p_token:ADM.token,p_admin:a.id},t("savedOk")) } });
+  $$("[data-aasusp]").forEach(function(b){ b.onclick=async function(){ if(!a) return; var on=this.dataset.aasusp==="1";
+    if(on && !(await admConfirm({title:aaL({ar:"إيقاف «{n}» مؤقتاً؟",en:"Suspend «{n}»?",de:"«{n}» pausieren?"}).replace("{n}",nm),html:esc(aaL({ar:"يخرج من اللوحة فوراً ولا يستطيع الدخول حتى تعيد تفعيله. صلاحياته ودوله تبقى محفوظة.",en:"They are signed out at once and cannot sign in until you restore them. Permissions and countries are kept.",de:"Sofort abgemeldet; Rechte bleiben."})),ok:aaL({ar:"إيقاف",en:"Suspend",de:"Pausieren"}),danger:true}))) return;
+    aaDo(b,"bk_admin_set_suspended",{p_token:ADM.token,p_admin:a.id,p_on:on},on?aaL({ar:"أُوقف «{n}».",en:"«{n}» suspended.",de:"Pausiert."}).replace("{n}",nm):aaL({ar:"أُعيد تفعيل «{n}».",en:"«{n}» restored.",de:"Wieder aktiv."}).replace("{n}",nm)) } });
+  $$("[data-aaremove]").forEach(function(b){ b.onclick=async function(){ if(!a) return;
+    if(!(await admConfirm({title:aaL({ar:"إزالة صلاحية الإدارة عن «{n}»؟",en:"Remove admin rights from «{n}»?",de:"Admin-Rechte entfernen?"}).replace("{n}",nm),html:esc(aaL({ar:"يعود عضواً عادياً وتُحذف صلاحياته ودوله. حسابه وإعلاناته تبقى. لإيقافه مؤقتاً فقط استعمل «إيقاف».",en:"They become a normal member; permissions and countries are cleared. Account and listings stay. To pause only, use «Suspend».",de:"Wird normales Mitglied."})),ok:t("removeAdmin"),danger:true,typed:unesc(a.name||"")||nm}))) return;
+    if(await aaDo(b,"bk_admin_remove_admin",{p_token:ADM.token,p_admin:a.id},aaL({ar:"أُزيلت الصلاحية. «{n}» عضو عادي الآن.",en:"Removed. «{n}» is a normal member now.",de:"Entfernt."}).replace("{n}",nm))){ ADM.aaView=null; render() } } });
+  $$("[data-aagoaudit]").forEach(function(b){ b.onclick=function(){ ADM.auditF=Object.assign({},ADM.auditF,{admin:this.dataset.aagoaudit}); ADM._auditLoaded=false; admGo("audit") } });
+  $$("[data-aaenter]").forEach(function(b){ b.onclick=async function(){ if(!a||b.disabled) return;
+    if(!(await admConfirm({title:aaL({ar:"الدخول إلى لوحة «{n}»؟",en:"Open «{n}»'s panel?",de:"Panel von «{n}» öffnen?"}).replace("{n}",nm),html:esc(aaL({ar:"تدخل لوحته دون كلمة مرور لمدة ساعتين، وترى فقط ما يراه هو. كل ما تفعله يُسجّل باسمه. ترجع لحسابك من الشريط في الأعلى.",en:"You open their panel without a password for 2 hours and see only what they see. Anything you do is logged under their name. Return from the bar at the top.",de:"2 Stunden, protokolliert unter seinem Namen."})),ok:aaL({ar:"ادخل",en:"Open",de:"Öffnen"})}))) return;
+    b.disabled=true;
+    try{ var r=await rpc("bk_admin_login_as_admin",{p_token:ADM.token,p_admin:a.id}); if(!r||!r.token) throw new Error((r&&r.error)||"error");
+      try{ localStorage.setItem("balkoun_adm_home",ADM.token); localStorage.setItem("balkoun_adm_as",aaName(r)); localStorage.setItem("balkoun_adm",r.token) }catch(x){ throw new Error("storage") }
+      location.href="/admin" }catch(e){ b.disabled=false; admToast(aaErrText(e),"bad") } } });
 }
+
+// ── forced password change (a temporary password set by the super admin) ──
+function admMustChangeHtml(){ admUiCss(); aaCss2();
+  return '<div class="wrap adlogin tm2-must" style="padding:56px 18px 80px"><div class="blk"><h3><span class="n">⚑</span>'+aaL({ar:"اختر كلمة مرور جديدة",en:"Choose a new password",de:"Neues Passwort wählen"})+'</h3><div class="in">'+
+    '<p class="hintx" style="margin:0 0 12px;line-height:1.7">'+aaL({ar:"دخلت بكلمة مرور مؤقتة. اختر الآن كلمة خاصة بك لا يعرفها أحد غيرك، ثم تفتح اللوحة.",en:"You signed in with a temporary password. Choose your own now; nobody else will know it. Then the panel opens.",de:"Sie haben ein temporäres Passwort benutzt."})+'</p>'+
+    (ADM.mustTemp?'':'<div class="fl"><label class="req" for="mcOld">'+aaL({ar:"كلمة المرور المؤقتة",en:"Temporary password",de:"Temporäres Passwort"})+'</label>'+pwField("mcOld","current-password")+'</div>')+
+    pwPair("mcNew")+'<button class="btn-n" id="mcSave" style="width:100%;margin-top:6px">'+aaL({ar:"حفظ وفتح اللوحة",en:"Save and open the panel",de:"Speichern und öffnen"})+'</button>'+
+    '<div class="auerr" id="mcErr" role="alert"></div><div class="aun"><a id="mcOut">'+t("logout")+'</a></div></div></div></div>' }
+function admMustChangeWire(){
+  if($("#mcNew2")) $("#mcNew2").onkeydown=function(e){ if(e.key==="Enter"){ e.preventDefault(); $("#mcSave").click() } };
+  if($("#mcOut")) $("#mcOut").onclick=function(){ var tk=ADM.token; if(aaImpHome() && tk!==aaImpHome()){ ADM.mustChange=false; ADM.mustTemp=null; aaImpReturn(); return } ADM.token=null; ADM.mustChange=false; ADM.mustTemp=null; try{ localStorage.removeItem("balkoun_adm") }catch(e){} rpc("bk_admin_logout",{p_token:tk}).catch(function(){}); render() };
+  if($("#mcSave")) $("#mcSave").onclick=async function(){ var btn=this, err=$("#mcErr"); if(btn.disabled) return; if(err) err.textContent="";
+    var old=ADM.mustTemp||(($("#mcOld")||{}).value||""); if(!old){ var o=$("#mcOld"); if(o){ o.classList.add("bad"); o.focus() } return }
+    var np=pwPairRead("mcNew"); if(np.err){ if(err) err.textContent=np.err; return } if(np.pw===old){ if(err) err.textContent=admErrMsg("same"); return }
+    btn.disabled=true; btn.textContent=t("saving");
+    try{ await rpc("bk_admin_change_own_password",{p_token:ADM.token,p_old:old,p_new:np.pw}); ADM.mustChange=false; ADM.mustTemp=null; admToast(aaL({ar:"تم. هذه كلمة مرورك من الآن.",en:"Done. This is your password from now on.",de:"Fertig."})); await adminLoad() }
+    catch(e){ btn.disabled=false; btn.textContent=aaL({ar:"حفظ وفتح اللوحة",en:"Save and open the panel",de:"Speichern und öffnen"}); if(e.message==="badpass"){ ADM.mustTemp=null; render(); var e2=$("#mcErr"); if(e2) e2.textContent=admErrMsg("badpass"); return } if(err) err.textContent=admErrMsg(e) } } }
 // ── inside another admin's panel (2026-11-28): the super admin's own token waits in balkoun_adm_home ──
 function aaImpHome(){ try{ return localStorage.getItem("balkoun_adm_home") }catch(e){ return null } }
 function aaImpReturn(){ var home=aaImpHome(), cur=ADM.token, go=function(){ location.href="/admin" };
@@ -4115,7 +4275,7 @@ function aaImpBar(){ var home=aaImpHome(), main=$(".acontent"); if(!home || !mai
   main.insertBefore(bar,main.firstChild); bar.querySelector("#aaImpBack").onclick=function(){ this.disabled=true; aaImpReturn() } }
 // a session that ends while inside (2 hours) brings you back to your own panel instead of the sign-in page
 (function(){ var orig=window.admSessionEnded; if(typeof orig!=="function" || orig._aa) return;
-  var w=function(tok){ var home=aaImpHome(); if(home && tok!==home){ aaImpReturn(); return } return orig.apply(this,arguments) }; w._aa=true; window.admSessionEnded=w })();
+  var w=function(tok){ ADM.mustChange=false; ADM.mustTemp=null; var home=aaImpHome(); if(home && tok!==home){ aaImpReturn(); return } return orig.apply(this,arguments) }; w._aa=true; window.admSessionEnded=w })();
 try{ if(!localStorage.getItem("balkoun_adm") && localStorage.getItem("balkoun_adm_home")){ localStorage.setItem("balkoun_adm",localStorage.getItem("balkoun_adm_home")); localStorage.removeItem("balkoun_adm_home"); localStorage.removeItem("balkoun_adm_as"); ADM.token=localStorage.getItem("balkoun_adm") } }catch(e){}
 // confirm on the button itself: the first click turns it into «اكبس مرة تانية للتأكيد» for 5 seconds
 function aaTwice(btn){ if(btn._aaSure){ clearTimeout(btn._aaT); btn._aaSure=false; if(btn._aaTxt!=null) btn.textContent=btn._aaTxt; return true }
