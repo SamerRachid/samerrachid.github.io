@@ -363,7 +363,7 @@ async function admAgencyEdit(o){
     if($("#agmSave")) $("#agmSave").onclick=async function(){ var m=$("#agmMsg"); collect(); if(!a.name){ m.style.color="var(--danger)"; m.textContent=GX("f_agName"); return } this.disabled=true; m.style.color=""; m.textContent=t("saving");
       try{ var patch={name:a.name,description:a.description,phone:a.phone,whatsapp:a.whatsapp,email:a.email,website:a.website,address:a.address,gov_names:a.gov_names,area_names:a.area_names,specialties:a.specialties,status:a.status,contact_person:a.contact_person||""}; if(a._newLogo) patch.avatar_url=a._newLogo;
         var r=await DB.rpc("bk_admin_agency_save",{p_token:ADM.token,p_user:uid,p_patch:patch}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="noname"?GX("f_agName"):d.error);
-        admToast(GX("agSavedAdmin")); close(); ADM._agLoaded=false; AGENCIES=null; adminLoad() }
+        admToast(GX("agSavedAdmin")); close(); ADM._agLoaded=false; AGENCIES=null; ADM_AG=null; ADM._agOwn=false; adminLoad() }
       catch(e){ this.disabled=false; m.style.color="var(--danger)"; m.textContent=e.message||"error" } };
   };
   var collect=function(){ if(!$("#agName")) return; a=Object.assign({},a,{name:$("#agName").value.trim(),phone:$("#agPhone").value.trim(),whatsapp:$("#agWa").value.trim(),email:$("#agEmail").value.trim(),website:$("#agWeb").value.trim(),address:$("#agAddress").value.trim(),description:$("#agDesc").value.trim(),contact_person:($("#agContact")||{}).value||"",
@@ -5618,7 +5618,7 @@ function adminListingsBody(d){
 // left out (the server checks again). A bot listing with no member gets the yellow card: link it to a member or make one.
 var OWN_T={sec:{ar:"المعلن",en:"Advertiser",de:"Inserent"},dm:{ar:"راسل",en:"Message",de:"Nachricht"},list:{ar:"إعلاناته",en:"Listings",de:"Anzeigen"},
   more:{ar:"المزيد",en:"More",de:"Mehr"},open:{ar:"افتح ملف العضو",en:"Open member file",de:"Mitgliedsakte öffnen"},edit:{ar:"تعديل بياناته",en:"Edit details",de:"Daten bearbeiten"},
-  agency:{ar:"بيانات المكتب",en:"Office details",de:"Büro-Daten"},notify:{ar:"إرسال إشعار داخل الموقع",en:"Send a site notification",de:"Benachrichtigung senden"},
+  agency:{ar:"بيانات المكتب",en:"Office details",de:"Büro-Daten"},agMk:{ar:"إنشاء مكتب له…",en:"Create an office for them…",de:"Büro für ihn anlegen…"},notify:{ar:"إرسال إشعار داخل الموقع",en:"Send a site notification",de:"Benachrichtigung senden"},
   pub:{ar:"صفحته العامة",en:"Public page",de:"Öffentliche Seite"},rate:{ar:"قيّمه",en:"Rate",de:"Bewerten"},special:{ar:"صلاحيات خاصة",en:"Special rights",de:"Sonderrechte"},
   loginas:{ar:"ادخل بحسابه",en:"Sign in as this member",de:"Als Mitglied anmelden"},pw:{ar:"تغيير كلمة المرور",en:"Change password",de:"Passwort ändern"},
   block:{ar:"حظر العضو",en:"Block member",de:"Mitglied sperren"},unblock:{ar:"فكّ الحظر",en:"Unblock",de:"Entsperren"},del:{ar:"حذف نهائي…",en:"Delete for good…",de:"Endgültig löschen…"},
@@ -5633,6 +5633,12 @@ var OWN_T={sec:{ar:"المعلن",en:"Advertiser",de:"Inserent"},dm:{ar:"راس�
   bot:{ar:"بوت",en:"Bot",de:"Bot"},verified:{ar:"موثّق",en:"verified",de:"verifiziert"},blocked:{ar:"محظور",en:"Blocked",de:"Gesperrt"},
   his:{ar:"إعلاناته",en:"Their listings",de:"Seine Anzeigen"}};
 function ownT(k){ return aaL(OWN_T[k]) }
+// who owns an office page: the agencies list is loaded once in the background the first time a card needs it
+function ownHasAg(u){
+  if(u.account_type==="agency") return true;
+  if(!ADM_AG && can("agencies") && !ADM._agOwn){ ADM._agOwn=true; rpcScoped("bk_admin_agencies",{p_token:ADM.token,p_country:admScope()}).then(function(r){ if(!ADM_AG){ ADM_AG=r||[]; render() } }).catch(function(){ ADM._agOwn=false }) }
+  return (ADM_AG||[]).some(function(a){ return a.user_id===u.id });
+}
 function ownUser(id){ return id?((ADM.data&&ADM.data.users)||[]).filter(function(u){ return u.id===id })[0]||null:null }
 function ownMi(attrs,icon,label,cls){ return '<button type="button" role="menuitem" class="own-mi'+(cls?' '+cls:'')+'" '+attrs+'><span class="own-ic" aria-hidden="true">'+icon+'</span><span>'+label+'</span></button>' }
 // the «⋯» list. ctx "listing": everything (the member drawer is one tap away); ctx "member": the drawer already shows the file
@@ -5641,10 +5647,14 @@ function ownMenu(u,nm,ctx){
   var id=u.id, n=' data-name="'+esc(nm)+'"', inL=ctx==="listing", a=[], s=[], d=[];
   if(inL && canTab("users")) a.push(ownMi('data-uown="'+id+'" data-uact="open"','👤',ownT("open")));
   if(can("users_edit")) a.push(ownMi((inL?'data-uown="'+id+'" data-uact="edit"':'data-uedit="'+id+'"'),'✏️',ownT("edit")));
-  if(can("agencies")) a.push(ownMi('data-uagency="'+id+'"'+n,'🏢',ownT("agency")));
+  // «بيانات المكتب» only for a member who has an office page (by account type, or a page in the agencies list: 5 pages belong to plain members);
+  // anyone else gets «إنشاء مكتب له…» at the end of the group, so it never reads as if he already were an office
+  var hasAg=ownHasAg(u);
+  if(can("agencies") && hasAg) a.push(ownMi('data-uagency="'+id+'"'+n,'🏢',ownT("agency")));
   if(can("notify")) a.push(ownMi('data-umsg="'+id+'"','🔔',ownT("notify")));
   a.push(ownMi('data-byuser="'+id+'"'+n,'↗',ownT("pub")));
   if(can("users_edit")) a.push(ownMi((inL?'data-uown="'+id+'" data-uact="rate"':'data-arate="'+id+'"'),'★',ownT("rate")));
+  if(can("agencies") && !hasAg) a.push(ownMi('data-uagency="'+id+'"'+n,'🏢',ownT("agMk")));
   if(can("login_as")) s.push(ownMi('data-uloginas="'+id+'"'+n+' title="'+esc(GX("uLoginAsHint"))+'"','🔑',ownT("loginas")));
   if(can("passwords")) s.push(ownMi((inL?'data-uown="'+id+'" data-uact="pw"':'data-apw="'+id+'"'),'🔒',ownT("pw")));
   if(inL){
