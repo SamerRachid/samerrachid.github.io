@@ -1161,6 +1161,10 @@ function footer(){
 
 /* hash in the browser so the raw password never leaves the device;
    the database salts and hashes it again before storing.          */
+function lockedMsg(e){ var s=e&&e.data&&e.data.retry_after; var m=s?Math.max(1,Math.ceil(s/60)):15;
+  // Arabic counts: 1 دقيقة واحدة, 2 دقيقتين, 3-10 دقائق, 11+ دقيقة
+  if(L==="ar") return GX("loginLockedN").replace("{m} دقيقة", m===1?"دقيقة واحدة":m===2?"دقيقتين":m<=10?m+" دقائق":m+" دقيقة");
+  return GX("loginLockedN").replace("{m}",m) }
 async function sha(txt){
   var b=new TextEncoder().encode("balkoun:"+txt);
   var h=await crypto.subtle.digest("SHA-256",b);
@@ -1179,7 +1183,7 @@ async function rpc(fn,args){
     // sites silently failing or showing a raw error (the old behaviour: the client kept USER "logged in" and
     // kept retrying the same dead token on every action)
     if(r.data.error==="unauthorised" && MEMBER_FNS[fn] && USER) sessionExpired();
-    throw new Error(r.data.error);
+    var er=new Error(r.data.error); er.data=r.data; throw er;
   }
   // several functions hand back the caller's own profile without the token — keep the session
   if(r.data && USER && USER.token && !r.data.token && r.data.id===USER.id && r.data.phone) r.data.token=USER.token;
@@ -1764,7 +1768,7 @@ function card(x,i,isListView){
  var showFeatBadge = x.featured && SITE.featured_badge_enabled!==false;
  var newHours = SITE.new_badge_hours!=null ? SITE.new_badge_hours : 24;
  var isNew = x.createdAt && newHours>0 && (Date.now()-new Date(x.createdAt).getTime()) < newHours*3600000;
- var typeName = D.TYPES[x.t]?D.TYPES[x.t][li()]:"", condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
+ var typeName = typeNm(x), condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
  var isLand = secOf(x.t)==="land";
  var saved = SAVED.indexOf(String(x.id))>-1;
 
@@ -1824,7 +1828,7 @@ if(!window._cardActBound){ window._cardActBound=true;
     if(!dig) return;
     if(DB) DB.rpc("bk_contact",{p_listing:x.id,p_user:(USER&&USER.id)||null,p_kind:kind}).then(null,function(){});
     if(kind==="call"){ location.href="tel:"+String(x.tel).replace(/\s/g,""); return }
-    var lbl=D.TYPES[x.t]?D.TYPES[x.t][li()]:"", ctx=lbl+" "+x.m2+" "+t("sqm")+" — "+aN(x.a)+(L==="ar"?"، ":", ")+gN(x.g)+" (BK-"+x.id+")";
+    var lbl=unesc(typeNm(x)), ctx=lbl+" "+x.m2+" "+t("sqm")+" — "+aN(x.a)+(L==="ar"?"، ":", ")+gN(x.g)+" (BK-"+x.id+")";
     window.open("https://wa.me/"+dig+"?text="+encodeURIComponent(t("waHi")+" "+ctx),"_blank") },true);
 }
 
@@ -2092,7 +2096,7 @@ function rsMapInit(){
 // pin click: a mini card over the pin (photo, price, title, area, "view listing") and the matching card highlighted and
 // scrolled into view; if that card is on another results page, that page is shown first
 function rsMiniCard(x){
-  var photos=(x.photos&&x.photos.length)?x.photos:(x.cover?[x.cover]:[]), cover=(x.thumbs&&x.thumbs[0])||photos[0]||null, typeName=D.TYPES[x.t]?D.TYPES[x.t][li()]:"";
+  var photos=(x.photos&&x.photos.length)?x.photos:(x.cover?[x.cover]:[]), cover=(x.thumbs&&x.thumbs[0])||photos[0]||null, typeName=typeNm(x);
   return '<div class="rs-mini">'+(cover?'<img src="'+cover+'" alt="">':'<div class="rs-mini-np">'+t("photos")+'</div>')+
     '<div class="rs-mini-b"><b class="ltr">'+money(x.p,x)+'</b><div class="rs-mini-t">'+typeName+m2Txt(x," ")+'</div><div class="rs-mini-l">'+aN(x.a)+(L==="ar"?"، ":", ")+gN(x.g)+(x._approx?' · '+GX("mapApprox"):'')+'</div>'+
     '<button type="button" class="rs-mini-go" data-rsgo="'+x.id+'">'+GX("rsOpenListing")+'</button></div></div>' }
@@ -2278,7 +2282,7 @@ function listing(id){
  var nAll = IMGS.length+VOFF; if(GI>=nAll) GI=0;
  var onVid = !!(VOFF && GI===VIDX && !GVID_OFF), pi = GI<IMGS.length ? GI : 0, curImg = GI<IMGS.length ? IMGS[GI] : (VIDS.length?(VIDS[0].poster||""):"");
  var I=LICON, ar=L==="ar", isRent=x.d==="rent", hasFl=hasFloor(x);
- var typeName=D.TYPES[x.t]?D.TYPES[x.t][li()]:"", condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
+ var typeName=typeNm(x), condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
  var deedName=D.TABU[x.tb]?D.TABU[x.tb][li()]:"";
  var m2=function(){ return m2Txt(x) };
 
@@ -2421,8 +2425,8 @@ function listing(id){
 
  return '<div class="crumb crumb-l"><div class="wrap"><a class="crumb-back" data-back="1" href="#" role="button">'+(rtlNow()?'→':'←')+' '+GX("navBack")+'</a><a data-go="home">'+t("home")+'</a><i>›</i>'+
   '<a data-go="search" data-gov="'+x.g+'">'+gN(x.g)+'</a><i>›</i>'+aN(x.a)+'</div></div>'+
- '<div class="wrap lpage'+(VLB_OPEN&&VIDS.length?' vlb-on':lb?' lb-on':'')+'">'+lb+ownTopHtml(x,isOwnL,ownPanel)+
-  '<div class="lgrid"><div class="lmain">'+gal+head+facts+
+ '<div class="wrap lpage'+(VLB_OPEN&&VIDS.length?' vlb-on':lb?' lb-on':'')+'">'+lb+
+  '<div class="lgrid"><div class="lmain">'+ownTopHtml(x,isOwnL,ownPanel)+gal+head+facts+
    '<section class="lsec"><h2>'+t("descH")+'</h2><div class="ldesc">'+dsOf(x)+'</div></section>'+
    details+amen+deed+util+map+svcForListing(x)+
   '</div>'+side+'</div></div>'+
@@ -2608,7 +2612,8 @@ function post(){
    '<label><input type="radio" name="dl" value="share"><span>'+GX("shareBadge")+'</span></label></div></div>'+
   '<div class="fl" style="margin-bottom:0"><label class="req">'+t("ptype")+'</label><select id="ptype">'+
    Object.keys(D.TYPES).map(function(k){return '<option value="'+k+'">'+D.TYPES[k][li()]+'</option>'}).join("")+
-   '</select></div></div></div>'+
+   '</select></div>'+
+  '<div class="fl" style="margin:14px 0 0"><label for="pAct">'+GX("actL")+'</label><input id="pAct" maxlength="40" autocomplete="off" placeholder="'+esc(GX("actPH"))+'"><div class="hintx">'+GX("actH")+'</div></div></div></div>'+
  '<div class="blk"><h3 aria-level="2"><span class="n">2</span>'+t("p2")+'</h3><div class="in"><div class="row">'+
   '<div class="fl"><label class="req">'+t("gov")+'</label><select id="pg"></select></div>'+
   '<div class="fl"><label class="req">'+t("area")+'</label><select id="pa"></select>'+
@@ -2737,6 +2742,7 @@ function editView(){
    '</div></div>'+
    // the property type too (owner, 2026-11-02): a type the admin has since switched off still shows as the current one
    '<div class="fl"><label>'+t("ptype")+'</label><select id="eType">'+Object.keys(D.TYPES).concat(D.TYPES[x.t]||!x.t?[]:[x.t]).map(function(k){ return '<option value="'+k+'"'+(x.t===k?" selected":"")+'>'+(D.TYPES[k]?D.TYPES[k][li()]:k)+'</option>' }).join("")+'</select></div>')+
+  '<div class="fl"><label for="eAct">'+GX("actL")+'</label><input id="eAct" maxlength="40" autocomplete="off" value="'+escOnce(x.act||"")+'" placeholder="'+esc(GX("actPH"))+'"><div class="hintx">'+GX("actH")+'</div></div>'+
   '<div class="row"><div class="fl"><label>'+t("price")+'</label>'+
    '<div style="display:flex;gap:8px"><input type="number" id="ePrice" value="'+(puOn(x)?x.puv:(x.pl>0&&x.pcur?x.pl:(x.p==null?"":x.p)))+'" autocomplete="off" style="flex:1">'+curSelHtml("ecur",(x.pl>0&&x.pcur)?x.pcur:"USD")+'</div>'+perPickHtml("eper",puOn(x)?x.pu:"whole")+'<div class="hintx" id="epm"></div>'+
    (x.orig&&x.orig>x.p?'<div class="hintx">'+t("wasPrice")+' <span class="ltr">'+money(x.orig)+'</span></div>':'')+
@@ -5858,7 +5864,7 @@ function initMapSearch(){
        (x.r?'<span>'+ICON_BED+x.r+'</span><span>'+ICON_BATH+x.b+'</span>':'')+
        (x.living?'<span>'+ICON_SOFA+x.living+'</span>':'')+
       '</div>'+
-      '<div class="mappin-type">'+D.TYPES[x.t][li()]+(x.d!=="rent"&&x.tb&&D.TABU[x.tb]?' · '+(strongDeed(x.tb)?'<span class="tabu-green">'+D.TABU[x.tb][li()]+'</span>':D.TABU[x.tb][li()]):'')+'</div></div></div>';
+      '<div class="mappin-type">'+typeNm(x)+(x.d!=="rent"&&x.tb&&D.TABU[x.tb]?' · '+(strongDeed(x.tb)?'<span class="tabu-green">'+D.TABU[x.tb][li()]+'</span>':D.TABU[x.tb][li()]):'')+'</div></div></div>';
     pops[x.id] = popupHtml;
     bounds.push([x.lat,x.lng]);
   });
@@ -6901,7 +6907,7 @@ function wire(){
 
    var LX=LI2, tel=LX.tel||"", dig=tel.replace(/\D/g,"");
    var waLink=function(msg){ return "https://wa.me/"+dig+"?text="+encodeURIComponent(msg) };
-   var lbl=D.TYPES[LX.t]?D.TYPES[LX.t][li()]:"";
+   var lbl=unesc(typeNm(LX));
    var ctx=lbl+" "+LX.m2+" "+t("sqm")+" — "+aN(LX.a)+(L==="ar"?"، ":", ")+gN(LX.g)+" (BK-"+LX.id+")";
    var log=function(kind){ if(DB) DB.rpc("bk_contact",
      {p_listing:LX.id,p_user:(USER&&USER.id)||null,p_kind:kind}).then(null,function(){}) };
@@ -7019,6 +7025,7 @@ function wire(){
      patch.floor = (v("eFloor")===""||v("eFloor")==="multi")?null:+v("eFloor");
      if(v("eFloor")==="multi") patch.floors_total = Math.min(80,Math.max(2,parseInt(v("eFlt"),10)||2));
      else if(EDIT.row&&isMultiFloor(EDIT.row)) patch.floors_total = null;   // «متعدد» switched off; an apartment's building height is left alone
+     if($("#eAct")) patch.activity = v("eAct").replace(/[()]/g,"").replace(/\s+/g," ").trim().slice(0,40) || null;
      if($("#eYear")) patch.year_built = parseInt(v("eYear"),10)||null;
      if($("#eNegot")) patch.price_negotiable = !!$("#eNegot").checked;
      if($("#eWaok")) patch.accepts_whatsapp = !!$("#eWaok").checked;
@@ -7380,7 +7387,7 @@ function wireAuth(){
 
  /* ── sign in ── */
  var doLogin=async function(){
-   var btn=$("#auLogin"); if(!btn) return;
+   var btn=$("#auLogin"); if(!btn || btn.disabled) return;
    var ph=phoneOf(), pw=$("#auPass").value||"";
    if(ph.length<9) return err("badPhone");
    if(!pw) return err("needPass");
@@ -7396,7 +7403,7 @@ function wireAuth(){
      loadNotifications().then(render);
      startNotifPolling();
    }catch(e){ btn.disabled=false; btn.textContent=t("login");
-     err(e.message==="nouser"?"noUser":e.message==="badpass"?"wrongPass":e.message==="locked"?GX("loginLocked"):e.message) }};
+     err(e.message==="nouser"?"noUser":e.message==="badpass"?"wrongPass":e.message==="locked"?lockedMsg(e):e.message) }};
  // wrapping the fields in a real <form> is what lets the browser
  // reliably offer to save the username/password, but that also means
  // its default submit behavior (a full page reload) has to be
@@ -7404,10 +7411,12 @@ function wireAuth(){
  // completely unchanged. This also means pressing Enter in either
  // field now submits the form correctly, which a plain onclick on
  // the button never did.
- if($("#auLoginForm")) $("#auLoginForm").addEventListener("submit", function(e){ e.preventDefault(); doLogin() });
- if($("#auPass") && AU.mode==="in") $("#auPass").addEventListener("keydown",function(e){
+ // 2026-12-03: .onsubmit / .onkeydown, not addEventListener — morphdom keeps these nodes, so every render added one
+ // more listener and one Enter sent the sign-in 6 times at once (instant 15-minute lock on a single typo)
+ if($("#auLoginForm")) $("#auLoginForm").onsubmit=function(e){ e.preventDefault(); doLogin() };
+ if($("#auPass") && AU.mode==="in") $("#auPass").onkeydown=function(e){
    if(e.key==="Enter"){ e.preventDefault(); doLogin() }
- });
+ };
  if($("#auForgot"))$("#auForgot").onclick=function(){AU.step=5;render()};
 
  /* ── sign up ── */
@@ -7581,7 +7590,7 @@ function wireAuth(){
         m.style.color="var(--ok)"; m.textContent=t("savedOk");
         $("#cpOld").value=$("#cpNew").value=$("#cpNew2").value="";
    }catch(e){ m.style.color="var(--danger)";
-        m.textContent = e.message==="badpass"?t("wrongPass"):e.message==="locked"?GX("loginLocked"):e.message }
+        m.textContent = e.message==="badpass"?t("wrongPass"):e.message==="locked"?lockedMsg(e):e.message }
    b.disabled=false; b.textContent=t("changePass")};
 
  if($("#npSave"))$("#npSave").onclick=async function(){
@@ -7594,7 +7603,7 @@ function wireAuth(){
           p_pass:await sha($("#npPass").value||""), p_new_phone:np});
         USER=Object.assign({},USER,u); saveSession(USER); ACC.phSyncFor=null; ACC.phSyncHide=null; ACC.npMsg=t("savedOk"); render(); setTimeout(function(){ ACC.npMsg="" },8000);
    }catch(e){ m.style.color="var(--danger)";
-        m.textContent = e.message==="badpass"?t("wrongPass"):e.message==="locked"?GX("loginLocked"):e.message==="exists"?t("phoneTaken"):e.message;
+        m.textContent = e.message==="badpass"?t("wrongPass"):e.message==="locked"?lockedMsg(e):e.message==="exists"?t("phoneTaken"):e.message;
         b.disabled=false; b.textContent=t("changePhone") }};
 
  // how many of the member's listings carry another number than the account's (asked once per number)
@@ -8115,10 +8124,12 @@ function photoAddRpc(a){
   return rpc("bk_photo_add",a);
 }
 function m2Txt(x,pre){ return x.m2?(pre||"")+'<span class="ltr">'+x.m2+'</span> '+t("sqm"):"" }
+// «النشاط» (owner 2026-12-03): free text that follows the type in every title — «محل تجاري (صيدلية)». x.act is boundary-escaped already
+function typeNm(x){ var n=x&&D.TYPES[x.t]?D.TYPES[x.t][li()]:""; return n&&x.act?n+" ("+x.act+")":n }
 function fromRow(r){
   var txt = r.description || "";
   return {id:r.id, ref:r.ref, cc:r.country_code||"SY", g:r.governorate_ar, a:r.area_ar||"",
-    t:r.property_type, d:r.deal, p:r.price_usd, m2:r.area_m2,
+    t:r.property_type, act:r.activity||"", d:r.deal, p:r.price_usd, m2:r.area_m2,
     r:r.rooms||0, b:r.baths||0, living:r.living_rooms||0, fl:(r.floor===null?"":r.floor), flt:r.floors_total||0, y:r.year_built||0,
     tb:r.tabu, cd:r.condition, v:0, ow:r.by_owner?1:0,
     el:r.power_hours||0, amp:r.generator_amps||0,
@@ -8265,12 +8276,39 @@ function startFeaturedPolling(){
 // safe to silently re-render — i.e. nobody is in the middle of
 // typing into a form that a re-render would wipe or interrupt
 // (posting/editing a listing, admin editing a listing or an ad slot)
+function admTyped(){ var f=document.querySelectorAll(".adm input,.adm textarea,.adm select");
+  for(var i=0;i<f.length;i++){ var e=f[i]; if(e.closest(".noguard")) continue;
+    if(e.type==="checkbox"||e.type==="radio"){ if(e.checked!==e.defaultChecked) return true }
+    else if(e.tagName==="SELECT"){ var dv=e.options.length?e.options[0].value:""; for(var j=0;j<e.options.length;j++) if(e.options[j].defaultSelected){ dv=e.options[j].value; break } if(e.value!==dv) return true }   // no selected attribute = the first option is the default
+    else if(e.type!=="search" && e.value!==e.defaultValue) return true }
+  return false }
+// 2026-12-03: the panel redraws as a whole (no morphdom), so a redraw used to empty what someone was typing: the phone number
+// after a wrong password, a password just generated when a list finished loading. Passwords (and a short list of
+// identity fields) are carried over when the same box is drawn again; a form that closes after saving is gone, so
+// nothing is ever put back into a fresh form. Shown/hidden state, focus and caret come back too.
+var ADM_KEEP_IDS={adPhone:1,adCC:1,aaName:1,aaPhone:1,aaCC:1};
+function admKeep(){ var o={}, f=document.querySelectorAll(".adm input,.adlogin input,.adm select,.adlogin select"), act=document.activeElement;
+  for(var i=0;i<f.length;i++){ var e=f[i]; if(!e.id||e.closest(".noguard")) continue;
+    var pw=e.type==="password"||!!document.querySelector('[data-pwtoggle="'+e.id+'"]');
+    var dv=e.tagName==="SELECT"?((function(){ for(var j=0;j<e.options.length;j++) if(e.options[j].defaultSelected) return e.options[j].value; return e.options.length?e.options[0].value:"" })()):e.defaultValue;
+    if(!(pw||ADM_KEEP_IDS[e.id])||e.value===dv) continue;
+    o[e.id]={v:e.value,t:e.type,f:e===act,s:(e===act&&e.selectionStart!=null)?[e.selectionStart,e.selectionEnd]:null} }
+  return o }
+function admKeepPut(o){ var pairs={};
+  Object.keys(o).forEach(function(id){ var e=document.getElementById(id), k=o[id]; if(!e) return;
+    if(e.tagName==="SELECT"){ e.value=k.v; return }
+    if(e.value!==e.defaultValue) return;
+    e.value=k.v; if(k.t==="text"&&e.type==="password"){ e.type="text"; var tg=document.querySelector('[data-pwtoggle="'+id+'"]'); if(tg&&typeof ICON_EYE_OFF!=="undefined"){ tg.innerHTML=ICON_EYE_OFF; tg.setAttribute("aria-label",t("hidePassword")) } }
+    if(k.f){ try{ e.focus({preventScroll:true}); if(k.s) e.setSelectionRange(k.s[0],k.s[1]) }catch(x){} }
+    var w=e.closest("[data-pwpair]"); if(w) pairs[w.dataset.pwpair]=1 });
+  Object.keys(pairs).forEach(function(id){ if(typeof pwUpdate==="function") pwUpdate(id) }) }
 function safeToBackgroundRender(){
   if(VIEW==="post" || VIEW==="edit" || VIEW==="mapsearch") return false;
   if(VIEW==="admin"){
     if((ADM.editId!==null && ADM.editId!==undefined) || ADM.newAdOpen || ADM.editAdId || ADM.pjEdit || ADM.eopen || ADM.newAdminOpen || ADM.tkAddOpen || ADM.editPermsFor || ADM.myAccountOpen) return false;
     var ae=document.activeElement; if(ae && /^(INPUT|TEXTAREA|SELECT)$/.test(ae.tagName) && ae.closest(".adm")) return false;   // someone is typing
     if(admDirty()) return false;   // unsaved studio draft
+    if(admTyped()) return false;   // 2026-12-03: any field in the panel changed by hand (campaigns, bookings, passwords, …)
     var open=$(".hs-wrap,#pjEditor,.eedit,.fbreplybox textarea:not(:placeholder-shown)"); if(open) return false;
   }
   return true;
@@ -8628,6 +8666,7 @@ async function savePost(){
       section: sec,
       deal: ($('input[name=dl]:checked')||{}).value==="rent" ? "rent" : "sale",   // «للمشاركة» is stored as a sale carrying SHARE_TAG
       property_type: val("ptype"),
+      activity: (val("pAct")||"").replace(/[()]/g,"").replace(/\s+/g," ").trim().slice(0,40) || null,
       governorate_id: g.data.id,
       area_id: (a.data&&a.data[0])?a.data[0].id:null,
       price_usd: ppRaw ? toUsdFrom(ppRaw, val("pcur")) : null,   // empty → "السعر عند التواصل"
@@ -9241,7 +9280,8 @@ function huDataNames(el){ var n=[], at=el.attributes; for(var i=0;i<at.length;i+
 function render(){
  if(typeof VIEW!=="string" || !VIEW) VIEW=(typeof _lastRenderedView==="string" && _lastRenderedView) || "home";   // 2026-11-15: one bad click must never leave the page unable to draw
  blkSync(); folSync();
- var _ek=(VIEW==="edit")?editKeep():null;   // the edit page's typed, unsaved values, put back after the redraw
+ var _ek=(VIEW==="edit")?editKeep():null;
+ var _ak=(VIEW==="admin"&&$(".adm,.adlogin"))?admKeep():null;   // the panel: typed passwords/phone survive a redraw (admKeep)   // the edit page's typed, unsaved values, put back after the redraw
  syncHash();
  if(window.PWA && PWA.syncBar) try{ PWA.syncBar() }catch(e){}
  logView();
@@ -9303,6 +9343,7 @@ function render(){
  homeExtras();
  asAdminBar();
  wire();
+ if(_ak) admKeepPut(_ak);
  if(_ek) editRestore(_ek);
  if(VIEW==="edit" && EDIT && !EDIT.touched && $("#eSave")) EDIT.base=editKeep() }
 // the edit page redraws itself when a photo, the video or its cover changes (and after a failed save): whatever was typed
@@ -10446,6 +10487,9 @@ document.documentElement.classList.add("js");
    cities vs. neighbourhoods; the built-in list is only the offline fallback. */
 var GEO_META={govId:{},govSlug:{},areaId:{},areaSlug:{},kind:{}};
 var GX_T={
+actL:{ar:"النشاط أو كلمة توضيحية (اختياري)",en:"Business or extra word (optional)",fr:"Activité ou précision (facultatif)"},
+actPH:{ar:"مثال: صيدلية",en:"e.g. Pharmacy",fr:"ex. Pharmacie"},
+actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوسين: محل تجاري (صيدلية)",en:"Shown in the title after the property type, in brackets: Shop (Pharmacy)",fr:"Affiché dans le titre après le type, entre parenthèses : Local commercial (Pharmacie)"},
   // outside Syria (2026-10-17): the examples name the country's own places ({exA1}, {exA2}, {exGov} — see exPlaces)
   aiSearchEx1_x:{ar:"مثال: شقة 3 غرف في {exA1} تحت 150 ألف دولار",en:"e.g. 3-bedroom apartment in {exA1} under $150,000",fr:"ex. : appartement 3 chambres à {exA1} à moins de 150 000 $"},
   aiSearchEx2_x:{ar:"مثال: فيلا للبيع في {exA2} مع إطلالة",en:"e.g. villa for sale in {exA2} with a view",fr:"ex. : villa à vendre à {exA2} avec vue"},
@@ -11312,6 +11356,7 @@ var GX_T={
   tkNotes:{ar:"ملاحظات المعالجة",en:"Work notes"}, tkNotesPH:{ar:"ما الذي فُعل، وما المتبقي…",en:"What was done, what is left…"}, tkSave:{ar:"حفظ",en:"Save"}, tkDoneAt:{ar:"أُنجزت",en:"Done"},
   tkTransfer:{ar:"تحويل إلى بطاقة تقنية",en:"Transfer to tech ticket"}, tkTransferred:{ar:"محوّلة إلى البطاقة {c}",en:"Transferred to ticket {c}"}, tkCreated:{ar:"أُنشئت البطاقة {c} وتم وضع البلاغ كمحلول.",en:"Ticket {c} created; the item is marked solved."}, tkOpenSource:{ar:"فتح المصدر",en:"Open the source"}, noTickets:{ar:"لا بطاقات",en:"No tickets"},
   msgVisitorNoReply:{ar:"زائر بلا حساب: لا يمكن الرد عليه داخل الموقع. إن ترك رقماً أو بريداً فتواصل معه مباشرة.",en:"Visitor without an account: a reply cannot reach them inside the site. If they left a phone or email, contact them directly."},
+  loginLockedN:{ar:"محاولات خاطئة كثيرة، فأُقفل الدخول مؤقتاً. حاول مجدداً بعد {m} دقيقة.",en:"Too many wrong attempts, so sign-in is paused. Try again in {m} min.",fr:"Trop de tentatives. Réessayez dans {m} min."},
   loginLocked:{ar:"محاولات كثيرة خاطئة. انتظر 15 دقيقة ثم حاول مجدداً.",en:"Too many wrong attempts. Wait 15 minutes and try again.",fr:"Trop de tentatives. Attendez 15 minutes puis réessayez."},
   resetWaNote:{ar:"بعد وصول رسالتك نتحقق من أن الرقم يخصك ونرسل لك كلمة مرور مؤقتة عبر واتساب، ثم يمكنك تغييرها من حسابك.",en:"Once your message arrives we verify that the number is yours and send you a temporary password on WhatsApp. You can change it from your account afterwards.",fr:"À réception de votre message, nous vérifions que le numéro est bien le vôtre et vous envoyons un mot de passe temporaire par WhatsApp. Vous pourrez ensuite le modifier depuis votre compte."},
   cChange:{ar:"تغيير",en:"Change",fr:"Changer"},

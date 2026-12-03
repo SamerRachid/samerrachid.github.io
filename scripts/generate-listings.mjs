@@ -68,6 +68,8 @@ const LANGS = { ar: { dir: "rtl", prefix: "", og: "ar_SY" }, en: { dir: "ltr", p
 const TYPE_AR = { apartment:"شقة", terrace:"تراس", arab:"بيت عربي", villa:"فيلا", duplex:"دوبلكس", floor:"طابق كامل", building:"بناء كامل", shop:"محل تجاري", office:"مكتب", resid:"أرض سكنية", agri:"أرض زراعية", comm:"أرض تجارية" };
 const TYPE_ICON = { apartment:"🏢", arab:"🏛️", villa:"🏡", duplex:"🏘️", floor:"🏢", building:"🏬", chalet:"🏖️", farm:"🌾", shop:"🏪", office:"🏢", land:"🗺️", restaurant:"🍽️", warehouse:"🏭", factory:"🏭", resid:"🗺️", agri:"🌱", comm:"🗺️", hotelapt:"🛎️", terrace:"🌇", clinic:"🩺", hotel:"🏨", indust:"🏗️", tourist:"⛰️", house:"🏠", plot:"🗺️", hall:"🎉", showroom:"🖼️", station:"⛽", workshop:"🔧" };
 const typeName = (k, lang) => (D.TYPES[k] ? D.TYPES[k][LI[lang]] : (TYPE_AR[k] || k));
+// «النشاط» (2026-12-03): free text after the type in titles — «محل تجاري (صيدلية)»
+const typeAct = (l, lang) => typeName(l.property_type, lang) + (l.activity ? ` (${String(l.activity).trim()})` : "");
 // site_content.extras.property_types (admin tab «أنواع العقارات»): [{code, ar, en, de, fr, sec, order, on}] — labels win
 // over the built-ins, a new code is added. Slug words (TYPE_AR) never change for existing keys; a new code gets its Arabic name.
 function mergePropertyTypes(rows) {
@@ -128,7 +130,7 @@ async function ogImageFor(l, photos) {
   const cover = photos[0] || l.cover_url || null;
   if (!cover) return null;
   try {
-    const W = S.ar, typeLabel = typeName(l.property_type, "ar"), dealLabel = l.deal === "rent" ? W.forRent : W.forSale;
+    const W = S.ar, typeLabel = typeAct(l, "ar"), dealLabel = l.deal === "rent" ? W.forRent : W.forSale;
     const areaName = areaNm(l, "ar"), gov = govName(l, "ar"), sizeTxt = has(l.area_m2) ? `${l.area_m2} م2` : "";
     const title = `${typeLabel} ${dealLabel}${sizeTxt ? " " + sizeTxt : ""} — ${[areaName, gov].filter(Boolean).join("، ")}`.replace(/\s+/g, " ").trim();
     const isRent = l.deal === "rent";
@@ -164,7 +166,7 @@ const MARK = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="19" y="19" 
 // ?src= tags count). It used to go to the home page with a #/listing hash, which flashed the home hero first (owner, 2026-11-08).
 // Without it GitHub Pages answered these addresses with 404.html and a 404 status, so every internal link looked broken to Google.
 function stubPage(l, photos, ogPath) {
-  const W = S.ar, typeLabel = typeName(l.property_type, "ar"), dealLabel = l.deal === "rent" ? W.forRent : W.forSale;
+  const W = S.ar, typeLabel = typeAct(l, "ar"), dealLabel = l.deal === "rent" ? W.forRent : W.forSale;
   const sizeTxt = has(l.area_m2) ? `${l.area_m2} ${W.sqm}` : "", areaName = areaNm(l, "ar"), gov = govName(l, "ar");
   const title = `${typeLabel} ${dealLabel} ${sizeTxt} — ${areaName} ${gov} | بلكون`.replace(/\s+/g, " ");
   const desc = ([`${typeLabel} ${dealLabel} ${W.inPlace([areaName, gov].filter(Boolean).join(W.sep))}`, sizeTxt, has(l.rooms) ? `${l.rooms} ${W.roomsShort}` : "", l.tabu ? tabuName(l.tabu, "ar") : "", money(l.price_usd)].filter(Boolean).join(W.sep) + ".").slice(0, 155);
@@ -306,7 +308,7 @@ function areaSection(l, lang, typeLabel, dealLabel, areaName, gov) {
 function similarSection(l, lang) {
   const list = similarFor(l, 6); if (!list.length) return "";
   return `<section class="card"><h2>${X[lang].similar}</h2><ul class="sims">${list.map((o) => {
-    const t = `${typeName(o.property_type, lang)} ${o.deal === "rent" ? S[lang].forRent : S[lang].forSale}${has(o.area_m2) ? ` · ${o.area_m2} ${S[lang].sqm}` : ""}`, pl = [areaNm(o, lang), govName(o, lang)].filter(Boolean).join(S[lang].sep);
+    const t = `${typeAct(o, lang)} ${o.deal === "rent" ? S[lang].forRent : S[lang].forSale}${has(o.area_m2) ? ` · ${o.area_m2} ${S[lang].sqm}` : ""}`, pl = [areaNm(o, lang), govName(o, lang)].filter(Boolean).join(S[lang].sep);
     return `<li><a href="${urlFor(o, lang)}"><b>${esc(t)}</b><span>${esc(pl)}</span><em>${o.price_usd == null ? esc(POR[lang] || POR.en) : ltr(moneyL(o, lang))}</em></a></li>`; }).join("")}</ul></section>`;
 }
 function crumbs(l, lang, dealLabel, areaName, gov) {
@@ -317,7 +319,7 @@ function crumbs(l, lang, dealLabel, areaName, gov) {
 }
 function renderPage(l, photos, lang, ogPath) {
   const W = S[lang], L = LANGS[lang];
-  const typeLabel = typeName(l.property_type, lang);
+  const typeLabel = typeAct(l, lang), typePlain = typeName(l.property_type, lang);   // the area price lines speak of the type alone
   const typeIcon = TYPE_ICON[l.property_type] || "🏠";
   const tabuLabel = l.tabu ? tabuName(l.tabu, lang) : "";
   const condLabel = l.condition ? condName(l.condition, lang) : "";
@@ -519,7 +521,7 @@ footer .note{width:100%;color:rgba(255,255,255,.5);font-size:13px}
   ${l.description ? `<section class="card"><h2>${W.desc}</h2>${lang !== "ar" ? `<p class="descnote">${W.descNote}</p>` : ""}<div class="desc${lang !== "ar" ? " ar" : ""}" ${lang !== "ar" ? 'lang="ar"' : ""}>${nl2br(l.description)}</div></section>` : ""}
   ${amenities.length ? `<section class="card"><h2>${W.amen}</h2><div class="amen">${amenities.map((a) => `<span>${esc(a)}</span>`).join("")}</div></section>` : ""}
   <section class="card loc"><h2>${W.location}</h2><p><b>${esc(gov)}</b>${areaName ? ` — ${esc(areaName)}` : ""}</p>${l.landmark ? `<p class="lm">${esc(l.landmark)}</p>` : ""}${osm ? `<a class="maplink" href="${osm}" target="_blank" rel="noopener">📍 ${W.onMap}</a>` : ""}</section>
-  ${areaSection(l, lang, typeLabel, dealLabel, areaName, gov)}
+  ${areaSection(l, lang, typePlain, dealLabel, areaName, gov)}
   ${similarSection(l, lang)}
 </div>
 <aside class="col side">
