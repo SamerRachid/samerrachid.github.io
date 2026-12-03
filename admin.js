@@ -145,11 +145,15 @@ function permPicker(sel,cls){ sel=sel||[];
 // in the sidebar (desktop) or as a row of tabs (phone). Page keys are unchanged, so every link into a page still works.
 // 2026-11-07 (owner): requests sit with listings, campaigns + outreach with marketing, settings split into «الإعدادات»
 // (changed often) and «النظام» (admins, activity log, storage, backups, test accounts)
+// 2026-12-03 phase 4 (owner): the six booking / promotion pages sit behind one page «الحجوزات والترويج» of three cards
+// (bookings · featured, squares and banners · the promote page); each card opens its pages, the real page keys are unchanged
+var BKH_CARDS=[["book",["placements","engage"]],["feat",["featured","ads","banners"]],["page",["promopage"]]];
+var BKH_TABS=["placements","engage","featured","ads","banners","promopage"];
 var ADM_GROUPS={g_listings:["listings","intake","wanted_adm","reports","photos"],g_people:["users","agencies_adm","services_adm","reviews"],
-  g_msgs:["inquiries_adm","feedback","tickets","msgs"],g_mkt:["campaigns","outreach","social","placements","featured","ads","banners","promopage","engage","projects_adm"],
+  g_msgs:["inquiries_adm","feedback","tickets","msgs"],g_mkt:["campaigns","outreach","social","bookhub","projects_adm"],
   g_site:["mainpage","design","contact","guides"],g_settings:["settings","countries","intake_cfg","types","geo","maps"],g_system:["admins","audit","storage","danger","house"],g_stats:["stats","lperf"]};
 var ADM_GROUP_ALIAS={inbox:"g_msgs",promo:"g_mkt",system:"g_system"};   // the old section keys (bell links, saved state)
-function admGroupOf(tab){ for(var g in ADM_GROUPS){ if(ADM_GROUPS[g].indexOf(tab)>-1) return g } return null }
+function admGroupOf(tab){ if(BKH_TABS.indexOf(tab)>-1) return "g_mkt"; for(var g in ADM_GROUPS){ if(ADM_GROUPS[g].indexOf(tab)>-1) return g } return null }
 function admNavOpen(){ try{ var v=JSON.parse(localStorage.getItem("bk_adm_navopen")||"[]"); return Array.isArray(v)?v:[] }catch(e){ return [] } }
 // the folding sidebar lines and the found-setting highlight (kept here so the site's CSS bundle is not rebuilt for the panel)
 function admNavCss(){ if(document.getElementById("admNavCss")) return; var st=document.createElement("style"); st.id="admNavCss";
@@ -166,10 +170,12 @@ function admIsDark(){ var t0=admTheme(); if(t0) return t0==="dark"; try{ return 
 function admApplyTheme(){ try{ document.documentElement.classList.toggle("adm-dark", typeof VIEW!=="undefined" && VIEW==="admin" && !!ADM.token && admIsDark()) }catch(e){} }   // the sign-in screen is the public site's, so it stays light
 // a section opens on a page that keeps the side menu visible: the Studio pages fill the screen and hid the section's other
 // pages (owner, 2026-10-23: «الموقع» opened the Studio straight away, so «الشروحات» could not be found) — they open from the menu
-function admResolveTab(k){ if(ADM_GROUP_ALIAS[k]) k=ADM_GROUP_ALIAS[k]; if(!ADM_GROUPS[k]) return k; var all=ADM_GROUPS[k].filter(canTab), studio=(typeof HS_TABS!=="undefined")?HS_TABS:{};
+function admResolveTab(k){ if(/^bkh_/.test(k)){ var bt=bkhCardTabs(k.slice(4)), bl=(ADM._bkhLast||{})[k.slice(4)]; return bl&&bt.indexOf(bl)>-1?bl:(bt[0]||"bookhub") }
+  if(ADM_GROUP_ALIAS[k]) k=ADM_GROUP_ALIAS[k]; if(!ADM_GROUPS[k]) return k; var all=ADM_GROUPS[k].filter(canTab), studio=(typeof HS_TABS!=="undefined")?HS_TABS:{};
   var plain=all.filter(function(t){ return !studio[t] })[0];
   var last=(ADM._sub||{})[k]; if(last&&canTab(last)&&(!studio[last]||!plain)) return last; return plain||all[0]||k }
-function canTab(k){ if(ADM_GROUP_ALIAS[k]) k=ADM_GROUP_ALIAS[k]; if(ADM_GROUPS[k]) return ADM_GROUPS[k].some(canTab); var p=TAB_PERM[k]; if(p===undefined) return can(k); if(p==="super") return !!ADM.isSuper; if(Array.isArray(p)) return p.some(can); return can(p) }
+function canTab(k){ if(k==="bookhub") return BKH_TABS.some(canTab); if(/^bkh_/.test(String(k))) return bkhCardTabs(k.slice(4)).length>0;
+  if(ADM_GROUP_ALIAS[k]) k=ADM_GROUP_ALIAS[k]; if(ADM_GROUPS[k]) return ADM_GROUPS[k].some(canTab); var p=TAB_PERM[k]; if(p===undefined) return can(k); if(p==="super") return !!ADM.isSuper; if(Array.isArray(p)) return p.some(can); return can(p) }
 // ── panel search: tabs + the features inside them (buttons, cards, settings) with the words people use for them ──
 function admNorm(s){ return String(s||"").toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim() }
 var ADM_FEATURES=[
@@ -1031,6 +1037,7 @@ function adminView(){
  else if(ADM.tab==="ads"){ body = hsStudioHtml("ads"); }
 
  else if(ADM.tab==="engage"){ body = adminEngageBody(); }
+ else if(ADM.tab==="bookhub"){ body = bkhHubBody(); }
  else if(ADM.tab==="placements"){ body = adminPlacementsBody(); }
  else if(ADM.tab==="promopage"){ body = adminPromoPageBody(); }
  else if(ADM.tab==="services_adm"){ body = adminServicesBody(); }
@@ -1141,7 +1148,7 @@ function adminView(){
  var LBL={dashboard:t("dashboardTab"), listings:GX("navAllListings"), intake:GX("navBotDrafts"), reports:t("reportsTab"), photos:GX("tMedia"),
    wanted_adm:GX("tWanted"), users:t("usersTab"), agencies_adm:GX("tAgencies"), reviews:t("reviewsTab"), house:GX("tHouse"),
    inquiries_adm:admInqT("tab"), lperf:admLpT("tab"), feedback:t("feedbackTab"), tickets:GX("ticketsTab"), msgs:t("msgsNotifTab"), campaigns:GX("tCampaigns"), outreach:GX("tOutreach"),
-   featured:GX("tPromote"), ads:t("adsTab"), banners:GX("tBanners"), engage:GX("tEngage"), placements:GX("tPlacements"), promopage:GX("tPromoPage"), services_adm:GX("tServicesAdm"), social:GX("tSocial"), projects_adm:GX("tProjects"),
+   featured:GX("tPromote"), ads:t("adsTab"), banners:GX("tBanners"), engage:GX("tEngage"), placements:GX("tPlacements"), promopage:GX("tPromoPage"), bookhub:aaL(BKH_NAME), services_adm:GX("tServicesAdm"), social:GX("tSocial"), projects_adm:GX("tProjects"),
    stats:GX("navAnalytics"), guides:GX("tGuides"), mainpage:t("mainPageTab"), design:GX("tDesign"), contact:GX("tContact"),
    settings:GX("navGeneral"), intake_cfg:GX("navBot"), countries:GX("countriesTab"), geo:GX("geoTab"), maps:GX("tMaps"), types:GX("ptTab"), admins:t("adminsTab"), audit:GX("tAudit"), storage:GX("tStorage"), danger:t("dangerTab")};
  ADM._LBL=LBL;   // the admins page lists the pages a set of permissions opens
@@ -1152,18 +1159,18 @@ function adminView(){
    ["g_msgs",GX("navMsgs"),AICO.bell],["g_mkt",{ar:"التسويق",en:"Marketing",de:"Marketing"}[L]||"Marketing",AICO.megaphone],["g_stats",LBL.stats,AICO.chart],["g_site",GX("navWebsite"),AICO.home2],["g_settings",GX("navSettings"),AICO.gear],["g_system",{ar:"النظام",en:"System",de:"System"}[L]||"System",AICO.shield]];
  var secBadge=function(k){ if(!ADM_GROUPS[k]) return BADGE[k]||null; var n=0; ADM_GROUPS[k].forEach(function(p){ if(p!=="social"&&canTab(p)&&BADGE[p]) n+=+BADGE[p]||0 }); return n||null };   // owner 2026-11-07: «403» on marketing was the social to-do list
  // the panel search's page index: every page, with its section as "where"
- var NAV=TOP.map(function(x){ return {g:x[1], items:(ADM_GROUPS[x[0]]||[x[0]]).map(function(k){ return [k, LBL[k]||x[1], BADGE[k]||null, x[2], canTab(k)] })} });
+ var NAV=TOP.map(function(x){ return {g:x[1], items:(ADM_GROUPS[x[0]]||[x[0]]).concat(x[0]==="g_mkt"?BKH_TABS:[]).map(function(k){ return [k, LBL[k]||x[1], BADGE[k]||null, x[2], canTab(k)] })} });
  ADM._navIndex=admNavIndex(NAV,{});
  var curGroupKey=admGroupOf(ADM.tab); if(curGroupKey){ ADM._sub=ADM._sub||{}; ADM._sub[curGroupKey]=ADM.tab }
- var curLabel=LBL[ADM.tab]||t("adminPanel"), curGroup="";
+ var curLabel=(BKH_TABS.indexOf(ADM.tab)>-1?LBL.bookhub:LBL[ADM.tab])||t("adminPanel"), curGroup="";
  TOP.forEach(function(x){ if(x[0]===curGroupKey) curGroup=x[1] });
- var subBar = curGroupKey ? '<div class="asubtabs">'+ADM_GROUPS[curGroupKey].filter(canTab).map(function(k){ return '<button type="button" class="'+(k===ADM.tab?'on':'')+'" data-atab="'+k+'">'+LBL[k]+(BADGE[k]?'<span class="abadge2">'+BADGE[k]+'</span>':'')+'</button>' }).join("")+'</div>' : '';
+ var subBar = curGroupKey ? '<div class="asubtabs">'+ADM_GROUPS[curGroupKey].filter(canTab).map(function(k){ return '<button type="button" class="'+(bkhTabOn(k)?'on':'')+'" data-atab="'+k+'">'+LBL[k]+(BADGE[k]?'<span class="abadge2">'+BADGE[k]+'</span>':'')+'</button>' }).join("")+'</div>' : '';
  var sideHtml=TOP.filter(function(x){ return canTab(x[0]) }).map(function(x){ var grp=ADM_GROUPS[x[0]], open=x[0]===ADM.tab||x[0]===curGroupKey, b=secBadge(x[0]);
    var unf=grp && (open || admNavOpen().indexOf(x[0])>-1);
    return (x[0]==="g_settings"?'<div class="asidebar-sp"></div>':'')+
      (grp?'<a class="atop agrp'+(open?' on':'')+(unf?' unf':'')+'" data-agrp="'+x[0]+'" role="button" aria-expanded="'+(unf?'true':'false')+'" tabindex="0"><span class="aicon">'+x[2]+'</span><span>'+x[1]+'</span>'+(b?'<span class="abadge2"'+(unf?' hidden':'')+'>'+b+'</span>':'')+'<span class="agrp-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></a>'
          :'<a class="atop'+(open?' on':'')+'" data-atab="'+x[0]+'"><span class="aicon">'+x[2]+'</span><span>'+x[1]+'</span>'+(b&&!open?'<span class="abadge2">'+b+'</span>':'')+'</a>')+
-     (grp?'<div class="asub'+(unf?' open':'')+'">'+grp.filter(canTab).map(function(k){ return '<a class="'+(k===ADM.tab?'on':'')+'" data-atab="'+k+'"><span>'+LBL[k]+'</span>'+(BADGE[k]?'<span class="abadge2">'+BADGE[k]+'</span>':'')+'</a>' }).join("")+'</div>':'') }).join("");
+     (grp?'<div class="asub'+(unf?' open':'')+'">'+grp.filter(canTab).map(function(k){ return '<a class="'+(bkhTabOn(k)?'on':'')+'" data-atab="'+k+'"><span>'+LBL[k]+'</span>'+(BADGE[k]?'<span class="abadge2">'+BADGE[k]+'</span>':'')+'</a>' }).join("")+'</div>':'') }).join("");
  // phone: a bottom bar with the four daily places + «المزيد» (the rest, the language, night mode, the site, sign out)
  var botTab=function(k,label,icon){ var on=k===ADM.tab||(k===curGroupKey&&ADM.tab!=="wanted_adm"), b=secBadge(k); return '<a class="'+(on?'on':'')+'" data-atab="'+k+'">'+icon+'<span>'+label+'</span>'+(b?'<i>'+b+'</i>':'')+'</a>' };
  var moreOn=["g_people","g_mkt","stats","g_site","g_settings","g_system"].indexOf(curGroupKey||ADM.tab)>-1;
@@ -1198,7 +1205,7 @@ function adminView(){
   '<div class="ashell">'+
    '<nav class="asidebar" id="aSidebar">'+sideHtml+'</nav>'+
    '<main class="acontent">'+(ADM.loadErr?'<div class="aloaderr" role="alert">'+GX("admLoadErr")+'</div>':ADM.token&&!ADM.data?'<div class="aloading">'+t("loading")+'</div>':'')+'<div class="apage-h"><div>'+'<div class="apage-crumb">'+curGroup+(ADM.scope==="ALL"?(curGroup?' · ':'')+'🌍 '+GX("cAll")+'</div>':COUNTRY!=="SY"?(curGroup?' · ':'')+flagOf(COUNTRY)+' '+esc(countryName(countryOf(COUNTRY)))+'</div>':'</div>')+'<h1>'+curLabel+'</h1>'+
-    (GX_T["desc_"+ADM.tab]?'<p>'+GX("desc_"+ADM.tab)+'</p>':'')+'</div>'+adminCountryBar()+'</div>'+subBar+(ADM.tab==="settings"&&typeof admLegalCard==="function"?admLegalCard():'')+body+'</main>'+
+    (GX_T["desc_"+ADM.tab]?'<p>'+GX("desc_"+ADM.tab)+'</p>':'')+'</div>'+adminCountryBar()+'</div>'+subBar+(BKH_TABS.indexOf(ADM.tab)>-1&&!HS_TABS[ADM.tab]?bkhStrip():'')+(ADM.tab==="settings"&&typeof admLegalCard==="function"?admLegalCard():'')+body+'</main>'+
   '</div>'+bottomBar+moreSheet+'</div>'}
 // the admin edits a request (owner, 2026-10-16): every field, the areas as a searchable list — "no area" means the
 // whole governorate, which is what the matching does. Saving sends nothing (bk_admin_wanted_edit).
@@ -2067,6 +2074,7 @@ function wireAdmin(){
     $$("[data-agtrust]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.agtrust.split(":"); try{ await rpc("bk_admin_agency_set",{p_token:ADM.token,p_id:+p[0],p_trusted:p[1]==="1"}); ADM._agLoaded=false; admToast(t("savedOk")); render() }catch(e){ admToast(e.message||"error","bad") } } });
   }
   if(ADM.tab==="placements") wirePlacements();
+  bkhWire();
   if(ADM.tab==="promopage") wirePromoPage();
   if(ADM.tab==="services_adm") wireServicesAdm();
   if(ADM.tab==="engage"){
@@ -6594,6 +6602,102 @@ Object.assign(GX_T,{
   prP_band1:{ar:"المكاتب، الأعلى",en:"Agencies, top",de:"Büros oben"}, prP_band2:{ar:"المكاتب، الأسفل",en:"Agencies, bottom",de:"Büros unten"}, prP_close:{ar:"صورة الخاتمة",en:"Closing photo",de:"Schlussbild"}
 });
 function prState(){ if(!ADM.pr) ADM.pr={cfg:JSON.parse(JSON.stringify(promoCfg())),busy:false}; return ADM.pr }
+/* ── «الحجوزات والترويج» (panel phase 4, 2026-12-03, owner's design): one page, three cards; each card shows its numbers
+   and opens its pages (a row of small cards + the card's own tabs stay on top of them). Numbers come from
+   bk_admin_placements for today..+8 days (the same data as the calendar), loaded again when the page is opened. */
+var BKH_NAME={ar:"الحجوزات والترويج",en:"Bookings and promotion",de:"Buchungen und Werbung"};
+Object.assign(GX_T,{desc_bookhub:{ar:"كل ما يدفعه المعلنون في مكان واحد. اضغط على قسم لترى تفاصيله وتعدّلها.",en:"Everything advertisers pay for, in one place. Click a section to see and change it.",de:"Alles, wofür Werbende zahlen, an einem Ort. Bereich anklicken zum Ansehen und Ändern."}});
+var BKH_SUB={placements:{ar:"التقويم",en:"Calendar",de:"Kalender"},engage:{ar:"السجل والأكواد",en:"Log and codes",de:"Verlauf und Codes"},
+  featured:{ar:"الإعلانات المميزة والمكافآت",en:"Featured and rewards",de:"Hervorgehoben und Prämien"},ads:{ar:"المربعات",en:"Ad squares",de:"Kacheln"},
+  banners:{ar:"البانرات",en:"Banners",de:"Banner"},promopage:{ar:"صفحة الترويج",en:"Promote page",de:"Werbeseite"}};
+var BKH_CAL='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M16 3v4M8 3v4M3 10h18"/></svg>';
+function bkhCardOf(tab){ for(var i=0;i<BKH_CARDS.length;i++){ if(BKH_CARDS[i][1].indexOf(tab)>-1) return BKH_CARDS[i][0] } return null }
+function bkhCardTabs(c){ for(var i=0;i<BKH_CARDS.length;i++){ if(BKH_CARDS[i][0]===c) return BKH_CARDS[i][1].filter(canTab) } return [] }
+function bkhTabOn(k){ return k===ADM.tab || (k==="bookhub" && BKH_TABS.indexOf(ADM.tab)>-1) }
+function bkhUntil(b){ return b.until&&!/infinity/i.test(String(b.until))?new Date(b.until).getTime():Infinity }
+function bkhLoad(){ var cc=COUNTRY;
+  if(!(can("engage")||can("featured")||can("ads"))){ ADM._bkh={cc:cc,none:true,at:Date.now()}; return }
+  var today=plcKey(new Date()); ADM._bkh={cc:cc,busy:true,at:Date.now()};
+  rpcScoped("bk_admin_placements",{p_token:ADM.token,p_country:cc,p_from:today,p_to:plcAdd(today,8)})
+    .then(function(r){ ADM._bkh={cc:cc,data:r||{bookings:[]},at:Date.now()}; render() })
+    .catch(function(e){ ADM._bkh={cc:cc,err:(e&&e.message)||"error",at:Date.now()}; render() }) }
+function bkhStats(){ var B=ADM._bkh, D=B&&B.data; if(!D) return null; var now=Date.now(), wk=now+7*864e5, all=D.bookings||[];
+  var act=all.filter(function(b){ return b.status==="active" }),
+      live=act.filter(function(b){ var s=b.starts_at?new Date(b.starts_at).getTime():0; return s<=now && bkhUntil(b)>=now }),
+      by=function(p){ return live.filter(function(b){ return b.placement===p }).length }, caps=D.caps||{};
+  return {live:live.length, ends:live.filter(function(b){ return bkhUntil(b)<=wk }).length,
+    soon:act.filter(function(b){ return b.starts_at && new Date(b.starts_at).getTime()>now }).length,
+    waiting:all.filter(function(b){ return b.status==="waiting" }).length,
+    featured:by("featured"), square:by("square"), banner:by("banner")+by("results")+by("side"), sqCap:+caps.square||15,
+    ending:live.filter(function(b){ return bkhUntil(b)<=wk }).sort(function(a,b){ return bkhUntil(a)-bkhUntil(b) })} }
+function bkhInfo(c,S){ var B=ADM._bkh||{}, wait=B.err?"!":B.none?"—":"…";
+  if(c==="book") return {icon:BKH_CAL, title:aaL({ar:"الحجوزات",en:"Bookings",de:"Buchungen"}),
+    desc:aaL({ar:"التقويم، حجز جديد، الإيقاف والتمديد، وسجل الحجوزات وأكوادها",en:"Calendar, new booking, stop and extend, and the booking log with codes",de:"Kalender, neue Buchung, Stoppen, Verlängern und Verlauf mit Codes"}),
+    num:S?S.live:wait, numL:aaL({ar:"جارية الآن",en:"live now",de:"laufen jetzt"}),
+    lines:S?[[aaL({ar:"تنتهي خلال 7 أيام",en:"End within 7 days",de:"Enden in 7 Tagen"}),S.ends,S.ends?"warn":""],[aaL({ar:"تبدأ لاحقاً",en:"Start later",de:"Beginnen später"}),S.soon,""]]
+      .concat(S.waiting?[[aaL({ar:"بانتظار مكان",en:"Waiting for a place",de:"Warten auf Platz"}),S.waiting,"warn"]]:[]):[]};
+  if(c==="feat") return {icon:AICO.star, title:aaL({ar:"المميز والمربعات والبانرات",en:"Featured, squares and banners",de:"Hervorgehoben, Kacheln, Banner"}),
+    desc:aaL({ar:"تمييز الإعلانات، محتوى المربعات والبانرات في الصفحة الرئيسية، والمكافآت",en:"Featuring listings, the home page squares and banners, and rewards",de:"Inserate hervorheben, Kacheln und Banner der Startseite, Prämien"}),
+    num:S?S.square+"/"+S.sqCap:wait, numL:aaL({ar:"مربعات مشغولة",en:"squares taken",de:"Kacheln belegt"}),
+    lines:S?[[aaL({ar:"إعلانات مميزة الآن",en:"Featured now",de:"Jetzt hervorgehoben"}),S.featured,""],[aaL({ar:"بانرات جارية",en:"Live banners",de:"Laufende Banner"}),S.banner,""]]:[]};
+  var P=null; try{ P=typeof promoCfg==="function"?promoCfg():null }catch(e){}
+  return {icon:AICO.megaphone, title:aaL({ar:"صفحة الترويج",en:"Promote page",de:"Werbeseite"}),
+    desc:aaL({ar:"الأسعار والباقات والصور التي يراها المعلن على balkoun.com/promote",en:"The prices, packages and photos advertisers see on balkoun.com/promote",de:"Preise, Pakete und Fotos auf balkoun.com/promote"}),
+    num:P&&P.feat?"$"+P.feat.w1:"—", numL:aaL({ar:"تمييز أسبوع",en:"one week featured",de:"eine Woche hervorgehoben"}),
+    lines:P?[[aaL({ar:"مربع إعلاني",en:"Ad square",de:"Werbekachel"}),"$"+((P.ad||{}).fee||"—"),""],[aaL({ar:"باقات المكاتب",en:"Agency packages",de:"Büro-Pakete"}),(P.ag||[]).length,""]]:[]} }
+function bkhCard(c,S,big){ var I=bkhInfo(c,S), on=!big&&bkhCardOf(ADM.tab)===c;
+  return '<button type="button" class="bkh-card'+(big?' big':'')+(on?' on':'')+'" data-atab="bkh_'+c+'"'+(on?' aria-current="page"':'')+'>'+
+    '<span class="bkh-ic">'+I.icon+'</span><span class="bkh-t">'+I.title+'</span>'+(big?'<span class="bkh-d">'+I.desc+'</span>':'')+
+    '<span class="bkh-n"><b class="ltr">'+esc(String(I.num))+'</b><small>'+I.numL+'</small></span>'+
+    (big&&I.lines.length?'<span class="bkh-l">'+I.lines.map(function(x){ return '<span class="'+x[2]+'"><span>'+x[0]+'</span><b class="ltr">'+esc(String(x[1]))+'</b></span>' }).join("")+'</span>':'')+
+    (big?'<span class="bkh-go">'+aaL({ar:"فتح",en:"Open",de:"Öffnen"})+' <span aria-hidden="true">›</span></span>':'')+'</button>' }
+function bkhDaysLeft(d){ if(d===0) return aaL({ar:"اليوم",en:"today",de:"heute"}); if(d===1) return aaL({ar:"غداً",en:"tomorrow",de:"morgen"});
+  if(L==="ar") return d===2?"بعد يومين":'بعد <span class="ltr">'+d+'</span> '+(d<=10?"أيام":"يوماً");
+  return aaL({en:"in {n} days",de:"in {n} Tagen"}).replace("{n}",'<span class="ltr">'+d+'</span>') }
+function bkhCards(){ return BKH_CARDS.filter(function(c){ return bkhCardTabs(c[0]).length }) }
+function bkhHubBody(){ var S=bkhStats(), cards=bkhCards(), B=ADM._bkh||{};
+  var H=bkhCss()+'<div class="bkh-grid">'+cards.map(function(c){ return bkhCard(c[0],S,true) }).join("")+'</div>';
+  if(B.err) H+='<div class="hintx" style="color:var(--danger);margin-top:10px">'+esc(B.err)+'</div>';
+  if(bkhCardTabs("book").indexOf("placements")>-1){
+    var rows=S?S.ending.slice(0,8):null;
+    H+='<div class="blk bkh-end"><h3>'+aaL({ar:"تنتهي خلال الأيام السبعة القادمة",en:"Ending in the next 7 days",de:"Enden in den nächsten 7 Tagen"})+(S?' <span class="n">'+S.ends+'</span>':'')+'</h3><div class="in">'+
+      (!S?'<div class="adashempty">'+(B.none?'—':t("loading"))+'</div>':!rows.length?'<div class="adashempty">'+aaL({ar:"لا يوجد حجز ينتهي هذا الأسبوع.",en:"No booking ends this week.",de:"Diese Woche endet keine Buchung."})+'</div>':
+       rows.map(function(b){ var o=b.obj||{}, u=bkhUntil(b), d=Math.max(0,Math.ceil((u-Date.now())/864e5)), name=o.ref||o.label||b.title||b.ref_text||("#"+b.id);
+         return '<button type="button" class="bkh-row" data-bkhday="'+plcKey(new Date(u))+'"><span class="bkh-rn"><b class="ltr">'+esc(String(name))+'</b>'+(b.client_name?'<small>'+esc(b.client_name)+'</small>':'')+'</span>'+
+           '<span class="bkh-rp">'+GX("plc_"+b.placement)+(b.gov_name?' · '+esc(b.gov_name):'')+'</span>'+
+           '<span class="bkh-rd'+(d<=2?' warn':'')+'">'+plcHuman(plcKey(new Date(u)))+' · '+bkhDaysLeft(d)+'</span></button>' }).join("")+
+       (S.ends>rows.length?'<button type="button" class="ab" data-atab="placements" style="margin-top:8px">'+aaL({ar:"كل الحجوزات في التقويم",en:"All bookings in the calendar",de:"Alle Buchungen im Kalender"})+'</button>':''))+
+    '</div></div>' }
+  return H }
+function bkhStrip(){ var S=bkhStats(), cur=bkhCardOf(ADM.tab), tabs=bkhCardTabs(cur), cards=bkhCards();
+  ADM._bkhLast=ADM._bkhLast||{}; if(cur) ADM._bkhLast[cur]=ADM.tab;
+  return bkhCss()+'<nav class="bkh-strip" style="grid-template-columns:repeat('+cards.length+',minmax(0,1fr))" aria-label="'+esc(aaL(BKH_NAME))+'">'+cards.map(function(c){ return bkhCard(c[0],S,false) }).join("")+'</nav>'+
+    (tabs.length>1?'<div class="bkh-sub" role="tablist">'+tabs.map(function(k){ return '<button type="button" role="tab" aria-selected="'+(k===ADM.tab)+'" class="'+(k===ADM.tab?'on':'')+'" data-atab="'+k+'"'+(HS_TABS[k]?' title="'+esc(aaL({ar:"يفتح المحرّر على كامل الشاشة",en:"Opens the full-screen editor",de:"Öffnet den Vollbild-Editor"}))+'"':'')+'>'+aaL(BKH_SUB[k])+(HS_TABS[k]?' <span aria-hidden="true" style="opacity:.6">↗</span>':'')+'</button>' }).join("")+'</div>':'') }
+function bkhWire(){ var on=ADM.tab==="bookhub"||BKH_TABS.indexOf(ADM.tab)>-1; if(!on){ ADM._bkhTab=null; return }
+  var B=ADM._bkh, changed=ADM._bkhTab!==ADM.tab; ADM._bkhTab=ADM.tab;
+  if(!B || B.cc!==COUNTRY || (changed && !B.busy && (ADM.tab==="bookhub" || Date.now()-(B.at||0)>60000))) bkhLoad();
+  $$("[data-bkhday]").forEach(function(b){ b.onclick=function(){ var S=plcState(), k=this.dataset.bkhday, d=plcDate(k);
+    S.y=d.getFullYear(); S.m=d.getMonth(); S.sel=k; S.view="all"; S.data=null; S.err=null; admGo("placements") } }) }
+function bkhCss(){ return '<style id="bkhCss">.bkh-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(250px,1fr));gap:14px}'+
+  '.bkh-card{all:unset;box-sizing:border-box;cursor:pointer;display:grid;gap:6px;align-content:start;min-width:0;background:var(--card);color:inherit;font:inherit;text-align:start;border:1px solid var(--line);border-radius:12px;padding:12px 14px;transition:border-color .15s,box-shadow .15s}'+
+  '.bkh-card:hover{border-color:#C4881F}.bkh-card:focus-visible{outline:2px solid #C4881F;outline-offset:2px}'+
+  '.bkh-card.on{border-color:#C4881F;box-shadow:inset 0 0 0 1px #C4881F;background:color-mix(in srgb,#C4881F 8%,var(--card))}'+
+  '.bkh-card.big{padding:18px;gap:10px}.bkh-ic{width:36px;height:36px;border-radius:10px;display:inline-flex;align-items:center;justify-content:center;background:color-mix(in srgb,#C4881F 15%,transparent);color:#C4881F}'+
+  '.bkh-ic svg{width:19px;height:19px}.bkh-t{font-weight:700;font-size:15.5px;line-height:1.4}.bkh-d{font-size:12.5px;color:var(--grey);line-height:1.7}'+
+  '.bkh-n{display:flex;align-items:baseline;gap:6px;flex-wrap:wrap}.bkh-n b{font-size:30px;font-weight:800;line-height:1.15}.bkh-n small{font-size:12.5px;color:var(--grey)}'+
+  '.bkh-l{display:grid;gap:5px;border-top:1px solid var(--line);padding-top:10px}.bkh-l>span{display:flex;justify-content:space-between;gap:8px;font-size:13px}.bkh-l .warn b{color:var(--warn)}'+
+  '.bkh-go{font-size:13px;font-weight:700;color:#C4881F}'+
+  '.bkh-strip{display:grid;gap:10px;margin:0 0 12px}.bkh-strip .bkh-card{grid-template-columns:auto minmax(0,1fr) auto;align-items:center;gap:10px;padding:10px 12px}'+
+  '.bkh-strip .bkh-ic{width:30px;height:30px;border-radius:8px}.bkh-strip .bkh-ic svg{width:16px;height:16px}.bkh-strip .bkh-t{font-size:13.5px}'+
+  '.bkh-strip .bkh-n b{font-size:17px}.bkh-strip .bkh-n small{display:none}'+
+  '.bkh-sub{display:flex;gap:6px;flex-wrap:wrap;margin:0 0 14px}.bkh-sub button{all:unset;box-sizing:border-box;cursor:pointer;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);font-size:13px;font-weight:600}'+
+  '.bkh-sub button.on{background:#14213D;border-color:#14213D;color:#fff}.bkh-sub button:focus-visible{outline:2px solid #C4881F;outline-offset:2px}'+
+  '.bkh-end{margin-top:16px}.bkh-end .in{display:grid;gap:6px}.bkh-row{all:unset;box-sizing:border-box;cursor:pointer;display:grid;width:100%;grid-template-columns:minmax(0,1.2fr) minmax(0,1fr) auto;gap:10px;align-items:center;padding:9px 10px;border:1px solid var(--line);border-radius:10px;font-size:13px}'+
+  '.adm .blk .in>.bkh-row{align-self:stretch;width:100%}.bkh-row:hover{border-color:#C4881F}.bkh-row:focus-visible{outline:2px solid #C4881F;outline-offset:2px}.bkh-rn{display:grid;min-width:0;justify-items:start}.bkh-rn b,.bkh-rn small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.bkh-rn small,.bkh-rp{color:var(--grey);font-size:12px}'+
+  '.bkh-rd{white-space:nowrap;font-weight:600}.bkh-rd.warn{color:var(--warn)}'+
+  '@media (max-width:760px){.bkh-strip .bkh-card{grid-template-columns:minmax(0,1fr);gap:2px;padding:9px 10px}.bkh-strip .bkh-ic{display:none}.bkh-strip .bkh-t{font-size:12px;line-height:1.35}'+
+  '.bkh-row{grid-template-columns:minmax(0,1fr) auto}.bkh-rp{grid-column:1/-1;grid-row:2}}'+
+  'html.adm-dark .bkh-sub button.on{background:#C4881F;border-color:#C4881F;color:#14213D}</style>' }
 function adminPromoPageBody(){ var S=prState(), c=S.cfg, v=function(x){ return esc(x==null?"":String(x)) };
   var num=function(path,label){ var p=path.split("."); return '<label>'+GX(label)+'<input type="number" min="0" step="1" data-pr="'+path+'" value="'+v(c[p[0]][p[1]])+'"></label>' };
   var txt=function(path,label,ltr){ var p=path.split("."), val=p.length>1?c[p[0]][p[1]]:c[p[0]]; return '<label>'+GX(label)+'<input type="text" data-pr="'+path+'"'+(ltr?' dir="ltr"':'')+' value="'+v(val)+'"></label>' };
