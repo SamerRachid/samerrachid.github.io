@@ -311,7 +311,7 @@ function expMonthsLabel(n){ n=+n||2;
   if(L==="ar") return (n===1?"شهر واحد":n===2?"شهران":n<=10?n+" أشهر":n+" شهراً")+(n===12?" (سنة)":"");
   if(L==="de") return n+(n===1?" Monat":" Monate")+(n===12?" (1 Jahr)":"");
   return n+(n===1?" month":" months")+(n===12?" (1 year)":"") }
-function admGo(tab){ if(!tab) return; if(!canTab(tab)){ admToast(GX("noPermTab"),"bad"); return } tab=admResolveTab(tab); if(tab!==ADM.tab && admDirty() && !confirm(GX("hsDiscardConfirm"))) return; if(tab!==ADM.tab) ADM._show={}; ADM.tab=tab; window._admMobileDetail=false; render(); try{ window.scrollTo(0,0) }catch(e){} }
+function admGo(tab,force){ if(!tab) return; if(!canTab(tab)){ admToast(GX("noPermTab"),"bad"); return } tab=admResolveTab(tab); if(!force && tab!==ADM.tab && admDirty()){ admAsk(GX("hsDiscardConfirm"),{danger:true}).then(function(y){ if(y) admGo(tab,true) }); return } if(tab!==ADM.tab) ADM._show={}; ADM.tab=tab; window._admMobileDetail=false; render(); try{ window.scrollTo(0,0) }catch(e){} }
 // "راسل": one direct message to one person on WhatsApp / Telegram / email, from the users list or the contacts list
 // "المكتب": create or edit a member's agency page from the panel (name, contacts, coverage, specialties, logo)
 async function admAgencyEdit(o){
@@ -322,7 +322,7 @@ async function admAgencyEdit(o){
   // a form this long never closes on a stray click outside it; only the × does, and it asks first when something was typed
   var close=function(){ ov.remove() };
   var dirty=function(){ var n=$("#agName"); return !!(n && (n.value.trim() || $("#agDesc").value.trim() || $$("#admDm .ag-pills .on").length)) && !a.id };
-  ov.querySelector(".admdm-x").onclick=function(){ if(dirty() && !confirm(GX("dlgDiscardQ"))) return; close() };
+  ov.querySelector(".admdm-x").onclick=async function(){ if(dirty() && !(await admAsk(GX("dlgDiscardQ")))) return; close() };
   var body=ov.querySelector(".admdm-b"), uid=o.user_id||"", a={}, logoUrl=null;
   var members=((ADM.data&&ADM.data.users)||[]).filter(function(u){ return u.role!=="admin" });
   var load=async function(){ if(!uid){ a={}; return } var r=await DB.rpc("bk_admin_agency_get",{p_token:ADM.token,p_user:uid}); a=(r&&r.data)||{}; if(r&&r.error) throw r.error; logoUrl=a.avatar_url||null };
@@ -392,7 +392,7 @@ function admAddMember(){
   $("#amEmail").addEventListener("blur",emailCheck);
   $("#amEmailMove").onclick=function(){ var e=$("#amEmail"), a=$("#amAgency"); if(!a.value.trim()) a.value=e.value.trim(); e.value=""; emailCheck(); a.focus() };
   var close=function(){ ov.remove() };
-  ov.querySelector(".admdm-x").onclick=function(){ var typed=["amName","amPhone","amAgency"].some(function(id){ return ($("#"+id)||{}).value }); if(typed && !$("#amDone").innerHTML && !confirm(GX("dlgDiscardQ"))) return; close() };
+  ov.querySelector(".admdm-x").onclick=async function(){ var typed=["amName","amPhone","amAgency"].some(function(id){ return ($("#"+id)||{}).value }); if(typed && !$("#amDone").innerHTML && !(await admAsk(GX("dlgDiscardQ")))) return; close() };
   $("#amCreate").onclick=async function(){ var btn=this, m=$("#amMsg");
     var nat=$("#amPhone").value.replace(/\D/g,"").replace(/^0+/,""), dial=($("#amCC")||{}).value||phoneCC();
     var name=$("#amName").value.trim(), fam=$("#amFam").value.trim(), phone=dial+nat, email=$("#amEmail").value.trim(), cc=$("#amCountry").value, ag=$("#amAgency").value.trim(), send=$("#amSend").checked;
@@ -519,22 +519,33 @@ if(!window._pwPairWired){ window._pwPairWired=true;
       pwUpdate(id); admCopy(p,aaL({ar:"وُلّدت كلمة مرور ونُسخت. احفظها لتعطيها لصاحبها.",en:"Password generated and copied. Keep it to hand over.",de:"Passwort erzeugt und kopiert."})) }
     else { if(!a.value){ a.focus(); return } admCopy(a.value,aaL({ar:"تم نسخ كلمة المرور",en:"Password copied",de:"Passwort kopiert"})) } }) }
 // in-app confirm (native confirm() is answered «no» silently by the desktop/phone app and looks unprofessional)
-// o: {title, html, ok, cancel, danger, typed}  →  Promise<boolean>
+// o: {title, html, ok, cancel, danger, typed, alone, field:{label,value,multiline,type,placeholder,readonly}}
+//   →  Promise<boolean>, or with o.field Promise<string|null> (null = cancelled)
 function admConfirm(o){ o=o||{}; admUiCss(); return new Promise(function(done){
   var prev=document.activeElement, ov=document.createElement("div"); ov.className="admdlg-ov";
   ov.innerHTML='<div class="admdlg" role="dialog" aria-modal="true" aria-labelledby="admDlgT"><h3 id="admDlgT">'+esc(o.title||"")+'</h3>'+(o.html?'<div class="admdlg-b">'+o.html+'</div>':'')+
+    (o.field?'<label class="admdlg-ty">'+(o.field.label?esc(o.field.label):'')+(o.field.multiline?'<textarea id="admDlgFld" rows="3" dir="auto"'+(o.field.readonly?' readonly':'')+(o.field.placeholder?' placeholder="'+escOnce(o.field.placeholder)+'"':'')+'>'+escOnce(o.field.value||"")+'</textarea>':'<input id="admDlgFld" autocomplete="off" dir="auto" type="'+(o.field.type||"text")+'"'+(o.field.readonly?' readonly':'')+(o.field.placeholder?' placeholder="'+escOnce(o.field.placeholder)+'"':'')+' value="'+escOnce(o.field.value||"")+'">')+'</label>':'')+
     (o.typed?'<label class="admdlg-ty">'+aaL({ar:"للتأكيد اكتب",en:"To confirm, type",de:"Zur Bestätigung tippen"})+' <b class="ltr">'+esc(o.typed)+'</b><input id="admDlgIn" autocomplete="off" dir="auto"></label>':'')+
-    '<div class="admdlg-a"><button type="button" class="ab" id="admDlgNo">'+esc(o.cancel||t("cancel"))+'</button><button type="button" class="ab '+(o.danger?'bad':'ok')+'" id="admDlgOk"'+(o.typed?' disabled':'')+'>'+esc(o.ok||aaL({ar:"تأكيد",en:"Confirm",de:"Bestätigen"}))+'</button></div></div>';
+    '<div class="admdlg-a">'+(o.alone?'':'<button type="button" class="ab" id="admDlgNo">'+esc(o.cancel||t("cancel"))+'</button>')+'<button type="button" class="ab '+(o.danger?'bad':'ok')+'" id="admDlgOk"'+(o.typed?' disabled':'')+'>'+esc(o.ok||aaL({ar:"تأكيد",en:"Confirm",de:"Bestätigen"}))+'</button></div></div>';
   document.body.appendChild(ov);
-  var ok=ov.querySelector("#admDlgOk"), no=ov.querySelector("#admDlgNo"), inp=ov.querySelector("#admDlgIn");
-  var close=function(v){ document.removeEventListener("keydown",key,true); ov.remove(); try{ prev&&prev.focus&&prev.focus() }catch(e){} done(v) };
+  var ok=ov.querySelector("#admDlgOk"), no=ov.querySelector("#admDlgNo"), inp=ov.querySelector("#admDlgIn"), fld=ov.querySelector("#admDlgFld");
+  var close=function(v){ document.removeEventListener("keydown",key,true); var val=fld?fld.value:null; ov.remove(); try{ prev&&prev.focus&&prev.focus() }catch(e){} done(o.field?(v?val:null):(o.alone?true:v)) };
   var key=function(e){ if(e.key==="Escape"){ e.preventDefault(); close(false) }
-    else if(e.key==="Enter" && !ok.disabled && e.target.tagName!=="BUTTON"){ e.preventDefault(); close(true) }
-    else if(e.key==="Tab"){ var f=[].slice.call(ov.querySelectorAll("button:not([disabled]),input")); if(!f.length) return; var i=f.indexOf(document.activeElement);
+    else if(e.key==="Enter" && !ok.disabled && e.target.tagName!=="BUTTON" && e.target.tagName!=="TEXTAREA"){ e.preventDefault(); close(true) }
+    else if(e.key==="Tab"){ var f=[].slice.call(ov.querySelectorAll("button:not([disabled]),input,textarea")); if(!f.length) return; var i=f.indexOf(document.activeElement);
       if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus() } else if(!e.shiftKey&&i===f.length-1){ e.preventDefault(); f[0].focus() } } };
   document.addEventListener("keydown",key,true);
-  ok.onclick=function(){ close(true) }; no.onclick=function(){ close(false) }; ov.onclick=function(e){ if(e.target===ov) close(false) };
-  if(inp){ inp.oninput=function(){ ok.disabled=inp.value.trim()!==String(o.typed).trim() }; inp.focus() } else (o.danger?no:ok).focus() }) }
+  ok.onclick=function(){ close(true) }; if(no) no.onclick=function(){ close(false) }; ov.onclick=function(e){ if(e.target===ov) close(false) };
+  if(inp){ inp.oninput=function(){ ok.disabled=inp.value.trim()!==String(o.typed).trim() }; inp.focus() } else if(fld){ fld.focus(); if(o.field.readonly||o.field.value) fld.select() } else ((o.danger&&no)?no:ok).focus() }) }
+// drop-in replacements for the native dialogs (2026-12-03 phase 3): the same text, shown inside the panel
+function admDlgText(msg){ msg=unesc(String(msg==null?"":msg)); var long=msg.length>90||/\n/.test(msg); return { title: long?aaL({ar:"تأكيد",en:"Please confirm",de:"Bitte bestätigen"}):msg, html: long?esc(msg).replace(/\n/g,"<br>"):"" } }
+function admAsk(msg,o){ o=o||{}; var d=admDlgText(msg);
+  var danger=o.danger!=null?o.danger:/حذف|احذف|delete|lösch|رفض|reject|حظر|block|إنهاء|أنهِ|إيقاف|أوقف|stop|نهائي|تعطيل|disable|reset|إعادة ضبط|استعادة|restore|تجاهل|discard/i.test(unesc(String(msg||"")));
+  return admConfirm({title:o.title||d.title, html:o.title?(d.html||esc(unesc(String(msg||"")))):d.html, danger:danger, ok:o.ok}) }
+function admPrompt(label,value,o){ o=o||{};
+  return admConfirm({title:o.title||unesc(String(label||"")), html:o.html||"", danger:!!o.danger, ok:o.ok, field:{label:o.title?unesc(String(label||"")):"", value:value==null?"":String(value), multiline:!!o.multiline, type:o.type, placeholder:o.placeholder, readonly:!!o.readonly}}) }
+// errors become a red notice; a long or multi-line message gets a small window so nothing is cut off
+function admAlert(msg,kind){ msg=String(msg==null?"":msg); if(msg.length>120||/\n/.test(msg)){ var d=admDlgText(msg); admConfirm({title:kind==="ok"?d.title:aaL({ar:"تنبيه",en:"Notice",de:"Hinweis"}), html:d.html||esc(unesc(msg)), alone:true, ok:aaL({ar:"حسناً",en:"OK",de:"OK"})}); return } admToast(unesc(msg),kind||"bad") }
 function tkReload(){ ADM._ticketsLoaded=false; render() }
 function tkScopeKey(){ return admScope() }
 function adminBellHtml(){
@@ -1413,8 +1424,8 @@ function wireRewardsCard(){
     $$("#rwCfg [data-rwc]").forEach(function(i){ patch[i.dataset.rwc]= i.dataset.rwt==="bool" ? !!i.checked : (i.value===""?null:+i.value) });
     try{ await saveGlobalExtras(patch); admToast(t("savedOk")); await refresh() }catch(e){ this.disabled=false; if(m){ m.style.color="var(--danger)"; m.textContent=e.message||"error" } } };
   var adjust=function(uid,nm,sign){ return async function(){
-    var q=prompt(GX(sign>0?"rwGrantQ":"rwRevokeQ").replace("{n}",nm),"1"); if(q===null) return; var n=parseInt(q,10); if(!(n>0)) return;
-    var note=prompt(GX("rwNoteQ"),""); if(note===null) return;
+    var q=(await admPrompt(GX(sign>0?"rwGrantQ":"rwRevokeQ").replace("{n}",nm),"1",{type:"number"})); if(q===null) return; var n=parseInt(q,10); if(!(n>0)) return;
+    var note=(await admPrompt(GX("rwNoteQ"),"")); if(note===null) return;
     try{ await rpc("bk_admin_reward_adjust",{p_token:ADM.token,p_user:uid,p_delta:sign*n,p_note:note}); admToast(t("savedOk")); await refresh() }catch(e){ admToast(e.message||"error","bad") } } };
   $$("[data-rwgrant]").forEach(function(b){ b.onclick=adjust(b.dataset.rwgrant,b.dataset.name||"",1) });
   $$("[data-rwrevoke]").forEach(function(b){ b.onclick=adjust(b.dataset.rwrevoke,b.dataset.name||"",-1) });
@@ -1512,7 +1523,7 @@ function wireAdmPm(){
     try{ var r=await rpc("bk_admin_promote",{p_token:ADM.token,p_listing:p.id,p_top:!!p.top,p_home:!!p.home&&!p.credit,p_from:p.from?new Date(p.from+"T00:00:00Z").toISOString():null,p_days:p.days||null,p_client:p.client||null,p_use_credit:!!p.credit});
       admToast(t("savedOk")); after(r) }
     catch(e){ p.busy=false; p.msg=pmErr(e); render() } };
-  $$("[data-pmend]").forEach(function(b){ b.onclick=async function(){ if(!confirm(GX("pmEndQ"))) return; var k=this.dataset.pmend; p.busy=true; render();
+  $$("[data-pmend]").forEach(function(b){ b.onclick=async function(){ if(!(await admAsk(GX("pmEndQ")))) return; var k=this.dataset.pmend; p.busy=true; render();
     try{ var r=await rpc("bk_admin_promote_end",{p_token:ADM.token,p_listing:p.id,p_top:k==="top",p_home:k==="home"}); admToast(t("savedOk")); after(r) }
     catch(e){ p.busy=false; p.msg=pmErr(e); render() } } });
 }
@@ -1614,9 +1625,9 @@ function wireAdmin(){
   };
   if($("#adRefresh")) $("#adRefresh").onclick=function(){ var b=this; b.disabled=true; b.classList.add("spin"); adminLoad().then(function(){ admToast(t("refresh")+" ✓") }) };
   if($("#adBack")) $("#adBack").onclick=function(){ ADM.editId=null; ADM.editRow=null; render() };
-  $$("[data-atab]").forEach(function(e){ e.onclick=function(){
+  $$("[data-atab]").forEach(function(e){ e.onclick=async function(){
     var target=admResolveTab(e.dataset.atab);
-    if(target!==ADM.tab && admDirty() && !confirm(GX("hsDiscardConfirm"))) return;
+    if(target!==ADM.tab && admDirty() && !(await admAsk(GX("hsDiscardConfirm")))) return;
     ADM.tab=target;
     window._admMobileDetail=false;
     var sb=$("#aSidebar"); if(sb) sb.classList.remove("on"); // auto-close on mobile after picking a section
@@ -1693,24 +1704,21 @@ function wireAdmin(){
     act("bk_admin_set_status",{p_token:ADM.token,p_listing:+e.dataset.alive,p_status:"live"}) }});
   $$("[data-apend]").forEach(function(e){ e.onclick=function(){
     act("bk_admin_set_status",{p_token:ADM.token,p_listing:+e.dataset.apend,p_status:"hidden"}) }});
-  $$("[data-areject]").forEach(function(e){ e.onclick=function(){
-    var reason=prompt(GX("rejectReasonQ"),""); if(reason===null) return;   // cancel keeps the listing pending
+  $$("[data-areject]").forEach(function(e){ e.onclick=async function(){
+    var reason=(await admPrompt(GX("rejectReasonQ"),"",{multiline:true,danger:true,ok:aaL({ar:"رفض",en:"Reject",de:"Ablehnen"})})); if(reason===null) return;   // cancel keeps the listing pending
     act("bk_admin_set_status",{p_token:ADM.token,p_listing:+e.dataset.areject,p_status:"rejected",p_reason:reason.trim()||null}) }});
   $$("[data-adel]").forEach(function(e){ e.onclick=async function(){
-    if(!confirm(t("confirmDel"))) return;
-    var why=prompt(GX("ldelReasonQ"),""); if(why===null) return;   // cancel keeps the listing; an empty note is fine
+    var why=(await admPrompt(GX("ldelReasonQ"),"",{title:t("confirmDel"),multiline:true,danger:true,ok:aaL({ar:"حذف",en:"Delete",de:"Löschen"})})); if(why===null) return;   // cancel keeps the listing; an empty note is fine
     var id=e.dataset.adel;
     if(await act("bk_admin_delete_listing",{p_token:ADM.token,p_listing:+id,p_reason:why.trim()||null})) trashListingFiles(id).catch(function(){});   // files go only after the listing is really deleted
   }});
-  $$("[data-ablock]").forEach(function(e){ e.onclick=function(){
-    if(e.dataset.on==="1" && !confirm(GX("confirmBlock"))) return;
+  $$("[data-ablock]").forEach(function(e){ e.onclick=async function(){
+    if(e.dataset.on==="1" && !(await admAsk(GX("confirmBlock")))) return;
     act("bk_admin_block_user",{p_token:ADM.token,p_user:e.dataset.ablock,p_blocked:e.dataset.on==="1"}) }});
   // permanent delete (super admin): two confirmations, then the server purge, then the member's files go to the trash
   $$("[data-adeluser]").forEach(function(e){ e.onclick=async function(){
     var nm=e.dataset.name||"";
-    if(!confirm(GX("confirmDelUser").replace("{n}",nm))) return;
-    var w=prompt(GX("delUserType"),""); if(w===null) return;
-    w=w.trim(); if(w.toUpperCase()!=="DELETE" && w!=="حذف"){ admToast(GX("delUserWrongWord"),"bad"); return }
+    if(!(await admConfirm({title:unesc(GX("confirmDelUser").replace("{n}",nm)),danger:true,typed:L==="ar"?"حذف":"DELETE",ok:aaL({ar:"حذف",en:"Delete",de:"Löschen"})}))) return;
     e.disabled=true;
     try{ var r=await rpc("bk_admin_delete_user",{p_token:ADM.token,p_user:e.dataset.adeluser});
       await trashMemberFiles(r);
@@ -1812,7 +1820,7 @@ function wireAdmin(){
       try{ var ph=await rpc("bk_photos",{p_listing:id}); EDIT.photos=ph||[] }catch(e){}   // the same photo / video manager the member sees
       try{ var ags=ADM_AG||await rpcScoped("bk_admin_agencies",{p_token:ADM.token,p_country:admScope()}); EDIT.agencies=(ags||[]).filter(function(a){ return a.status==="approved" }) }catch(e){ EDIT.agencies=[] }   // to move the listing to another agency
       render();
-    }catch(err){ alert(err.message||"error"); VIEW="admin"; render() }
+    }catch(err){ admAlert(err.message||"error"); VIEW="admin"; render() }
   }});
 
       // reply to a report or piece of feedback
@@ -1823,21 +1831,21 @@ function wireAdmin(){
     if(!txt){ if(box) box.focus(); return }
     btn.disabled=true; btn.textContent=t("saving");
     try{ await rpc("bk_admin_reply",{p_token:ADM.token,p_kind:kind,p_id:id,p_reply:txt}); await adminLoad() }
-    catch(e){ alert(e.message||"error"); btn.disabled=false; btn.textContent=t("sendReply") } }});
+    catch(e){ admAlert(e.message||"error"); btn.disabled=false; btn.textContent=t("sendReply") } }});
     $$("[data-tosolved]").forEach(function(e){ e.onclick=async function(){
     var key=this.dataset.tosolved, kind=key.split(":")[0], id=+key.split(":")[1], val=this.dataset.val==="1";
     try{ await rpc("bk_admin_set_solved",{p_token:ADM.token,p_kind:kind,p_id:id,p_solved:val}); await adminLoad() }
-    catch(e){ alert(e.message||"error") }
+    catch(e){ admAlert(e.message||"error") }
   }});
   $$("[data-setprio]").forEach(function(e){ e.onclick=async function(){
     var key=this.dataset.setprio, kind=key.split(":")[0], id=+key.split(":")[1], val=this.dataset.prioval;
     try{ await rpc("bk_admin_set_priority",{p_token:ADM.token,p_kind:kind,p_id:id,p_priority:val}); await adminLoad() }
-    catch(e){ alert(e.message||"error") }
+    catch(e){ admAlert(e.message||"error") }
   }});
 
   // reviews moderation
-  $$("[data-delreview]").forEach(function(e){ e.onclick=function(){
-    if(confirm(t("confirmDelReview"))) act("bk_admin_delete_review",{p_token:ADM.token,p_id:+e.dataset.delreview}) }});
+  $$("[data-delreview]").forEach(function(e){ e.onclick=async function(){
+    if((await admAsk(t("confirmDelReview")))) act("bk_admin_delete_review",{p_token:ADM.token,p_id:+e.dataset.delreview}) }});
   if(ADM.tab==="reviews" && !ADM._reviewsLoaded){
     ADM._reviewsLoaded=true;
     rpcScoped("bk_admin_reviews",{p_token:ADM.token,p_country:admScope()}).then(function(r){
@@ -1889,18 +1897,18 @@ function wireAdmin(){
   if($("#stRefresh")) $("#stRefresh").onclick=function(){ ADM._storageReportLoaded=false; ADM._storageUsageLoaded=false; ADM.storageReport=null; ADM.storageUsage=null; render() };
   if($("#stEmptyTrash")) $("#stEmptyTrash").onclick=async function(){
     var n=this.dataset.n, btn=this, msg=$("#stTrashMsg");
-    if(!confirm(GX("stTrashConfirm").replace("{n}",n))) return;
+    if(!(await admAsk(GX("stTrashConfirm").replace("{n}",n)))) return;
     btn.disabled=true; if(msg) msg.textContent=GX("stDeleting");
     var paths=((ADM.storageReport&&ADM.storageReport.trash_paths)||[]).slice();
     for(var i=0;i<paths.length;i+=100){ await storageRemove(paths.slice(i,i+100)); if(msg) msg.textContent=GX("stDeleting")+" "+Math.min(i+100,paths.length)+"/"+paths.length }
     ADM._storageReportLoaded=false; ADM._storageUsageLoaded=false; ADM.storageReport=null; ADM.storageUsage=null; render();
   };
   var stReload=function(){ ADM._storageReportLoaded=false; ADM._storageUsageLoaded=false; ADM.storageReport=null; ADM.storageUsage=null; render() };
-  $$("[data-stdel]").forEach(function(b){ b.onclick=async function(){ var pth=this.dataset.stdel; if(!confirm(GX("stDelOneConfirm"))) return; this.disabled=true; var r=await storageRemove([pth]); if(r&&r.error){ alert(r.error.message||r.error); this.disabled=false; return } stReload() } });
-  $$("[data-strestore]").forEach(function(b){ b.onclick=async function(){ var pth=this.dataset.strestore; this.disabled=true; var r=await storageRestore([pth]); if(r&&r.error){ alert(r.error.message||r.error); this.disabled=false; return } if(r&&r.data&&r.data.failed&&r.data.failed.length){ alert(GX("stRestoreFailed")); this.disabled=false; return } stReload() } });
+  $$("[data-stdel]").forEach(function(b){ b.onclick=async function(){ var pth=this.dataset.stdel; if(!(await admAsk(GX("stDelOneConfirm")))) return; this.disabled=true; var r=await storageRemove([pth]); if(r&&r.error){ admAlert(r.error.message||r.error); this.disabled=false; return } stReload() } });
+  $$("[data-strestore]").forEach(function(b){ b.onclick=async function(){ var pth=this.dataset.strestore; this.disabled=true; var r=await storageRestore([pth]); if(r&&r.error){ admAlert(r.error.message||r.error); this.disabled=false; return } if(r&&r.data&&r.data.failed&&r.data.failed.length){ admAlert(GX("stRestoreFailed")); this.disabled=false; return } stReload() } });
   if($("#stDelOrphans")) $("#stDelOrphans").onclick=async function(){
     var n=this.dataset.n, btn=this, msg=$("#stDelMsg");
-    if(!confirm(GX("stDelConfirm").replace("{n}",n))) return;
+    if(!(await admAsk(GX("stDelConfirm").replace("{n}",n)))) return;
     btn.disabled=true; if(msg) msg.textContent=GX("stDeleting");
     var folders=((ADM.storageReport&&ADM.storageReport.orphans)||[]).map(function(o){ return String(o.folder) });
     for(var i=0;i<folders.length;i++){ await clearStorageFolder(folders[i]); if(msg) msg.textContent=GX("stDeleting")+" "+(i+1)+"/"+folders.length }
@@ -1910,7 +1918,7 @@ function wireAdmin(){
   // trick, never a real photo or video — same bulk-delete pattern as trash/orphans, gated to super admins
   if($("#stDelStale")) $("#stDelStale").onclick=async function(){
     var n=this.dataset.n, btn=this, msg=$("#stStaleMsg");
-    if(!confirm(GX("stDelStaleConfirm").replace("{n}",n))) return;
+    if(!(await admAsk(GX("stDelStaleConfirm").replace("{n}",n)))) return;
     btn.disabled=true; if(msg) msg.textContent=GX("stDeleting");
     var paths=((ADM.storageReport&&ADM.storageReport.stale_paths)||[]).slice();
     for(var i=0;i<paths.length;i+=100){ await storageRemove(paths.slice(i,i+100)); if(msg) msg.textContent=GX("stDeleting")+" "+Math.min(i+100,paths.length)+"/"+paths.length }
@@ -2004,8 +2012,8 @@ function wireAdmin(){
   if(ADM.tab!=="users") ADM_WC=null;
   if(ADM.tab==="wanted_adm"){
     if(!ADM._wLoaded){ ADM._wLoaded=true; rpcScoped("bk_admin_wanted",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM_W=r||[]; render() }).catch(function(e){ ADM_W=[]; render() }) }
-    $$("[data-wadm]").forEach(function(b){ b.onclick=async function(){ var q=this.dataset.wadm.split(":"); if(q[1]==="rejected" && !confirm(GX("confirmReject"))) return; try{ await rpc("bk_admin_wanted_set",{p_token:ADM.token,p_id:+q[0],p_status:q[1]}); ADM._wLoaded=false; WANTED=null; syncAdminTodo(); render() }catch(e){ alert(e.message||"error") } } });
-    $$("[data-wfeat]").forEach(function(b){ b.onclick=async function(){ var q=this.dataset.wfeat.split(":"); try{ await rpc("bk_admin_wanted_set",{p_token:ADM.token,p_id:+q[0],p_featured:q[1]==="1"}); ADM._wLoaded=false; WANTED=null; render() }catch(e){ alert(e.message||"error") } } });
+    $$("[data-wadm]").forEach(function(b){ b.onclick=async function(){ var q=this.dataset.wadm.split(":"); if(q[1]==="rejected" && !(await admAsk(GX("confirmReject")))) return; try{ await rpc("bk_admin_wanted_set",{p_token:ADM.token,p_id:+q[0],p_status:q[1]}); ADM._wLoaded=false; WANTED=null; syncAdminTodo(); render() }catch(e){ admAlert(e.message||"error") } } });
+    $$("[data-wfeat]").forEach(function(b){ b.onclick=async function(){ var q=this.dataset.wfeat.split(":"); try{ await rpc("bk_admin_wanted_set",{p_token:ADM.token,p_id:+q[0],p_featured:q[1]==="1"}); ADM._wLoaded=false; WANTED=null; render() }catch(e){ admAlert(e.message||"error") } } });
     // send by hand: the matches to the requester, or the request to the owners of the matching listings — a count first, then a confirm
     $$("[data-wasend]").forEach(function(b){ b.onclick=async function(){ var q=this.dataset.wasend.split(":"), id=+q[0], who=q[1], btn=this;
       btn.disabled=true;
@@ -2013,20 +2021,20 @@ function wireAdmin(){
         if(!p||!p.matches){ admToast(GX("wSendNone"),"bad"); btn.disabled=false; return }
         var q2 = who==="seeker" ? (p.seeker_reachable ? GX("wSendSeekerQ").replace("{n}",p.matches) : GX("wSendNoContact"))
                                 : GX("wSendOwnersQ").replace("{n}",p.matches).replace("{o}",p.owners).replace("{r}",p.owners_reachable);
-        if((who==="seeker"&&!p.seeker_reachable) || !confirm(q2)){ if(who==="seeker"&&!p.seeker_reachable) alert(q2); btn.disabled=false; return }
+        if((who==="seeker"&&!p.seeker_reachable) || !(await admAsk(q2))){ if(who==="seeker"&&!p.seeker_reachable) admAlert(q2); btn.disabled=false; return }
         var r=await rpc("bk_admin_wanted_send",{p_token:ADM.token,p_id:id,p_who:who});
         admToast(GX("wSendDone").replace("{n}",(r&&r.sent)||0)); btn.disabled=false }
       catch(e){ btn.disabled=false; admToast(e.message||"error","bad") } } });
     $$("[data-wadedit]").forEach(function(b){ b.onclick=function(){ var w=(ADM_W||[]).filter(function(x){ return String(x.id)===b.dataset.wadedit })[0]; if(w) admWantedEdit(w) } });
-    $$("[data-wadel]").forEach(function(b){ b.onclick=async function(){ if(!confirm(GX("wDelConfirm"))) return; try{ await rpc("bk_admin_wanted_delete",{p_token:ADM.token,p_id:+this.dataset.wadel}); ADM._wLoaded=false; WANTED=null; render() }catch(e){ alert(e.message||"error") } } });
+    $$("[data-wadel]").forEach(function(b){ b.onclick=async function(){ if(!(await admAsk(GX("wDelConfirm")))) return; try{ await rpc("bk_admin_wanted_delete",{p_token:ADM.token,p_id:+this.dataset.wadel}); ADM._wLoaded=false; WANTED=null; render() }catch(e){ admAlert(e.message||"error") } } });
   }
   if(ADM.tab!=="projects_adm"){ ADM._pjLoaded=false }
   if(ADM.tab==="projects_adm"){
     if(!ADM._pjLoaded){ ADM._pjLoaded=true; rpcScoped("bk_admin_projects",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM_PJ=r||[]; render() }).catch(function(){ ADM_PJ=[]; render() }); rpcScoped("bk_admin_project_leads",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM_PJL=r||[]; render() }).catch(function(){ ADM_PJL=[] }); if(!ADM_AG) rpcScoped("bk_admin_agencies",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM_AG=r||[] }).catch(function(){}) }
     if($("#pjNewBtn")) $("#pjNewBtn").onclick=function(){ ADM.pjEdit={status:"soon",photos:[],units:[],plans:[],published:false,country_code:COUNTRY}; render(); var ed=$("#pjEditor"); if(ed) ed.scrollIntoView({behavior:"smooth"}) };
     $$("[data-pjedit]").forEach(function(b){ b.onclick=function(){ var p=(ADM_PJ||[]).filter(function(x){ return String(x.id)===this.dataset.pjedit }.bind(this))[0]; if(p){ ADM.pjEdit=JSON.parse(JSON.stringify(p)); render(); var ed=$("#pjEditor"); if(ed) ed.scrollIntoView({behavior:"smooth"}) } } });
-    $$("[data-pjdel]").forEach(function(b){ b.onclick=async function(){ if(!confirm(GX("pjDelConfirm"))) return; try{ await rpc("bk_admin_project_delete",{p_token:ADM.token,p_id:+this.dataset.pjdel}); ADM._pjLoaded=false; PROJECTS=null; render() }catch(e){ alert(e.message||"error") } } });
-    $$("[data-pjlead]").forEach(function(b){ b.onclick=async function(){ var q=this.dataset.pjlead.split(":"); try{ await rpc("bk_admin_project_lead_set",{p_token:ADM.token,p_id:+q[0],p_handled:q[1]==="1"}); ADM._pjLoaded=false; render() }catch(e){ alert(e.message||"error") } } });
+    $$("[data-pjdel]").forEach(function(b){ b.onclick=async function(){ if(!(await admAsk(GX("pjDelConfirm")))) return; try{ await rpc("bk_admin_project_delete",{p_token:ADM.token,p_id:+this.dataset.pjdel}); ADM._pjLoaded=false; PROJECTS=null; render() }catch(e){ admAlert(e.message||"error") } } });
+    $$("[data-pjlead]").forEach(function(b){ b.onclick=async function(){ var q=this.dataset.pjlead.split(":"); try{ await rpc("bk_admin_project_lead_set",{p_token:ADM.token,p_id:+q[0],p_handled:q[1]==="1"}); ADM._pjLoaded=false; render() }catch(e){ admAlert(e.message||"error") } } });
     var ed=$("#pjEditor"); if(ed && ADM.pjEdit){ var P=ADM.pjEdit;
       ed.oninput=function(e){ var el=e.target; if(el.dataset.pj){ P[el.dataset.pj]=el.dataset.pjbool?el.checked:el.value } var u=el.dataset.pju, q=el.dataset.pjp; if(u){ var a=u.split(":"); P.units[+a[0]][a[1]]=el.type==="number"?(el.value===""?"":+el.value):el.value } if(q){ var c=q.split(":"); P.plans[+c[0]][c[1]]=el.type==="number"?(el.value===""?"":+el.value):el.value } };
       ed.onchange=function(e){ var el=e.target; if(el.dataset.pj){ P[el.dataset.pj]=el.dataset.pjbool?el.checked:el.value; if(el.dataset.pj==="gov_name"){ P.area_name=""; render() } }
@@ -2052,10 +2060,10 @@ function wireAdmin(){
   if(ADM.tab==="outreach"){ wireAdminOutreach() }
   if(ADM.tab==="agencies_adm"){
     if(!ADM._agLoaded){ ADM._agLoaded=true; ADM.agErr=null; rpcScoped("bk_admin_agencies",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM_AG=r||[]; render() }).catch(function(e){ ADM_AG=[]; ADM.agErr=e.message||"error"; render() }) }
-    $$("[data-agset]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.agset.split(":"); if(p[1]==="rejected" && !confirm(GX("confirmReject"))) return; try{ await rpc("bk_admin_agency_set",{p_token:ADM.token,p_id:+p[0],p_status:p[1]}); ADM._agLoaded=false; render() }catch(e){ alert(e.message||"error") } } });
-    $$("[data-agver]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.agver.split(":"); try{ await rpc("bk_admin_agency_set",{p_token:ADM.token,p_id:+p[0],p_verified:p[1]==="1"}); ADM._agLoaded=false; render() }catch(e){ alert(e.message||"error") } } });
+    $$("[data-agset]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.agset.split(":"); if(p[1]==="rejected" && !(await admAsk(GX("confirmReject")))) return; try{ await rpc("bk_admin_agency_set",{p_token:ADM.token,p_id:+p[0],p_status:p[1]}); ADM._agLoaded=false; render() }catch(e){ admAlert(e.message||"error") } } });
+    $$("[data-agver]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.agver.split(":"); try{ await rpc("bk_admin_agency_set",{p_token:ADM.token,p_id:+p[0],p_verified:p[1]==="1"}); ADM._agLoaded=false; render() }catch(e){ admAlert(e.message||"error") } } });
     $$("[data-agintake]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.agintake.split(":"); try{ await rpc("bk_admin_agency_set",{p_token:ADM.token,p_id:+p[0],p_intake:p[1]==="1"}); ADM._agLoaded=false; admToast(t("savedOk")); render() }catch(e){ admToast(e.message||"error","bad") } } });
-    $$("[data-agcode]").forEach(function(b){ b.onclick=async function(){ if(!confirm(GX("agNewCodeConfirm"))) return; try{ await rpc("bk_admin_agency_set",{p_token:ADM.token,p_id:+this.dataset.agcode,p_newcode:true}); ADM._agLoaded=false; admToast(t("savedOk")); render() }catch(e){ admToast(e.message||"error","bad") } } });
+    $$("[data-agcode]").forEach(function(b){ b.onclick=async function(){ if(!(await admAsk(GX("agNewCodeConfirm")))) return; try{ await rpc("bk_admin_agency_set",{p_token:ADM.token,p_id:+this.dataset.agcode,p_newcode:true}); ADM._agLoaded=false; admToast(t("savedOk")); render() }catch(e){ admToast(e.message||"error","bad") } } });
     $$("[data-agtrust]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.agtrust.split(":"); try{ await rpc("bk_admin_agency_set",{p_token:ADM.token,p_id:+p[0],p_trusted:p[1]==="1"}); ADM._agLoaded=false; admToast(t("savedOk")); render() }catch(e){ admToast(e.message||"error","bad") } } });
   }
   if(ADM.tab==="placements") wirePlacements();
@@ -2067,7 +2075,7 @@ function wireAdmin(){
     $$("[data-erange]").forEach(function(b){ b.onclick=function(){ ADM.erange=+this.dataset.erange; render() } });
     var eq=$("#engQ"); if(eq){ eq.oninput=function(){ ADM.eq=this.value; clearTimeout(window._eqT); window._eqT=setTimeout(function(){ var pos=eq.selectionStart; render(); var n=$("#engQ"); if(n){ n.focus(); try{ n.setSelectionRange(pos,pos) }catch(e){} } },260) } }
     $$("[data-eedit]").forEach(function(b){ b.onclick=function(){ ADM.eopen = String(ADM.eopen)===this.dataset.eedit ? null : this.dataset.eedit; render() } });
-    $$("[data-eend]").forEach(function(b){ b.onclick=async function(){ if(!confirm(GX("engEndConfirm"))) return; try{ await rpc("bk_admin_engagement_update",{p_token:ADM.token,p_id:+this.dataset.eend,p_status:"ended"}); ADM._engDays=null; render() }catch(e){ alert(e.message||"error") } } });
+    $$("[data-eend]").forEach(function(b){ b.onclick=async function(){ if(!(await admAsk(GX("engEndConfirm")))) return; try{ await rpc("bk_admin_engagement_update",{p_token:ADM.token,p_id:+this.dataset.eend,p_status:"ended"}); ADM._engDays=null; render() }catch(e){ admAlert(e.message||"error") } } });
     $$("[data-esave]").forEach(function(b){ b.onclick=async function(){ var m=$("#eeMsg"); try{ var ends=($("#eeEnds")||{}).value;
         await rpc("bk_admin_engagement_update",{p_token:ADM.token,p_id:+this.dataset.esave,p_client:($("#eeClient")||{}).value||null,p_phone:($("#eePhone")||{}).value||null,p_notes:($("#eeNotes")||{}).value||null,p_ends:ends?new Date(ends+"T23:59:59").toISOString():null});
         ADM.eopen=null; ADM._engDays=null; render() }catch(e){ if(m) m.textContent=e.message||"error" } } });
@@ -2080,7 +2088,7 @@ function wireAdmin(){
           p_starts:from?new Date(from+"T00:00:00").toISOString():null,p_ends:to?new Date(to+"T23:59:59").toISOString():null,p_notes:$("#eaNotes").value||null,p_country:COUNTRY});
         ADM.engAdd=false; ADM._engDays=null; ADM._featCode=null; ADM.engLastCode=r&&r.code||null; render() }catch(e){ if(m) m.textContent=e.message||"error" } };
   }
-  $$("[data-ecopy]").forEach(function(b){ b.onclick=function(){ var c=this.dataset.ecopy, btn=this, old=btn.textContent; try{ navigator.clipboard.writeText(c).then(function(){ if(btn.tagName==="BUTTON"){ btn.textContent=GX("engCopied"); setTimeout(function(){ btn.textContent=old },1200) } }) }catch(e){ prompt(GX("engCode"),c) } } });
+  $$("[data-ecopy]").forEach(function(b){ b.onclick=async function(){ var c=this.dataset.ecopy, btn=this, old=btn.textContent; try{ navigator.clipboard.writeText(c).then(function(){ if(btn.tagName==="BUTTON"){ btn.textContent=GX("engCopied"); setTimeout(function(){ btn.textContent=old },1200) } }) }catch(e){ (await admPrompt(GX("engCode"),c,{readonly:true,ok:aaL({ar:"تم",en:"Done",de:"Fertig"})})) } } });
   if((ADM.tab==="dashboard"||ADM.tab==="social") && !ADM._promoDueLoaded && (can("social")||can("featured"))){
     ADM._promoDueLoaded=true;
     rpc("bk_admin_promo_due",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM._promoDue=r||[]; render() }).catch(function(){ ADM._promoDue=[] });
@@ -2162,7 +2170,7 @@ function wireAdmin(){
   if($("#vfSetSave")) $("#vfSetSave").onclick=async function(){ var m=$("#vfSetMsg"), patch={}; this.disabled=true;
     $$("#vfSet [data-gk]").forEach(function(i){ var k=i.dataset.gk, ty=i.dataset.gt; patch[k] = ty==="bool" ? !!i.checked : ty==="num" ? (i.value===""?null:+i.value) : (String(i.value).trim()===""?null:String(i.value).trim()) });
     try{ await saveGlobalExtras(patch); admToast(t("savedOk")); if(m) m.textContent="" }catch(e){ if(m){ m.style.color="var(--danger)"; m.textContent=e.message||"error" } } this.disabled=false };
-  $$("[data-vfok],[data-vfno]").forEach(function(b){ b.onclick=async function(){ var ok=!!this.dataset.vfok, id=this.dataset.vfok||this.dataset.vfno; if(!ok && !confirm(GX("confirmReject"))) return; this.disabled=true;
+  $$("[data-vfok],[data-vfno]").forEach(function(b){ b.onclick=async function(){ var ok=!!this.dataset.vfok, id=this.dataset.vfok||this.dataset.vfno; if(!ok && !(await admAsk(GX("confirmReject")))) return; this.disabled=true;
     try{ await rpc("bk_admin_verify_set",{p_token:ADM.token,p_ticket:id,p_ok:ok}); admToast(t("savedOk")); ADM._vfLoaded=false; syncAdminTodo(); render() }catch(e){ admToast(e.message||"error","bad"); this.disabled=false } } });
   if(ADM.tab==="users" && !ADM._cardLogosLoaded){
     ADM._cardLogosLoaded=true;
@@ -2174,7 +2182,7 @@ function wireAdmin(){
     try{ await rpc("bk_admin_set_agency_auto",{p_token:ADM.token,p_on:box.checked}); var m=$("#aSettingsMsg"); if(m) m.textContent=t("savedOk"); if(ADM.settings) ADM.settings.agency_auto_approve=box.checked }
     catch(e){ box.checked=!box.checked; admToast(e.message||"error","bad") } };
   if($("#maintSave")) $("#maintSave").onclick=async function(){ var m=$("#maintMsg"), on=!!$("#maintOn").checked; this.disabled=true;
-    if(on && !confirm(GX("maintOn")+"؟")) { this.disabled=false; return }
+    if(on && !(await admAsk(GX("maintOn")+"؟"))) { this.disabled=false; return }
     try{ await saveGlobalExtras({maintenance_on:on, maintenance_msg_ar:String($("#maintMsgAr").value||"").trim()||null, maintenance_msg_en:String($("#maintMsgEn").value||"").trim()||null}); admToast(GX("saved")); render() }
     catch(e){ if(m){ m.style.color="var(--danger)"; m.textContent=e.message||"error" } this.disabled=false } };
   if($("#aPostAll")) $("#aPostAll").onchange=async function(){
@@ -2190,7 +2198,7 @@ function wireAdmin(){
       if(scope==="all"){ var d=await rpc("bk_admin_set_listing_expiry",{p_token:ADM.token,p_months:m,p_scope:"all",p_dry:true}); if(d&&d.error) throw new Error(d.error);
         q=GX("expConfirmAll").replace("{n}",d.affected).replace("{m}",lbl)+(d.past>0?"\n\n"+GX("expConfirmPast").replace("{p}",d.past):"")+"\n\n"+GX("expConfirmGo") }
       else q=GX("expConfirmNew").replace("{m}",lbl);
-      if(!confirm(q)){ btn.disabled=false; if(msg) msg.textContent=""; return }
+      if(!(await admAsk(q))){ btn.disabled=false; if(msg) msg.textContent=""; return }
       var r=await rpc("bk_admin_set_listing_expiry",{p_token:ADM.token,p_months:m,p_scope:scope,p_dry:false}); if(r&&r.error) throw new Error(r.error);
       if(ADM.settings) ADM.settings.listing_expiry_months=m; var nw=$("#expNowTxt"); if(nw) nw.textContent=GX("expNow").replace("{m}",lbl);
       if(msg){ msg.style.color="var(--ok)"; msg.textContent=scope==="all"?GX("expDoneAll").replace("{m}",lbl).replace("{n}",r.affected):GX("expDone").replace("{m}",lbl) }
@@ -2246,8 +2254,8 @@ function wireAdmin(){
     }catch(e){ if(msgEl) msgEl.textContent=e.message||"error" }
     btn.disabled=false; btn.textContent=t("backupBtn");
   };
-  if($("#dzRestoreUnlockBtn")) $("#dzRestoreUnlockBtn").onclick=function(){
-    if(!confirm(t("restoreConfirm1"))) return;
+  if($("#dzRestoreUnlockBtn")) $("#dzRestoreUnlockBtn").onclick=async function(){
+    if(!(await admAsk(t("restoreConfirm1")))) return;
     ADM.restoreUnlocked=true; render();
   };
   if($("#dzRestoreCancelBtn")) $("#dzRestoreCancelBtn").onclick=function(){
@@ -2297,7 +2305,7 @@ function wireAdmin(){
   });
   if($("#dzRestoreBtn")) $("#dzRestoreBtn").onclick=async function(){
     if(($("#dzRestoreConfirmText")||{}).value!=="RESTORE FROM BACKUP" || !ADM.restoreData) return;
-    if(!confirm(t("restoreConfirm2"))) return;
+    if(!(await admAsk(t("restoreConfirm2")))) return;
     var msgEl=$("#dzRestoreMsg"); var btn=this;
     btn.disabled=true; btn.textContent=t("saving");
     try{
@@ -2305,11 +2313,11 @@ function wireAdmin(){
       ADM.restoreUnlocked=false; ADM.restoreFileInfo=""; ADM.restoreData=null;
       D.LIST=[]; // clear stale public-facing data the admin's own session already loaded
       await adminLoad(); render();
-      alert(t("restoreDone")+" ("+(r&&r.restored_listings!=null?r.restored_listings:"?")+")");
+      admToast(t("restoreDone")+" ("+(r&&r.restored_listings!=null?r.restored_listings:"?")+")");
     }catch(e){ if(msgEl) msgEl.textContent=e.message||"error"; btn.disabled=false; btn.textContent=t("restoreBtn") }
   };
-  if($("#dzUnlockBtn")) $("#dzUnlockBtn").onclick=function(){
-    if(!confirm(t("dangerConfirm1"))) return;
+  if($("#dzUnlockBtn")) $("#dzUnlockBtn").onclick=async function(){
+    if(!(await admAsk(t("dangerConfirm1")))) return;
     ADM.dangerUnlocked=true; render();
   };
   if($("#dzCancelBtn")) $("#dzCancelBtn").onclick=function(){
@@ -2320,7 +2328,7 @@ function wireAdmin(){
   });
   if($("#dzResetBtn")) $("#dzResetBtn").onclick=async function(){
     if(($("#dzConfirmText")||{}).value!=="DELETE ALL LISTINGS") return;
-    if(!confirm(t("dangerConfirm2Listings"))) return;
+    if(!(await admAsk(t("dangerConfirm2Listings")))) return;
     var msgEl=$("#dzResetMsg"); var btn=this;
     btn.disabled=true; btn.textContent=t("saving");
     try{
@@ -2333,7 +2341,7 @@ function wireAdmin(){
       ADM.dangerUnlocked=false;
       D.LIST=[]; // clear the public-facing listings the admin's own session already loaded
       await adminLoad(); render();
-      alert(t("dangerDone")+" ("+(r&&r.deleted!=null?r.deleted:"?")+")");
+      admToast(t("dangerDone")+" ("+(r&&r.deleted!=null?r.deleted:"?")+")");
     }catch(e){ if(msgEl) msgEl.textContent=e.message||"error"; btn.disabled=false; btn.textContent=t("dangerResetBtn") }
   };
   if($("#dzAdsConfirmText")) $("#dzAdsConfirmText").addEventListener("input",function(){
@@ -2341,7 +2349,7 @@ function wireAdmin(){
   });
   if($("#dzAdsBtn")) $("#dzAdsBtn").onclick=async function(){
     if(($("#dzAdsConfirmText")||{}).value!=="DELETE ALL AD SQUARES") return;
-    if(!confirm(t("dangerConfirm2Ads"))) return;
+    if(!(await admAsk(t("dangerConfirm2Ads")))) return;
     var msgEl=$("#dzAdsMsg"); var btn=this;
     btn.disabled=true; btn.textContent=t("saving");
     try{
@@ -2349,7 +2357,7 @@ function wireAdmin(){
       var r = await rpc("bk_admin_reset_ads",{p_token:ADM.token, p_confirm:"DELETE ALL AD SQUARES", p_country:admScope()});
       ADM.dangerUnlocked=false; ADM.adSlots=[]; AD_SLOTS=[];
       await adminLoad(); render();
-      alert(t("dangerDone")+" ("+(r&&r.deleted!=null?r.deleted:"?")+")");
+      admToast(t("dangerDone")+" ("+(r&&r.deleted!=null?r.deleted:"?")+")");
     }catch(e){ if(msgEl) msgEl.textContent=e.message||"error"; btn.disabled=false; btn.textContent=t("dangerAdsBtn") }
   };
   if($("#dzUsersConfirmText")) $("#dzUsersConfirmText").addEventListener("input",function(){
@@ -2357,14 +2365,14 @@ function wireAdmin(){
   });
   if($("#dzUsersBtn")) $("#dzUsersBtn").onclick=async function(){
     if(($("#dzUsersConfirmText")||{}).value!=="DELETE ALL USERS") return;
-    if(!confirm(t("dangerConfirm2Users"))) return;
+    if(!(await admAsk(t("dangerConfirm2Users")))) return;
     var msgEl=$("#dzUsersMsg"); var btn=this;
     btn.disabled=true; btn.textContent=t("saving");
     try{
       var r = await rpc("bk_admin_reset_users",{p_token:ADM.token, p_confirm:"DELETE ALL USERS", p_country:admScope()});
       ADM.dangerUnlocked=false;
       await adminLoad(); render();
-      alert(t("dangerDone")+" ("+(r&&r.deleted!=null?r.deleted:"?")+")");
+      admToast(t("dangerDone")+" ("+(r&&r.deleted!=null?r.deleted:"?")+")");
     }catch(e){ if(msgEl) msgEl.textContent=e.message||"error"; btn.disabled=false; btn.textContent=t("dangerUsersBtn") }
   };
 
@@ -2467,7 +2475,7 @@ function wireAdmin(){
     var msgEl=$("#notifSendMsg");
     if(!title.trim()){ if(msgEl) msgEl.textContent=t("nameRequired"); return }
     if(!all && !target){ if(msgEl) msgEl.textContent=t("chooseMember"); return }
-    if(all && !confirm(GX("confirmSendAll").replace("{c}", ADM.scope==="ALL"?GX("cAll"):countryName(countryOf(COUNTRY)||{})))) return;
+    if(all && !(await admAsk(GX("confirmSendAll").replace("{c}", ADM.scope==="ALL"?GX("cAll"):countryName(countryOf(COUNTRY)||{}))))) return;
     this.disabled=true; this.textContent=t("saving");
     try{
       var r=await rpc("bk_admin_send_notification",{p_token:ADM.token,p_user:all?null:target,
@@ -2585,7 +2593,7 @@ function wireAdmin(){
     var sel = (ADM.mediaSelected||{})[cat]||{};
     var paths = Object.keys(sel);
     if(!paths.length) return;
-    if(!confirm(t("confirmDelMultiple").replace("{n}",paths.length))) return;
+    if(!(await admAsk(t("confirmDelMultiple").replace("{n}",paths.length)))) return;
     this.disabled = true;
     var failed = [];
     for(var i=0;i<paths.length;i++){
@@ -2601,7 +2609,7 @@ function wireAdmin(){
       ADM.mediaFiles[cat] = (ADM.mediaFiles[cat]||[]).filter(function(f){ return f.path!==paths[i] });
       delete sel[paths[i]];
     }
-    if(failed.length) alert(t("someFilesFailedToDelete").replace("{n}",failed.length));
+    if(failed.length) admAlert(t("someFilesFailedToDelete").replace("{n}",failed.length));
     render();
   };
   $$("[data-openphoto]").forEach(function(e){ e.onclick=function(){
@@ -2614,7 +2622,7 @@ function wireAdmin(){
     if(ev.target===this){ ADM.viewingPhotoIdx = null; render() } // click the dark backdrop to close, same as clicking the visible X
   };
   if($("#photoViewerDelete")) $("#photoViewerDelete").onclick=async function(){
-    if(!confirm(t("confirmDelFile"))) return;
+    if(!(await admAsk(t("confirmDelFile")))) return;
     var photos = ADM.photosList||[];
     var idx = ADM.viewingPhotoIdx;
     var p = photos[idx]; if(!p) return;
@@ -2635,11 +2643,11 @@ function wireAdmin(){
       // didn't actually delete, this photo has no listing anymore and
       // nowhere left to browse to and clean it up — worth a heads-up
       // rather than a quietly wasted upload sitting in storage forever
-      if(!okFull || !okThumb) alert(t("photoRowDeletedFileNot"));
-    }catch(err){ alert(err.message||"error"); this.disabled=false }
+      if(!okFull || !okThumb) admAlert(t("photoRowDeletedFileNot"));
+    }catch(err){ admAlert(err.message||"error"); this.disabled=false }
   };
   $$("[data-delfile]").forEach(function(e){ e.onclick=async function(){
-    if(!confirm(t("confirmDelFile"))) return;
+    if(!(await admAsk(t("confirmDelFile")))) return;
     var path = this.dataset.delfile;
     var cat = ADM.mediaCategory;
     this.disabled = true;
@@ -2660,10 +2668,10 @@ function wireAdmin(){
       ADM.mediaFiles[cat] = (ADM.mediaFiles[cat]||[]).filter(function(f){ return f.path!==path });
       if(!ADM.mediaFiles[cat].length){ render(); return } // nothing left to disrupt — safe to switch to the "no files" message
       if(card && card.parentElement) card.parentElement.removeChild(card);
-    }catch(err){ alert(err.message||"error"); this.disabled=false }
+    }catch(err){ admAlert(err.message||"error"); this.disabled=false }
   }});
-  $$("[data-delalert]").forEach(function(e){ e.onclick=function(){
-    if(!confirm(t("confirmDeleteItem"))) return;
+  $$("[data-delalert]").forEach(function(e){ e.onclick=async function(){
+    if(!(await admAsk(t("confirmDeleteItem")))) return;
     act("bk_admin_delete_alert",{p_token:ADM.token,p_id:+this.dataset.delalert});
   }});
   $$("[data-emailfilter]").forEach(function(e){ e.onclick=function(){
@@ -2681,20 +2689,20 @@ function wireAdmin(){
     window._admMobileDetail=false;
     render();
   }});
-  $$("[data-emaildelete]").forEach(function(e){ e.onclick=function(){
-    if(!confirm(t("confirmDeleteItem"))) return;
+  $$("[data-emaildelete]").forEach(function(e){ e.onclick=async function(){
+    if(!(await admAsk(t("confirmDeleteItem")))) return;
     var parts=this.dataset.emaildelete.split(":");
     var kind=parts[0], id=parts[1];
     if(kind==="report"){ ADM.selReportId=null; act("bk_admin_delete_report",{p_token:ADM.token,p_id:+id}); }
     else if(kind==="feedback"){ ADM.selFeedbackId=null; act("bk_admin_delete_feedback",{p_token:ADM.token,p_id:+id}); }
-    else if(kind==="ticket"){ ADM.selTicketId=null; rpc("bk_admin_ticket_delete",{p_token:ADM.token,p_id:+id}).then(tkReload).catch(function(e){ alert(e.message||"error") }) }
+    else if(kind==="ticket"){ ADM.selTicketId=null; rpc("bk_admin_ticket_delete",{p_token:ADM.token,p_id:+id}).then(tkReload).catch(function(e){ admAlert(e.message||"error") }) }
   }});
   // tech tickets
   if((ADM.tab==="tickets"||ADM.tab==="feedback"||ADM.tab==="reports") && can("tickets.view") && (!ADM._ticketsLoaded || ADM._ticketsScope!==tkScopeKey())){ ADM._ticketsLoaded=true; ADM._ticketsScope=tkScopeKey(); rpcScoped("bk_admin_tickets",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM.tickets=r||[]; render() }).catch(function(){}) }
-  $$("[data-toticket]").forEach(function(b){ b.onclick=async function(){ var k=this.dataset.toticket.split(":"); this.disabled=true; try{ var tk=await rpc("bk_admin_ticket_from",{p_token:ADM.token,p_kind:k[0],p_id:+k[1],p_country:admScope()}); ADM._ticketsLoaded=false; await adminLoad(); alert(GX("tkCreated").replace("{c}",tk&&tk.code||"")) }catch(e){ alert(e.message||"error"); this.disabled=false } } });
+  $$("[data-toticket]").forEach(function(b){ b.onclick=async function(){ var k=this.dataset.toticket.split(":"); this.disabled=true; try{ var tk=await rpc("bk_admin_ticket_from",{p_token:ADM.token,p_kind:k[0],p_id:+k[1],p_country:admScope()}); ADM._ticketsLoaded=false; await adminLoad(); admToast(GX("tkCreated").replace("{c}",tk&&tk.code||"")) }catch(e){ admAlert(e.message||"error"); this.disabled=false } } });
   $$("[data-tkopen]").forEach(function(a){ a.onclick=function(){ ADM.selTicketId=this.dataset.tkopen; admGo("tickets") } });
-  $$("[data-tkstatus]").forEach(function(b){ b.onclick=function(){ var k=this.dataset.tkstatus.split(":"); rpc("bk_admin_ticket_set",{p_token:ADM.token,p_id:+k[0],p_status:k[1]}).then(tkReload).catch(function(e){ alert(e.message||"error") }) } });
-  $$("[data-tkprio]").forEach(function(b){ b.onclick=function(){ var k=this.dataset.tkprio.split(":"); rpc("bk_admin_ticket_set",{p_token:ADM.token,p_id:+k[0],p_priority:k[1]}).then(tkReload).catch(function(e){ alert(e.message||"error") }) } });
+  $$("[data-tkstatus]").forEach(function(b){ b.onclick=function(){ var k=this.dataset.tkstatus.split(":"); rpc("bk_admin_ticket_set",{p_token:ADM.token,p_id:+k[0],p_status:k[1]}).then(tkReload).catch(function(e){ admAlert(e.message||"error") }) } });
+  $$("[data-tkprio]").forEach(function(b){ b.onclick=function(){ var k=this.dataset.tkprio.split(":"); rpc("bk_admin_ticket_set",{p_token:ADM.token,p_id:+k[0],p_priority:k[1]}).then(tkReload).catch(function(e){ admAlert(e.message||"error") }) } });
   $$("[data-tksave]").forEach(function(b){ b.onclick=function(){ var id=+this.dataset.tksave, m=$("#tkMsg"+id), notes=($('[data-tknotes="'+id+'"]')||{}).value||"", title=($('[data-tktitle="'+id+'"]')||{}).value||""; if(m) m.textContent=t("saving"); rpc("bk_admin_ticket_set",{p_token:ADM.token,p_id:id,p_notes:notes,p_title:title}).then(function(){ if(m) m.textContent=t("savedOk"); tkReload() }).catch(function(e){ if(m) m.textContent=e.message||"error" }) } });
   $$("[data-tklink]").forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var l=this.dataset.tklink; if(l.indexOf("#/admin:")>-1){ admGo(l.split("#/admin:")[1]) } else if(l.indexOf("#/listing/")>-1){ window.open(location.origin+"/listing/"+l.split("/listing/")[1],"_blank") } } });
   if($("#tkAddOpen")) $("#tkAddOpen").onclick=function(){ ADM.tkAddOpen=true; render(); var e=$("#tkTitle"); if(e) e.focus() };
@@ -3258,13 +3266,13 @@ function hsMenuOpen(btn,kbd){ var k=btn.dataset.hsmenu, m=$("#hsMenu"); if(!m) r
   var left=rtl?r.right-mw:r.left; left=Math.max(8,Math.min(innerWidth-mw-8,left)); var top=r.bottom+4; if(top+mh>innerHeight-8) top=Math.max(8,r.top-mh-4);
   m.style.left=left+"px"; m.style.top=top+"px"; if(kbd){ var first=m.querySelector("button:not([disabled])"); if(first) try{ first.focus() }catch(x){} } }
 function hsMenuClose(){ var m=$("#hsMenu"); if(!m||m.hidden) return; m.hidden=true; $$("[data-hsmenu].on").forEach(function(b){ b.classList.remove("on"); b.setAttribute("aria-expanded","false") }) }
-function hsMenuAct(k,act){ var keys=hsMovable(), i=keys.indexOf(k); hsMenuClose();
+async function hsMenuAct(k,act){ var keys=hsMovable(), i=keys.indexOf(k); hsMenuClose();
   if(act==="eye"){ var key=HS_EYE[k]||("x:home_"+k+"_on"); hsSet(key,!hsSecOn(k)); hsPush(true); hsRenderOutline(); hsRenderInsp(); return }
   if(act==="up" && i>0) return hsMoveSection(k,keys[i-1]);
   if(act==="down" && i>=0 && i<keys.length-1) return hsMoveSection(k,keys[i+2]||null);
   if(act==="top" && i>0) return hsMoveSection(k,keys[0]);
   if(act==="bottom" && i>=0 && i<keys.length-1) return hsMoveSection(k,null);
-  if(act==="reset" && HS_TEXTS[k]){ if(!confirm(hsT("m_resetQ"))) return; HS_TEXTS[k].forEach(function(f){ hsSet("x:"+k+"_"+f[1]+"_"+hsLang(),null) }); hsPush(true); hsRenderInsp() } }
+  if(act==="reset" && HS_TEXTS[k]){ if(!(await admAsk(hsT("m_resetQ")))) return; HS_TEXTS[k].forEach(function(f){ hsSet("x:"+k+"_"+f[1]+"_"+hsLang(),null) }); hsPush(true); hsRenderInsp() } }
 // «إضافة قسم»: the page's ready-made sections that are hidden now; picking one shows it at the chosen place
 function hsGalOpen(kbd){ var g=$("#hsGal"); if(!g) return; hsMenuClose(); hsHistClose();
   var keys=hsMovable(), shown=keys.filter(hsSecOn), hidden=keys.filter(function(k){ return !hsSecOn(k) }), ICO=hsSecIcons();
@@ -3292,13 +3300,13 @@ function hsHistOpen(){ var p=$("#hsHistP"); if(!p) return; hsGalClose(); hsMenuC
         return '<div class="hs-ver'+(live?' live':'')+'"><i></i><div><b>'+esc(title)+'</b><small title="'+esc(full(v.created_at))+'">'+esc(full(v.created_at))+(v.who?' · '+esc(v.who):'')+(live?' · '+hsT("histLive"):'')+'</small></div>'+
           (live?'':'<button type="button" class="ab" data-hsver="'+v.id+'">'+hsT("histLoad")+'</button>')+'</div>' }).join("");
     p.querySelector(".hs-vlist").innerHTML=rows||'<div class="hintx" style="padding:16px">'+hsT("histEmpty")+'</div>' }).catch(function(e){ var l=p.querySelector(".hs-vlist"); if(l) l.innerHTML='<div class="hintx" style="padding:16px;color:var(--danger)">'+esc(e.message||"error")+'</div>' }) }
-function hsHistLoad(id, btn){ if(hsDirty() && !confirm(hsT("histLoadQ"))) return; if(btn) btn.disabled=true;
+async function hsHistLoad(id, btn){ if(hsDirty() && !(await admAsk(hsT("histLoadQ")))) return; if(btn) btn.disabled=true;
   rpc("bk_admin_version_get",{p_token:ADM.token,p_id:id}).then(function(v){ var d=hsDraftFromSnapshot((v&&v.snapshot)||{}), m=$("#hsMsg");
     if(!Object.keys(d.site).length && !Object.keys(d.extras).length){ if(m) m.textContent=hsT("histSame"); if(btn) btn.disabled=false; return }
     HS.draft=d; HS.adDraft={}; HS.adNew=null; HS.bDraft=null; HS.bBefore=null;
     var t0=""; try{ t0=new Date(v.created_at).toLocaleDateString(L==="ar"?"ar":L,{dateStyle:"medium"}) }catch(e){} HS._restoreLbl=hsT("lblRestore").replace("{t}",t0);
     hsDraftQueue(); hsRenderOutline(); hsRenderInsp(); hsPush(true); hsDirtyUI(); hsHistClose(); if(m) m.textContent=hsT("histLoaded") })
-  .catch(function(e){ alert(e.message||"error"); if(btn) btn.disabled=false }) }
+  .catch(function(e){ admAlert(e.message||"error"); if(btn) btn.disabled=false }) }
 // put section k before section beforeKey (null = after the last movable one) in the home order, as a draft
 function hsMoveSection(k, beforeKey){
   var ord=hsOrder(hsMerged().extras), i=ord.indexOf(k); if(i<0) return; ord.splice(i,1);
@@ -3348,11 +3356,11 @@ function hsWire(){
       var m=$("#hsMsg"); if(m) m.textContent=hsT("dRestored").replace("{t}",(r.who?r.who+" · ":"")+when(r.updated_at)) }).catch(function(){}) }
   // «خروج»: back to the page the admin came from; unsaved edits are confirmed away first
   // «خروج» keeps the draft (it is on the server); only ad-square edits, which are not drafted, are confirmed away
-  $("#hsExit").onclick=async function(){ if(hsAdDirty() && !confirm(hsT("exitAds"))) return; HS.adDraft={}; HS.adNew=null; HS.adPendingDel={};
+  $("#hsExit").onclick=async function(){ if(hsAdDirty() && !(await admAsk(hsT("exitAds")))) return; HS.adDraft={}; HS.adNew=null; HS.adPendingDel={};
     try{ await hsDraftFlush() }catch(e){} HS.view="list"; window.onbeforeunload=null; var back=ADM._lastTab&&!HS_TABS[ADM._lastTab]&&canTab(ADM._lastTab)?ADM._lastTab:"dashboard"; ADM.tab=back; render(); try{ window.scrollTo(0,0) }catch(e){} };
   // the page picker moves between the editor's pages; drafts are shared by all of them, so nothing is lost
   $("#hsPage").onchange=function(){ var k=this.value; if(!HS_TABS[k]||!canTab(k)) return; HS.view="list"; ADM.tab=k; render() };
-  if($("#hsCountry")) $("#hsCountry").onchange=async function(){ var c=this.value; if(hsAdDirty() && !confirm(hsT("exitAds"))){ this.value=COUNTRY; return } HS.adDraft={}; HS.adNew=null; try{ await hsDraftFlush() }catch(e){} admPickCountry(c, ADM.tab) };
+  if($("#hsCountry")) $("#hsCountry").onchange=async function(){ var c=this.value; if(hsAdDirty() && !(await admAsk(hsT("exitAds")))){ this.value=COUNTRY; return } HS.adDraft={}; HS.adNew=null; try{ await hsDraftFlush() }catch(e){} admPickCountry(c, ADM.tab) };
   // «⋯» holds the less-used actions (country, reload, open site, discard); on wide screens they sit in the bar
   // a notice clears itself after a few seconds
   var msgEl=$("#hsMsg"); if(msgEl && window.MutationObserver){ new MutationObserver(function(){ clearTimeout(HS._msgT); if(msgEl.textContent) HS._msgT=setTimeout(function(){ msgEl.textContent="" },7000) }).observe(msgEl,{childList:true,characterData:true,subtree:true}) }
@@ -3379,7 +3387,7 @@ function hsWire(){
     $$("#hsDev button").forEach(function(x){ x.classList.toggle("on",x===b) }); hsFit(); hsRenderInsp() };
   $("#hsLang").onclick=function(e){ var b=e.target.closest("button"); if(!b) return; HS.lang=b.dataset.lang; $$("#hsLang button").forEach(function(x){ x.classList.toggle("on",x===b) }); hsPush(true); hsRenderInsp() };
   $("#hsReload").onclick=function(){ frame.src=hsPvUrl()+"&r="+Date.now(); var f2=$("#hsFrame2"); if(f2 && f2.getAttribute("src")) f2.src=hsPvUrl()+"&r="+Date.now() };
-  $("#hsDiscard").onclick=function(){ if(!hsDirty() || !confirm(GX("hsDiscardConfirm"))) return; hsDropDrafts(); if(HS.sel==="ad:new") HS.sel="row"; hsPush(true); hsRenderInsp(); hsRenderOutline(); hsDirtyUI() };
+  $("#hsDiscard").onclick=async function(){ if(!hsDirty() || !(await admAsk(GX("hsDiscardConfirm")))) return; hsDropDrafts(); if(HS.sel==="ad:new") HS.sel="row"; hsPush(true); hsRenderInsp(); hsRenderOutline(); hsDirtyUI() };
   $("#hsSave").onclick=async function(){ var btn=this, msg=$("#hsMsg"); var patch=Object.assign({},HS.draft.site); var ex={}; Object.keys(HS.draft.extras).forEach(function(k){ var v=HS.draft.extras[k]; ex[k]=(v===""||v===undefined)?null:v }); if(Object.keys(ex).length) patch.extras=ex;
     btn.disabled=true; btn.textContent=t("saving"); clearTimeout(HS._draftT); if(HS._draftP){ try{ await HS._draftP }catch(e){} }
     try{
@@ -3465,9 +3473,9 @@ function hsWire(){
     var bc=e.target.closest("[data-hsbclear]"); if(bc){ hsBSet(+HS.sel.slice(2),bc.dataset.hsbclear,null); hsPush(true); hsRenderInsp(); return }
     var brm=e.target.closest("[data-hsbrm]"); if(brm){ var bi=+HS.sel.slice(2), removed=hsBDraft()[bi].items.splice(+brm.dataset.hsbrm,1); if(removed[0]) HS.bPendingDel.push(removed[0].url); hsBSet(bi,"items",hsBDraft()[bi].items); hsPush(true); hsRenderInsp(); hsRenderOutline(); return }
     var ac=e.target.closest("[data-hsaclear]"); if(ac){ var id=HS.sel.slice(3), a=hsAdRow(id)||{}; var old=[].concat(a.image_url?[a.image_url]:[],a.image_urls||[]); if(old.length && id!=="new") (HS.adPendingDel[id]=HS.adPendingDel[id]||[]).push.apply(HS.adPendingDel[id],old); hsAdSet(id,"image_url",null); hsAdSet(id,"image_urls",[]); hsAdSet(id,"media_type","image"); hsPush(true); hsRenderInsp(); hsRenderOutline(); return }
-    var del=e.target.closest("#hsAdDel"); if(del){ if(!confirm(t("confirmDel"))) return; var did=HS.sel.slice(3); del.disabled=true; var adRow=hsAdRow(did)||{}, adMedia=[].concat(adRow.image_url?[adRow.image_url]:[],adRow.image_urls||[]).map(function(u){ return storagePathFromUrl(u) }).filter(Boolean); try{ await rpc("bk_admin_delete_ad",{p_token:ADM.token,p_id:+did}); if(adMedia.length){ try{ await storageTrash(adMedia) }catch(e3){} } delete HS.adDraft[did]; ADM.adSlots=(await rpc("bk_admin_list_ads",{p_token:ADM.token,p_country:COUNTRY}))||[]; try{ await loadAdSlots() }catch(e2){} HS.sel="row"; HS.selBy[HS.page]=HS.sel; hsRenderOutline(); hsRenderInsp(); hsPush(true); hsDirtyUI() }catch(err){ alert(err.message||"error"); del.disabled=false } return }
+    var del=e.target.closest("#hsAdDel"); if(del){ if(!(await admAsk(t("confirmDel")))) return; var did=HS.sel.slice(3); del.disabled=true; var adRow=hsAdRow(did)||{}, adMedia=[].concat(adRow.image_url?[adRow.image_url]:[],adRow.image_urls||[]).map(function(u){ return storagePathFromUrl(u) }).filter(Boolean); try{ await rpc("bk_admin_delete_ad",{p_token:ADM.token,p_id:+did}); if(adMedia.length){ try{ await storageTrash(adMedia) }catch(e3){} } delete HS.adDraft[did]; ADM.adSlots=(await rpc("bk_admin_list_ads",{p_token:ADM.token,p_country:COUNTRY}))||[]; try{ await loadAdSlots() }catch(e2){} HS.sel="row"; HS.selBy[HS.page]=HS.sel; hsRenderOutline(); hsRenderInsp(); hsPush(true); hsDirtyUI() }catch(err){ admAlert(err.message||"error"); del.disabled=false } return }
     var ar=e.target.closest("[data-arange]"); if(ar){ ADM.range=+ar.dataset.arange; ADM._anLoaded=false; render(); return }
-    var g=e.target.closest("[data-hsgo]"); if(g){ if(hsDirty() && !confirm(hsT("dirty"))) return; HS.draft={site:{},extras:{}}; HS.adDraft={}; HS.adNew=null; HS.bDraft=null; window.onbeforeunload=null; ADM.tab=g.dataset.hsgo; render() } };
+    var g=e.target.closest("[data-hsgo]"); if(g){ if(hsDirty() && !(await admAsk(hsT("dirty")))) return; HS.draft={site:{},extras:{}}; HS.adDraft={}; HS.adNew=null; HS.bDraft=null; window.onbeforeunload=null; ADM.tab=g.dataset.hsgo; render() } };
   hsDirtyUI();
 }
 // each stats card opens its details: "tab" or "tab|the heading of the card to scroll to" (owner, 2026-10-17)
@@ -4456,7 +4464,7 @@ function wireGuidesAdmin(){
     card.querySelectorAll("[data-gdsrc]").forEach(function(r){ r.onchange=function(){ x.src=r.value; dirty(); render() } });
     card.querySelectorAll("[data-gdplace]").forEach(function(c){ c.onchange=function(){ x.places=x.places||{page:true}; x.places[c.dataset.gdplace]=c.checked; dirty() } });
     var onc=card.querySelector("[data-gdon]"); if(onc) onc.onchange=function(){ x.on=onc.checked; dirty() };
-    var del=card.querySelector("[data-gddel]"); if(del) del.onclick=function(){ if(!confirm(GX("confirmDel"))) return; rows.splice(rows.indexOf(x),1); dirty(); render() };
+    var del=card.querySelector("[data-gddel]"); if(del) del.onclick=async function(){ if(!(await admAsk(GX("confirmDel")))) return; rows.splice(rows.indexOf(x),1); dirty(); render() };
     // the video file: uploaded at once (with progress); its length and a frame for the preview are read on this computer
     var pick=card.querySelector("[data-gdpick]"), fin=card.querySelector("[data-gdfile]"), fm=card.querySelector("[data-gdmsg]");
     if(pick&&fin){ pick.onclick=function(){ fin.click() }; fin.onchange=async function(){ var f=fin.files&&fin.files[0]; if(!f) return;
@@ -4480,7 +4488,7 @@ function wireGuidesAdmin(){
         var blob=await shrink(raw,1280,0.85,false); var pP="photos/guides/"+COUNTRY.toLowerCase()+"-"+Date.now()+"-"+Math.random().toString(36).slice(2,6)+".jpg";
         var up=await storageUpload(pP, blob, {contentType:"image/jpeg", upsert:false}); if(up.error) throw new Error(up.error.message);
         x.poster=DB.storage.from("photos").getPublicUrl(pP).data.publicUrl; dirty(); render() }
-      catch(e){ pb.disabled=false; alert((e&&e.message)||"error") } } }
+      catch(e){ pb.disabled=false; admAlert((e&&e.message)||"error") } } }
   });
   if($("#gdFooter")) $("#gdFooter").onchange=function(){ ADM.gdFooter=this.checked; dirty() };
   if($("#gdAdd")) $("#gdAdd").onclick=function(){ rows.push({id:"g"+Date.now().toString(36), t:{ar:""}, d:{}, src:"file", places:{page:true,post:false,auth:false}, o:(rows.length+1)*10, on:true}); dirty(); render();
@@ -4521,7 +4529,7 @@ function wireTypesAdmin(){
     if(!codeOk(code)) return msg(GX("ptCodeBad"),true); if(!ar) return msg(GX("ptArBad"),true);
     var row={code:code,ar:ar,en:$("#ptNewEn").value.trim(),de:$("#ptNewDe").value.trim(),fr:$("#ptNewFr").value.trim(),sec:$('[data-pt="sec:new"]').value,order:+$("#ptNewOrder").value||((rows.length+1)*10),on:true};
     rows.push(row); if(!(await saveTypes(this))) rows.splice(rows.indexOf(row),1) };
-  $$("[data-ptdel]").forEach(function(b){ b.onclick=async function(){ read(); if(!confirm(GX("confirmDel"))) return; var i=+this.dataset.ptdel, gone=rows.splice(i,1)[0]; if(!(await saveTypes(this))) rows.splice(i,0,gone) } });
+  $$("[data-ptdel]").forEach(function(b){ b.onclick=async function(){ read(); if(!(await admAsk(GX("confirmDel")))) return; var i=+this.dataset.ptdel, gone=rows.splice(i,1)[0]; if(!(await saveTypes(this))) rows.splice(i,0,gone) } });
   if($("#ptSave")) $("#ptSave").onclick=function(){ read(); saveTypes(this) };
 }
 // "مناطق مقترحة": places found by the OpenStreetMap import or named by senders in the bot, waiting for the admin's yes.
@@ -4701,13 +4709,13 @@ function wireAdminCountries(){
   var byCode=function(code){ return (ADM.countries||[]).filter(function(c){ return c.code===code })[0] };
   if($("#cChooser")) $("#cChooser").onchange=function(){ var v=this.value; DB.rpc("bk_admin_set_content",{p_token:ADM.token,p_patch:{extras:{country_chooser:v}},p_country:"SY"}).then(function(r){ var m=$("#cChooserMsg"); if(r.error){ if(m){ m.textContent=r.error.message; m.style.color="var(--danger)" } return } CHOOSER_MODE=v; try{ var cc=JSON.parse(localStorage.getItem("balkoun_countries")||"null"); if(cc){ cc.chooser=v; localStorage.setItem("balkoun_countries",JSON.stringify(cc)) } }catch(e){} if(m) m.textContent=GX("saved") }) };
   $$("[data-copen]").forEach(function(h){ h.onclick=function(e){ if(e.target.closest("label,input")) return; ADM.cOpen=ADM.cOpen===h.dataset.copen?null:h.dataset.copen; render() } });
-  $$("[data-ctoggle]").forEach(function(b){ b.onclick=function(e){ e.stopPropagation();
+  $$("[data-ctoggle]").forEach(function(b){ b.onclick=async function(e){ e.stopPropagation();
     var c=byCode(b.dataset.ctoggle), on=b.dataset.on==="1";
     if(!on && c && c.is_default) return msg(GX("cCantDisableDefault"),true);
-    if(!on && !confirm(GX("cDisableWarn"))) return;
+    if(!on && !(await admAsk(GX("cDisableWarn")))) return;
     b.disabled=true;
     set(b.dataset.ctoggle,{enabled:on}).then(function(){ COUNTRIES=null; return refreshCountries() }).then(function(){ render() }) } });
-  $$("[data-cdefault]").forEach(function(b){ b.onclick=function(){ if(!confirm(GX("cMakeDefaultConfirm"))) return; set(b.dataset.cdefault,{is_default:true,enabled:true}) } });
+  $$("[data-cdefault]").forEach(function(b){ b.onclick=async function(){ if(!(await admAsk(GX("cMakeDefaultConfirm")))) return; set(b.dataset.cdefault,{is_default:true,enabled:true}) } });
   $$("[data-csave]").forEach(function(b){ b.onclick=function(){
     var code=b.dataset.csave, p={}, list=function(v){ return String(v||"").split(/[,،\s]+/).map(function(x){ return x.trim() }).filter(Boolean) };
     $$('[data-cf$=":'+code+'"]').forEach(function(i){ var k=i.dataset.cf.split(":")[0]; p[k]= k==="currencies"?list(i.value).map(function(x){ return x.toUpperCase() }) : k==="tz"?list(i.value) : k==="sort_order"?parseInt(i.value,10)||100 : i.value });
@@ -4907,7 +4915,7 @@ function wireAdminCampaigns(){
       var r=(raw&&raw.data)||{}; var m=$("#cpgImportMsg"); if(raw&&raw.error){ m.textContent=raw.error.message||String(raw.error); m.style.color="var(--danger)"; return } if(r.error){ m.textContent=r.error; m.style.color="var(--danger)"; return }
       m.textContent=cpgT("importDone").replace("{n}",r.inserted).replace("{s}",r.skipped); m.style.color="var(--ok)"; ADM.cpgContacts=null; setTimeout(function(){ ADM.cpgImportOpen=false; render() },1200) }) };
   $$("[data-cpgedit]").forEach(function(b){ b.onclick=function(){ var id=b.dataset.cpgedit; ADM.cpgEditContact=ADM.cpgEditContact===id?null:id; render() } });
-  $$("[data-cpgdel]").forEach(function(b){ b.onclick=function(){ if(!confirm(cpgT("delConfirm"))) return; DB.rpc("bk_admin_contact_delete",{p_token:ADM.token,p_id:b.dataset.cpgdel}).then(function(){ ADM.cpgContacts=null; ADM.cpgEditContact=null; render() }) } });
+  $$("[data-cpgdel]").forEach(function(b){ b.onclick=async function(){ if(!(await admAsk(cpgT("delConfirm")))) return; DB.rpc("bk_admin_contact_delete",{p_token:ADM.token,p_id:b.dataset.cpgdel}).then(function(){ ADM.cpgContacts=null; ADM.cpgEditContact=null; render() }) } });
   $$("[data-cpgsave]").forEach(function(b){ b.onclick=function(){
     var id=b.dataset.cpgsave, root=b.closest(".tmedit"), p={};
     $$("[data-cpgf]", root).forEach(function(i){ var k=i.dataset.cpgf; p[k]= k==="tags" ? i.value.split(",").map(function(x){return x.trim()}).filter(Boolean) : (k==="governorate_id"||k==="area_id") ? (i.value?parseInt(i.value,10):null) : i.value });
@@ -5312,7 +5320,7 @@ function wireAdminIntake(){
   if($("#ikLogErr")) $("#ikLogErr").onchange=function(){ ADM.ikLogErr=this.checked; render() };
   var rm=$('#ikCfg [data-ikc="intake_read_mode"]'); if(rm) rm.onchange=function(){ var r0=$("#ikAiRow"); if(r0) r0.style.display=this.value==="free"?"none":"" };
   if($("#ikPower")) $("#ikPower").onclick=async function(){ var on=((ADM.ik||{}).cfg||{}).intake_enabled; on=on!==false&&on!=="false";
-    if(on && !confirm(GX("ikt_stopAsk"))) return; this.disabled=true;
+    if(on && !(await admAsk(GX("ikt_stopAsk")))) return; this.disabled=true;
     try{ await rpc("bk_admin_set_content",{p_token:ADM.token,p_patch:{extras:{intake_enabled:!on}},p_country:"SY"}); admToast(on?GX("ikt_botOff"):GX("ikt_botOn")); ADM._ikLoaded=false; render() }
     catch(e){ admToast(e.message||"error","bad"); this.disabled=false } };
   $$("[data-ikrelease]").forEach(function(b){ b.onclick=async function(){ this.disabled=true;
@@ -5365,7 +5373,7 @@ function wireAdminIntake(){
   var selected=function(){ return Object.keys(ADM.ikSel).filter(function(k){ return ADM.ikSel[k] }) };
   var runBulk=async function(label, fn, keepSel){ var ids=selected(), m=$("#ikBulkMsg"), ok=0, bad=[]; if(!ids.length) return;
     for(var i=0;i<ids.length;i++){ if(m){ m.style.color="var(--grey)"; m.textContent=label+" "+(i+1)+"/"+ids.length } try{ await fn(ids[i]); ok++ }catch(e){ bad.push("#"+ids[i]+": "+(e.message||"error")) } }
-    if(!keepSel) ADM.ikSel={}; admToast(GX("ik_bulkDone").replace("{n}",ok)+(bad.length?" · "+bad.length+" ✗":""), bad.length?"bad":undefined); if(bad.length) alert(bad.join("\n")); syncAdminTodo(); reload() };
+    if(!keepSel) ADM.ikSel={}; admToast(GX("ik_bulkDone").replace("{n}",ok)+(bad.length?" · "+bad.length+" ✗":""), bad.length?"bad":undefined); if(bad.length) admAlert(bad.join("\n")); syncAdminTodo(); reload() };
   // the bulk bar: governorate and/or owner are only picked here; «طبّق على المحدد» writes both to every ticked draft.
   // The ticks stay, so the next step (publish) can follow at once.
   var bulkPicks=function(){ return {gov:($("#ikBulkGov")||{}).value||"", ag:($("#ikBulkAg")||{}).value||""} };
@@ -5377,16 +5385,16 @@ function wireAdminIntake(){
     runBulk(GX("ik_apply"), function(id){ var patch={}; if(p.ag) Object.assign(patch, ikOwnerPatch(p.ag)); if(p.gov) patch.fields={governorate:p.gov,governorate_id:null,area_id:null}; return rpc("bk_admin_intake_set",{p_token:ADM.token,p_id:+id,p_patch:patch}) }, true) };
   var ikErr=function(code){ code=String(code||"error"); var k=code.replace(/^.*?:\s*/,""); return GX("ik_e_"+k)!=="ik_e_"+k?GX("ik_e_"+k):code };
   // an agency / governorate picked in the bar but not yet applied is applied on the way to publishing (no separate "apply" click needed)
-  var bulkPub=function(status){ return function(){ if(!confirm(GX("ik_bulkPubQ").replace("{n}",selected().length))) return;
+  var bulkPub=function(status){ return async function(){ if(!(await admAsk(GX("ik_bulkPubQ").replace("{n}",selected().length)))) return;
     var ag=($("#ikBulkAg")||{}).value||"", gov=($("#ikBulkGov")||{}).value||"";
     runBulk(GX("ik_publishing"), async function(id){ var r;
       if(ag||gov){ var patch={}; if(ag) Object.assign(patch, ikOwnerPatch(ag)); if(gov) patch.fields={governorate:gov,governorate_id:null,area_id:null}; await rpc("bk_admin_intake_set",{p_token:ADM.token,p_id:+id,p_patch:patch}) }
       try{ r=await intakeAdmin("publish",{draft_id:+id,status:status}) }catch(e){ throw new Error(ikErr(e.message)) } if(r&&r.error) throw new Error(ikErr(r.error)) }) } };
   if($("#ikBulkPubP")) $("#ikBulkPubP").onclick=bulkPub("pending");
   if($("#ikBulkPubL")) $("#ikBulkPubL").onclick=bulkPub("live");
-  if($("#ikBulkCancel")) $("#ikBulkCancel").onclick=function(){ if(!confirm(GX("ik_bulkCancelQ").replace("{n}",selected().length))) return; runBulk(t("cancel"), function(id){ return rpc("bk_admin_intake_set",{p_token:ADM.token,p_id:+id,p_patch:{status:"cancelled"}}) }) };
+  if($("#ikBulkCancel")) $("#ikBulkCancel").onclick=async function(){ if(!(await admAsk(GX("ik_bulkCancelQ").replace("{n}",selected().length)))) return; runBulk(t("cancel"), function(id){ return rpc("bk_admin_intake_set",{p_token:ADM.token,p_id:+id,p_patch:{status:"cancelled"}}) }) };
   $$("[data-ikcancel]").forEach(function(b){ b.onclick=async function(){ var id=this.dataset.ikcancel; busy(this,true); try{ await rpc("bk_admin_intake_set",{p_token:ADM.token,p_id:+id,p_patch:{status:"cancelled"}}); reload() }catch(e){ admToast(e.message||"error","bad"); busy(this,false) } } });
-  $$("[data-ikdel]").forEach(function(b){ b.onclick=async function(){ var id=this.dataset.ikdel; if(!confirm(GX("ik_delConfirm"))) return; busy(this,true); try{ await rpc("bk_admin_intake_delete",{p_token:ADM.token,p_id:+id}); ADM.ikOpen=null; syncAdminTodo(); reload() }catch(e){ admToast(e.message||"error","bad"); busy(this,false) } } });
+  $$("[data-ikdel]").forEach(function(b){ b.onclick=async function(){ var id=this.dataset.ikdel; if(!(await admAsk(GX("ik_delConfirm")))) return; busy(this,true); try{ await rpc("bk_admin_intake_delete",{p_token:ADM.token,p_id:+id}); ADM.ikOpen=null; syncAdminTodo(); reload() }catch(e){ admToast(e.message||"error","bad"); busy(this,false) } } });
 }
 
 // ───────────── listings page (2026-10-02 redesign): one toolbar, pill filters, fixed-column table, side drawer, bulk bar ─────────────
@@ -5716,9 +5724,9 @@ function wireAdminListings(){
   $$("[data-lbulk]").forEach(function(b){ b.onclick=async function(){
     var what=this.dataset.lbulk, ids=Object.keys(ADM.lsel).filter(function(k){ return ADM.lsel[k] }); if(!ids.length) return;
     var label=what==="live"?GX("lfBulkLive"):what==="hidden"?GX("lfBulkHide"):GX("lfBulkDel");
-    if(!confirm(GX("lfBulkQ").replace("{a}",label).replace("{n}",ids.length))) return;
-    if(what==="del" && !confirm(t("confirmDel"))) return;
-    var why=null; if(what==="del"){ why=prompt(GX("ldelReasonQ"),""); if(why===null) return; why=why.trim()||null }
+    var why=null;
+    if(what==="del"){ why=(await admPrompt(GX("ldelReasonQ"),"",{title:GX("lfBulkQ").replace("{a}",label).replace("{n}",ids.length),multiline:true,danger:true,ok:aaL({ar:"حذف",en:"Delete",de:"Löschen"})})); if(why===null) return; why=why.trim()||null }
+    else if(!(await admAsk(GX("lfBulkQ").replace("{a}",label).replace("{n}",ids.length)))) return;
     this.disabled=true; var done=0, fail=0;
     for(var i=0;i<ids.length;i++){ var id=+ids[i]; try{
         if(what==="del"){ await rpc("bk_admin_delete_listing",{p_token:ADM.token,p_listing:id,p_reason:why}); await trashListingFiles(id) }
@@ -6213,13 +6221,13 @@ function wireAdminOutreach(){
   var sv=$("#oaSave"); if(sv) sv.onclick=async function(){ var m=$("#oaMsg"); var data={name:$("#oaName").value,phone:$("#oaPhone").value,city:$("#oaCity").value,area:$("#oaArea").value,source:$("#oaSource").value,notes:$("#oaNotes").value,stage:"new",country_code:(admScope()&&admScope()!=="ALL")?admScope():COUNTRY};
     if(data.name.trim().length<2){ if(m) m.textContent=GX("outNeedName"); return } this.disabled=true;
     try{ var r=await save(null,data); if(r&&r.error){ if(m) m.textContent=r.error; this.disabled=false; return } ADM.outAdd=false; await reload() }catch(e){ if(m) m.textContent=e.message||"error"; this.disabled=false } };
-  $$("[data-outstage]").forEach(function(s){ s.onchange=async function(){ var id=+this.dataset.outstage; var st=this.value; var patch={stage:st}; if(st==="messaged") patch.last_contact_at=new Date().toISOString(); try{ await save(id,patch); await reload() }catch(e){ alert(e.message||"error") } } });
-  $$("[data-outnext]").forEach(function(i){ i.onchange=async function(){ var id=+this.dataset.outnext; try{ await save(id,{next_at:this.value?new Date(this.value+"T09:00:00").toISOString():""}); await reload() }catch(e){ alert(e.message||"error") } } });
-  $$("[data-outnotes]").forEach(function(i){ i.onchange=async function(){ var id=+this.dataset.outnotes; try{ await save(id,{notes:this.value}) }catch(e){ alert(e.message||"error") } } });
+  $$("[data-outstage]").forEach(function(s){ s.onchange=async function(){ var id=+this.dataset.outstage; var st=this.value; var patch={stage:st}; if(st==="messaged") patch.last_contact_at=new Date().toISOString(); try{ await save(id,patch); await reload() }catch(e){ admAlert(e.message||"error") } } });
+  $$("[data-outnext]").forEach(function(i){ i.onchange=async function(){ var id=+this.dataset.outnext; try{ await save(id,{next_at:this.value?new Date(this.value+"T09:00:00").toISOString():""}); await reload() }catch(e){ admAlert(e.message||"error") } } });
+  $$("[data-outnotes]").forEach(function(i){ i.onchange=async function(){ var id=+this.dataset.outnotes; try{ await save(id,{notes:this.value}) }catch(e){ admAlert(e.message||"error") } } });
   $$("[data-outwa]").forEach(function(a){ a.addEventListener("click",function(){ var id=+this.dataset.outwa; var o=(ADM.out||[]).find(function(r){ return r.id===id }); var patch={last_contact_at:new Date().toISOString()}; if(o&&o.stage==="new") patch.stage="messaged"; save(id,patch).then(reload).catch(function(){}) }) });
-  $$("[data-outtouch]").forEach(function(b){ b.onclick=async function(){ var id=+this.dataset.outtouch; try{ await save(id,{last_contact_at:new Date().toISOString()}); await reload() }catch(e){ alert(e.message||"error") } } });
-  $$("[data-outlink]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.outlink.split(":"); try{ await save(+p[0],{user_id:p[1],stage:"account"}); await reload() }catch(e){ alert(e.message||"error") } } });
-  $$("[data-outdel]").forEach(function(b){ b.onclick=async function(){ if(!confirm(GX("outDelConfirm"))) return; try{ await rpc("bk_admin_outreach_delete",{p_token:ADM.token,p_id:+this.dataset.outdel}); await reload() }catch(e){ alert(e.message||"error") } } });
+  $$("[data-outtouch]").forEach(function(b){ b.onclick=async function(){ var id=+this.dataset.outtouch; try{ await save(id,{last_contact_at:new Date().toISOString()}); await reload() }catch(e){ admAlert(e.message||"error") } } });
+  $$("[data-outlink]").forEach(function(b){ b.onclick=async function(){ var p=this.dataset.outlink.split(":"); try{ await save(+p[0],{user_id:p[1],stage:"account"}); await reload() }catch(e){ admAlert(e.message||"error") } } });
+  $$("[data-outdel]").forEach(function(b){ b.onclick=async function(){ if(!(await admAsk(GX("outDelConfirm")))) return; try{ await rpc("bk_admin_outreach_delete",{p_token:ADM.token,p_id:+this.dataset.outdel}); await reload() }catch(e){ admAlert(e.message||"error") } } });
 }
 
 /* ═══ «الأماكن الإعلانية» (owner, 2026-10-30) ═══
@@ -6504,12 +6512,12 @@ function wirePlacements(){ var S=plcState();
       S.edit=null; admToast(t("savedOk")); re() }catch(e){ if(m) m.textContent=e.message||"error"; btn.disabled=false } } });
   $$("[data-plcext]").forEach(function(btn){ btn.onclick=async function(){ var p=this.dataset.plcext.split(":"), id=+p[0], n=+p[1], b=bk(id), sp=plcSpan(b), base=sp[1]==="9999-12-31"?plcKey(new Date()):sp[1];
     try{ var r=await rpc("bk_admin_booking_dates",{p_token:ADM.token,p_id:id,p_starts:null,p_ends:new Date(plcAdd(base,n)+"T23:59:59").toISOString()});
-      if(r&&r.error){ var m=$("#plcXMsg"); if(m) m.textContent=fullMsg(r); return } S.ext=null; admToast(t("savedOk")); re() }catch(e){ alert(e.message||"error") } } });
-  $$("[data-plcstop]").forEach(function(btn){ btn.onclick=async function(){ if(!confirm(GX("plcStopConfirm"))) return;
-    try{ await rpc("bk_admin_booking_stop",{p_token:ADM.token,p_id:+this.dataset.plcstop}); re() }catch(e){ alert(e.message||"error") } } });
+      if(r&&r.error){ var m=$("#plcXMsg"); if(m) m.textContent=fullMsg(r); return } S.ext=null; admToast(t("savedOk")); re() }catch(e){ admAlert(e.message||"error") } } });
+  $$("[data-plcstop]").forEach(function(btn){ btn.onclick=async function(){ if(!(await admAsk(GX("plcStopConfirm")))) return;
+    try{ await rpc("bk_admin_booking_stop",{p_token:ADM.token,p_id:+this.dataset.plcstop}); re() }catch(e){ admAlert(e.message||"error") } } });
   $$("[data-plcrep]").forEach(function(btn){ btn.onclick=async function(){
     try{ var r=await rpc("bk_admin_booking_report",{p_token:ADM.token,p_id:+this.dataset.plcrep}); if(!r||!r.token) return;
-      var url=location.origin+"/ad-report/"+r.token; try{ await navigator.clipboard.writeText(url); admToast(GX("plcLinkCopied")) }catch(e){ prompt(GX("plcReport"),url) } }catch(e){ alert(e.message||"error") } } });
+      var url=location.origin+"/ad-report/"+r.token; try{ await navigator.clipboard.writeText(url); admToast(GX("plcLinkCopied")) }catch(e){ (await admPrompt(GX("plcReport"),url,{readonly:true,ok:aaL({ar:"تم",en:"Done",de:"Fertig"})})) } }catch(e){ admAlert(e.message||"error") } } });
   var openForm=function(){ S.form={p:(S.view!=="all"?S.view:"featured"),start:S.sel}; render() };
   if($("#plcNew")) $("#plcNew").onclick=openForm; if($("#plcNewDay")) $("#plcNewDay").onclick=openForm;
   $$("[data-plcformclose]").forEach(function(b){ b.onclick=function(){ S.form=null; render() } });
@@ -6559,7 +6567,7 @@ function wirePlacements(){ var S=plcState();
       S.waitForm=false; re() }catch(e){ var m=$("#plcWMsg"); if(m) m.textContent=e.message||"error" } };
   if($("#plcCapsSave")) $("#plcCapsSave").onclick=async function(){ var ex={};
     $$("[data-plccap]").forEach(function(i){ var v=Math.max(1,Math.min(99,+i.value||1)); ex[{featured:"ads_cap_featured",square:"ad_max_squares",banner:"ads_cap_banner",results:"ads_cap_results",side:"ads_cap_side"}[i.dataset.plccap]]=v });
-    try{ await rpc("bk_admin_set_content",{p_token:ADM.token,p_patch:{extras:ex},p_country:COUNTRY}); admToast(t("savedOk")); re() }catch(e){ alert(e.message||"error") } };
+    try{ await rpc("bk_admin_set_content",{p_token:ADM.token,p_patch:{extras:ex},p_country:COUNTRY}); admToast(t("savedOk")); re() }catch(e){ admAlert(e.message||"error") } };
 }
 
 /* ── «صفحة الترويج» (2026-10-30): edits the /promote page without code. It reads promoCfg() (the saved extras.promo over the
@@ -6617,10 +6625,10 @@ function wirePromoPage(){ var S=prState(), c=S.cfg;
     try{ var patch={extras:{promo:c}}; await rpc("bk_admin_set_content",{p_token:ADM.token,p_patch:patch,p_country:COUNTRY});
       var ex=SITE.extras; if(typeof ex==="string"){ try{ ex=JSON.parse(ex) }catch(e){ ex={} } } SITE.extras=Object.assign({},ex||{},{promo:c});
       admToast(GX("prSaved")); if(m) m.textContent="" }catch(e){ if(m) m.textContent=e.message||"error" } btn.disabled=false };
-  if($("#prReset")) $("#prReset").onclick=async function(){ if(!confirm(GX("prResetQ"))) return;
+  if($("#prReset")) $("#prReset").onclick=async function(){ if(!(await admAsk(GX("prResetQ")))) return;
     try{ await rpc("bk_admin_set_content",{p_token:ADM.token,p_patch:{extras:{promo:null}},p_country:COUNTRY});
       var ex=SITE.extras; if(typeof ex==="string"){ try{ ex=JSON.parse(ex) }catch(e){ ex={} } } ex=Object.assign({},ex||{}); delete ex.promo; SITE.extras=ex;
-      ADM.pr=null; admToast(GX("prSaved")); render() }catch(e){ alert(e.message||"error") } };
+      ADM.pr=null; admToast(GX("prSaved")); render() }catch(e){ admAlert(e.message||"error") } };
 }
 
 /* ── «خدمات العقار» (2026-10-30): the providers (pending first: approve / hide / verify / feature / edit / add one) and the
@@ -6695,15 +6703,15 @@ function adminServicesBody(){ var S=saState(), D=S.data;
 function wireServicesAdm(){ var S=saState(), D=S.data; if(!D) return;
   var save=async function(id,data){ var r=await rpc("bk_admin_service_save",{p_token:ADM.token,p_country:COUNTRY,p_id:id,p_data:data}); if(r&&r.error) throw new Error(r.error); return r };
   $$("[data-saf2]").forEach(function(b){ b.onclick=function(){ S.f=this.dataset.saf2; render() } });
-  $$("[data-saset]").forEach(function(b){ b.onclick=async function(){ try{ await save(+this.dataset.saset,{status:this.dataset.st}); admToast(t("savedOk")); saLoad() }catch(e){ alert(e.message) } } });
-  $$("[data-saver]").forEach(function(c){ c.onchange=async function(){ try{ await save(+this.dataset.saver,{verified:this.checked}); saLoad() }catch(e){ alert(e.message) } } });
-  $$("[data-safd]").forEach(function(i){ i.onchange=async function(){ var d=+this.value||0; try{ await save(+this.dataset.safd,{featured_days:d}); admToast(t("savedOk")); saLoad() }catch(e){ alert(e.message) } } });
+  $$("[data-saset]").forEach(function(b){ b.onclick=async function(){ try{ await save(+this.dataset.saset,{status:this.dataset.st}); admToast(t("savedOk")); saLoad() }catch(e){ admAlert(e.message) } } });
+  $$("[data-saver]").forEach(function(c){ c.onchange=async function(){ try{ await save(+this.dataset.saver,{verified:this.checked}); saLoad() }catch(e){ admAlert(e.message) } } });
+  $$("[data-safd]").forEach(function(i){ i.onchange=async function(){ var d=+this.value||0; try{ await save(+this.dataset.safd,{featured_days:d}); admToast(t("savedOk")); saLoad() }catch(e){ admAlert(e.message) } } });
   // rows arrive escaped (escDeep): the form holds the plain text, or «&» and quotes are saved back as «&amp;» / «&quot;»
   var openForm=function(p){ S.form={name:p?unesc(p.name):"",contact_person:p?unesc(p.contact_person):"",phone:p?unesc(p.phone):"",whatsapp:p?unesc(p.whatsapp):"",description:p?unesc(p.description):"",cats:p?(p.cats||[]).map(unesc):[],gov_names:p?(p.gov_names||[]).map(unesc):[],
     area_names:p?(p.area_names||[]).map(unesc).join("، "):"",logo_url:p?unesc(p.logo_url):"",photos:p&&Array.isArray(p.photos)?p.photos.map(unesc):[]} };
   $$("[data-saedit]").forEach(function(b){ b.onclick=function(){ var id=+this.dataset.saedit; if(S.edit===id){ S.edit=null; render(); return } var x=(D.providers||[]).filter(function(y){ return y.row.id===id })[0]; S.edit=id; openForm(x&&x.row); render() } });
   if($("#saNew")) $("#saNew").onclick=function(){ S.edit="new"; openForm(null); render() };
-  $$("[data-sarevhide]").forEach(function(b){ b.onclick=async function(){ try{ await rpc("bk_admin_service_review_hide",{p_token:ADM.token,p_id:+this.dataset.sarevhide,p_hidden:this.dataset.h==="1"}); admToast(t("savedOk")); saLoad() }catch(e){ alert(e.message) } } });
+  $$("[data-sarevhide]").forEach(function(b){ b.onclick=async function(){ try{ await rpc("bk_admin_service_review_hide",{p_token:ADM.token,p_id:+this.dataset.sarevhide,p_hidden:this.dataset.h==="1"}); admToast(t("savedOk")); saLoad() }catch(e){ admAlert(e.message) } } });
   if(S.form){
     $$("[data-saf]").forEach(function(i){ i.oninput=function(){ S.form[this.dataset.saf]=this.value } });
     $$("[data-sapick]").forEach(function(b){ b.onclick=function(){ var a=S.form[this.dataset.sapick], v=this.dataset.v, i=a.indexOf(v); if(i>-1) a.splice(i,1); else a.push(v); this.classList.toggle("on",i<0) } });
@@ -6719,10 +6727,10 @@ function wireServicesAdm(){ var S=saState(), D=S.data; if(!D) return;
       try{ await save(S.edit==="new"?null:S.edit,data); S.edit=null; S.form=null; admToast(t("savedOk")); saLoad() }catch(e){ m.textContent=e.message||"error"; btn.disabled=false } };
   }
   $$("[data-sacat]").forEach(function(i){ i.onchange=async function(){ var k=this.dataset.k, val=k==="enabled"?this.checked:k==="sort"?(+this.value||0):this.value, d={}; d[k]=val;
-    try{ await rpc("bk_admin_service_cat_save",{p_token:ADM.token,p_slug:this.dataset.sacat,p_data:d}); admToast(t("savedOk")) }catch(e){ alert(e.message) } } });
+    try{ await rpc("bk_admin_service_cat_save",{p_token:ADM.token,p_slug:this.dataset.sacat,p_data:d}); admToast(t("savedOk")) }catch(e){ admAlert(e.message) } } });
   if($("#saCatNewBtn")) $("#saCatNewBtn").onclick=function(){ S.catNew=true; render() };
   if($("#saCatAdd")) $("#saCatAdd").onclick=async function(){ var slug=($("#saCatSlug").value||"").trim().toLowerCase(), nm=($("#saCatName").value||"").trim();
-    try{ var r=await rpc("bk_admin_service_cat_save",{p_token:ADM.token,p_slug:slug,p_data:{name_ar:nm,name_en:($("#saCatEn").value||"").trim()}}); if(r&&r.error){ alert(r.error); return } S.catNew=false; saLoad() }catch(e){ alert(e.message) } };
+    try{ var r=await rpc("bk_admin_service_cat_save",{p_token:ADM.token,p_slug:slug,p_data:{name_ar:nm,name_en:($("#saCatEn").value||"").trim()}}); if(r&&r.error){ admAlert(r.error); return } S.catNew=false; saLoad() }catch(e){ admAlert(e.message) } };
 }
 
 /* blurry video posters (owner 2026-10-31): a video that came by WhatsApp carries the tiny preview WhatsApp sends (~500 bytes, a few
