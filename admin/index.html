@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-RTOjDgto1eF1yX8UUZfroI5Pjvv8CPBdL5ZcU22YV5I=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-eLxemCK6oPHIYS2UiD3JDUohWUftII0/ImhhgqS5na0=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -1489,12 +1489,13 @@ footer{font-size:14px}
 .lown{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 /* 2026-12-02 owner panel (own listing) + paused banner + my-ads pause */
 .lcontact.ownwrap{display:block}
-.ownp{border:1.5px solid var(--gold);border-radius:14px;padding:16px;display:grid;gap:12px;background:rgba(196,136,31,.06);width:100%;box-sizing:border-box;margin-top:14px}
+.ownp{border:1.5px solid var(--gold);border-radius:14px;padding:16px;display:grid;grid-template-columns:minmax(0,1fr);gap:12px;background:rgba(196,136,31,.06);width:100%;box-sizing:border-box;margin-top:14px;min-width:0}
+.ownp>*{min-width:0}.ownp .lbtn{min-width:0;white-space:normal;text-align:center;line-height:1.3}
 .ownp-h{display:flex;align-items:center;gap:8px 10px;flex-wrap:wrap}.ownp-h b{font-size:16px}
 .ownp-exp{margin-inline-start:auto;font-size:13px;opacity:.85}
 .ownp-s{display:flex;gap:18px;font-size:13px;opacity:.85}.ownp-s span{display:inline-flex;gap:6px;align-items:center}
 .ownp .lbtn{display:inline-flex;align-items:center;justify-content:center;gap:8px;width:100%;margin:0;text-decoration:none;box-sizing:border-box}
-.ownp-g{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ownp-g{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ownp-f{display:flex;justify-content:space-between;align-items:center;gap:10px;font-size:13px}
 .ownp-f a{color:inherit;opacity:.85;text-decoration:underline;cursor:pointer}.ownp-f button{background:none;border:0;color:#E5867E;font:inherit;cursor:pointer;padding:6px 0}
 .ownp-ban{display:flex;align-items:center;gap:10px 12px;flex-wrap:wrap;border:1.5px solid #E0A030;background:rgba(224,160,48,.12);border-radius:12px;padding:12px 16px;margin:0 0 14px;box-sizing:border-box;width:100%;font-size:14px;line-height:1.6}
@@ -3195,7 +3196,8 @@ html.adm-dark .iktabs button.on{background:var(--gold);border-color:var(--gold);
 @media(max-width:700px){.adm .ujoin{display:inline}.adm .utable td:nth-child(4){display:flex}}
 @media(max-width:700px){.adm .ab,.adm .acontent .ab{height:36px;min-height:36px}.adm input:not([type=checkbox]):not([type=radio]),.adm select,.adm .fl input,.adm .fl select{height:36px;line-height:34px}}
 .acsec .blk .in{display:flex;flex-direction:column;gap:14px}.acsec .fl{margin:0}.acsec .xactions{margin-top:0}
-.acs-status{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.asadmin{position:fixed;left:0;right:0;bottom:0;z-index:9000;display:flex;gap:12px;align-items:center;justify-content:center;flex-wrap:wrap;background:#8a1c1c;color:#fff;font-size:13.5px;padding:9px 14px;box-shadow:0 -4px 16px rgba(0,0,0,.25)}.asadmin button{border:1px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-weight:700;cursor:pointer}body:has(.asadmin) .fab{bottom:60px}
+.acs-status{display:flex;align-items:center;gap:12px;flex-wrap:wrap}.asadmin{position:fixed;left:0;right:0;bottom:0;z-index:9000;display:flex;gap:10px;align-items:center;justify-content:center;background:#8a1c1c;color:#fff;font-size:13px;line-height:1.45;padding:8px 12px calc(8px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));box-shadow:0 -4px 16px rgba(0,0,0,.25)}.asadmin.on-dock{padding-bottom:8px}.asadmin>span{flex:1;min-width:0}.asadmin button{flex:none;white-space:nowrap}
+html.asbar-on .wa-fab,html.asbar-on .mobfab,html.asbar-on .rs-mbar,html.asbar-on .pwa-bar,html.asbar-on .pwa-toast{translate:0 calc(-1 * var(--asbar,0px))}.asadmin button{border:1px solid #fff;background:transparent;color:#fff;border-radius:8px;padding:5px 12px;font:inherit;font-weight:700;cursor:pointer}body:has(.asadmin) .fab{bottom:60px}
 .rwbar{display:flex;gap:14px;align-items:center;background:#fff;border:1px solid var(--line);border-radius:14px;padding:14px 18px;margin:0 0 18px}.rwbar.has{border-color:var(--gold);background:linear-gradient(90deg,rgba(196,136,31,.08),transparent 60%)}.rwbar-i{width:40px;height:40px;border-radius:50%;background:var(--navy);color:var(--gold);display:grid;place-items:center;font-size:20px;flex:none}.rwbar-t{display:flex;flex-direction:column;gap:2px;min-width:0}.rwbar-t b{font-size:15px;color:var(--navy)}.rwbar-t span{font-size:14px}.rwbar-t small{color:var(--grey);font-size:12.5px}.ab.rwuse{border-color:var(--gold);color:#8a5d10;background:#fff8ea}
 .acs-sub{font-weight:800;font-size:14.5px;color:var(--navy);padding-bottom:6px;border-bottom:1px solid var(--line)}.acdel-h{margin-top:22px;color:var(--danger);border-color:var(--danger)}.acdel-btn{color:var(--danger)!important;border-color:var(--danger)!important}
 .aclogo{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:14px;border:1px dashed var(--line-2);border-radius:14px;background:var(--page)}.aclogo-t{flex:1;min-width:200px}.aclogo-t b{display:block;margin-bottom:2px}
@@ -5761,8 +5763,31 @@ function asAdminBar(){
   var old=document.getElementById("asAdminBar"); if(old) old.remove(); if(!on) return;
   var d=document.createElement("div"); d.id="asAdminBar"; d.className="asadmin";
   d.innerHTML='<span>'+GX("asAdminT").replace("{n}",esc(fullName(USER)||USER.phone||""))+'</span><button type="button" id="asAdminOut">'+GX("asAdminOut")+'</button>';
-  document.body.appendChild(d);
-  d.querySelector("#asAdminOut").onclick=function(){ if(DB&&USER&&USER.token){ DB.rpc("bk_logout",{p_token:USER.token}).then(null,function(){}) } USER=null; clearSession(); NOTIFS={items:[],unread:0}; VIEW="home"; render(); try{ window.close() }catch(e){} };
+  document.body.appendChild(d); asAdminPlace();
+  if(!window._asPlaceW){ window._asPlaceW=true; addEventListener("resize",function(){ asAdminPlace() }) }
+  // «إنهاء والعودة» (2026-12-04): the app has no tabs and window.close() shut the whole app with the member still signed in.
+  // Now: sign the member out, put back the admin's own site account (kept aside by the panel), and open the panel again —
+  // a browser tab the panel opened is simply closed instead
+  d.querySelector("#asAdminOut").onclick=function(){
+    var tok=USER&&USER.token, prev=null; try{ prev=localStorage.getItem("balkoun_user_before_as") }catch(e){}
+    if(DB&&tok){ try{ DB.rpc("bk_logout",{p_token:tok}).then(null,function(){}) }catch(e){} }
+    USER=null; clearSession(); try{ localStorage.removeItem("balkoun_user_before_as"); if(prev) localStorage.setItem("balkoun_user",prev) }catch(e){}
+    var inApp=/BalkounApp/.test(navigator.userAgent||"");
+    if(!inApp && window.opener){ try{ window.close() }catch(e){} }
+    setTimeout(function(){ location.replace("/admin") },inApp?0:250) };
+}
+// the bar sits on top of whatever is docked at the bottom (the phone menu bar, a listing's call bar), clears the phone's own
+// buttons when nothing is, lifts the floating buttons by its height, and adds the same room at the end of the page
+function asAdminPlace(){
+  var d=document.getElementById("asAdminBar"), sp=document.getElementById("asAdminSp"), root=document.documentElement;
+  if(!d){ if(sp) sp.remove(); root.classList.remove("asbar-on"); return }
+  d.style.visibility="hidden"; d.style.pointerEvents="none";
+  var dock=0, H=innerHeight;
+  try{ (document.elementsFromPoint(innerWidth/2,H-2)||[]).forEach(function(el){ for(var e=el;e&&e!==document.body;e=e.parentElement){ if(getComputedStyle(e).position==="fixed"&&e.offsetWidth>=innerWidth*.9){ var r=e.getBoundingClientRect(); if(r.bottom>=H-3) dock=Math.max(dock,Math.round(H-r.top)); break } } }) }catch(e){}
+  d.style.bottom=dock+"px"; d.classList.toggle("on-dock",dock>0); d.style.visibility=""; d.style.pointerEvents="";
+  var h=d.offsetHeight; root.style.setProperty("--asbar",h+"px"); root.classList.add("asbar-on");
+  if(!sp){ sp=document.createElement("div"); sp.id="asAdminSp"; sp.setAttribute("aria-hidden","true"); document.body.appendChild(sp) }
+  sp.style.height=h+"px";
 }
 // "Remember me" only ever stores the phone number + country code — a
 // convenience so the mobile field is pre-filled next time, nothing

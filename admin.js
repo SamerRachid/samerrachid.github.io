@@ -1763,6 +1763,8 @@ function wireAdmin(){
     var app=/BalkounApp/.test(navigator.userAgent||""), w=null;
     if(!app){ try{ w=window.open("","_blank") }catch(x){ w=null } }
     try{ var r=await DB.rpc("bk_admin_login_as",{p_token:ADM.token,p_user:e.dataset.uloginas}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="isadmin"?GX("delUserIsAdmin"):d.error);
+      // keep the admin's own site account aside so «إنهاء والعودة» can put it back (not when already browsing as someone)
+      try{ if(localStorage.getItem("balkoun_as_admin")!=="1"){ var mine=localStorage.getItem("balkoun_user"); if(mine) localStorage.setItem("balkoun_user_before_as",mine); else localStorage.removeItem("balkoun_user_before_as") } }catch(x){}
       saveSession(d); try{ localStorage.setItem("balkoun_as_admin","1") }catch(x){}
       if(w&&!w.closed){ w.location.href="/mine"; admToast(GX("uLoginAsOk").replace("{n}",e.dataset.name||"")) }
       else { location.assign("/mine"); return } }

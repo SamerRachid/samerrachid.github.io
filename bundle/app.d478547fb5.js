@@ -606,8 +606,31 @@ function asAdminBar(){
   var old=document.getElementById("asAdminBar"); if(old) old.remove(); if(!on) return;
   var d=document.createElement("div"); d.id="asAdminBar"; d.className="asadmin";
   d.innerHTML='<span>'+GX("asAdminT").replace("{n}",esc(fullName(USER)||USER.phone||""))+'</span><button type="button" id="asAdminOut">'+GX("asAdminOut")+'</button>';
-  document.body.appendChild(d);
-  d.querySelector("#asAdminOut").onclick=function(){ if(DB&&USER&&USER.token){ DB.rpc("bk_logout",{p_token:USER.token}).then(null,function(){}) } USER=null; clearSession(); NOTIFS={items:[],unread:0}; VIEW="home"; render(); try{ window.close() }catch(e){} };
+  document.body.appendChild(d); asAdminPlace();
+  if(!window._asPlaceW){ window._asPlaceW=true; addEventListener("resize",function(){ asAdminPlace() }) }
+  // «إنهاء والعودة» (2026-12-04): the app has no tabs and window.close() shut the whole app with the member still signed in.
+  // Now: sign the member out, put back the admin's own site account (kept aside by the panel), and open the panel again —
+  // a browser tab the panel opened is simply closed instead
+  d.querySelector("#asAdminOut").onclick=function(){
+    var tok=USER&&USER.token, prev=null; try{ prev=localStorage.getItem("balkoun_user_before_as") }catch(e){}
+    if(DB&&tok){ try{ DB.rpc("bk_logout",{p_token:tok}).then(null,function(){}) }catch(e){} }
+    USER=null; clearSession(); try{ localStorage.removeItem("balkoun_user_before_as"); if(prev) localStorage.setItem("balkoun_user",prev) }catch(e){}
+    var inApp=/BalkounApp/.test(navigator.userAgent||"");
+    if(!inApp && window.opener){ try{ window.close() }catch(e){} }
+    setTimeout(function(){ location.replace("/admin") },inApp?0:250) };
+}
+// the bar sits on top of whatever is docked at the bottom (the phone menu bar, a listing's call bar), clears the phone's own
+// buttons when nothing is, lifts the floating buttons by its height, and adds the same room at the end of the page
+function asAdminPlace(){
+  var d=document.getElementById("asAdminBar"), sp=document.getElementById("asAdminSp"), root=document.documentElement;
+  if(!d){ if(sp) sp.remove(); root.classList.remove("asbar-on"); return }
+  d.style.visibility="hidden"; d.style.pointerEvents="none";
+  var dock=0, H=innerHeight;
+  try{ (document.elementsFromPoint(innerWidth/2,H-2)||[]).forEach(function(el){ for(var e=el;e&&e!==document.body;e=e.parentElement){ if(getComputedStyle(e).position==="fixed"&&e.offsetWidth>=innerWidth*.9){ var r=e.getBoundingClientRect(); if(r.bottom>=H-3) dock=Math.max(dock,Math.round(H-r.top)); break } } }) }catch(e){}
+  d.style.bottom=dock+"px"; d.classList.toggle("on-dock",dock>0); d.style.visibility=""; d.style.pointerEvents="";
+  var h=d.offsetHeight; root.style.setProperty("--asbar",h+"px"); root.classList.add("asbar-on");
+  if(!sp){ sp=document.createElement("div"); sp.id="asAdminSp"; sp.setAttribute("aria-hidden","true"); document.body.appendChild(sp) }
+  sp.style.height=h+"px";
 }
 // "Remember me" only ever stores the phone number + country code — a
 // convenience so the mobile field is pre-filled next time, nothing
@@ -1029,7 +1052,7 @@ function wireDrawer(){
   // the account shortcuts go straight to their pages (the hidden header menu they used to click is not wired on the theme)
   // «لوحة الإدارة» (owner 2026-11-25): the app has no address bar to type /admin, so an admin account gets the panel here
   var MD_GO={mAdm:function(){ VIEW="admin"; if(ADM.token&&!ADM.data) adminLoad() },mMine:function(){LOADED.mine=false;VIEW="mine"},mSaved:function(){LOADED.saved=false;SAVEDFULL=[];VIEW="saved"},mSearch:function(){LOADED.searches=false;SEARCHES=[];VIEW="searches"},mMsgs:function(){LOADED.msgs=false;MYMSGS={reports:[],feedback:[]};VIEW="msgs"},mSet:function(){VIEW="account"}};
-  $$("[data-md]").forEach(function(a){ a.onclick=function(){ var md=this.dataset.md, el=$("#"+md); mdwClose(); if(MD_GO[md]){ MD_GO[md](); scrollTo(0,0); render(); return } if(el) el.click() } });
+  $$("[data-md]").forEach(function(a){ a.onclick=function(){ var md=this.dataset.md, el=$("#"+md); mdwClose(); if(md==="out"){ bkLogout(); return } if(MD_GO[md]){ MD_GO[md](); scrollTo(0,0); render(); return } if(el) el.click() } });
   $$("[data-mdcur]").forEach(function(a){ a.onclick=function(){ if(this.dataset.mdcur!==CUR){ var c=$("#cur"); if(c) c.click() } else mdwClose() } });
   $$("[data-cpick]").forEach(function(a){ a.onclick=function(e){ e.preventDefault(); var code=this.dataset.cpick; var m=$("#cMenu"); if(m) m.classList.remove("on"); mdwClose(); switchCountry(code) } });
   if($("#mdwCountry")) $("#mdwCountry").onclick=function(e){ e.preventDefault(); mdwClose(); showChooser() };
@@ -1188,6 +1211,15 @@ async function rpc(fn,args){
   // several functions hand back the caller's own profile without the token — keep the session
   if(r.data && USER && USER.token && !r.data.token && r.data.id===USER.id && r.data.phone) r.data.token=USER.token;
   return r.data}
+// sign out (2026-12-03): the menu's «تسجيل الخروج» used to click #out, whose handler was only wired when the old header chip
+// (#chip) existed; the chip is gone, so nothing happened. One function now, called from the menu and from #out.
+function bkLogout(){
+  if(DB&&USER&&USER.token){ try{ DB.rpc("bk_logout",{p_token:USER.token}).then(null,function(){}) }catch(e){} }
+  USER=null; clearSession(); NOTIFS={items:[],unread:0}; MYLIST=null; SAVEDFULL=[]; SAVED=[]; SEARCHES=[];
+  LOADED.mine=false; LOADED.saved=false; LOADED.msgs=false; LOADED.searches=false;
+  if(_notifPollTimer){ clearInterval(_notifPollTimer); _notifPollTimer=null }
+  VIEW="home"; scrollTo(0,0); render();
+}
 var _sessionExpiredShown=false;
 function sessionExpired(){
   if(_sessionExpiredShown) return; _sessionExpiredShown=true;   // several calls can fail in the same burst; handle it once
@@ -1768,7 +1800,7 @@ function card(x,i,isListView){
  var showFeatBadge = x.featured && SITE.featured_badge_enabled!==false;
  var newHours = SITE.new_badge_hours!=null ? SITE.new_badge_hours : 24;
  var isNew = x.createdAt && newHours>0 && (Date.now()-new Date(x.createdAt).getTime()) < newHours*3600000;
- var typeName = D.TYPES[x.t]?D.TYPES[x.t][li()]:"", condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
+ var typeName = typeNm(x), condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
  var isLand = secOf(x.t)==="land";
  var saved = SAVED.indexOf(String(x.id))>-1;
 
@@ -1828,7 +1860,7 @@ if(!window._cardActBound){ window._cardActBound=true;
     if(!dig) return;
     if(DB) DB.rpc("bk_contact",{p_listing:x.id,p_user:(USER&&USER.id)||null,p_kind:kind}).then(null,function(){});
     if(kind==="call"){ location.href="tel:"+String(x.tel).replace(/\s/g,""); return }
-    var lbl=D.TYPES[x.t]?D.TYPES[x.t][li()]:"", ctx=lbl+" "+x.m2+" "+t("sqm")+" — "+aN(x.a)+(L==="ar"?"، ":", ")+gN(x.g)+" (BK-"+x.id+")";
+    var lbl=unesc(typeNm(x)), ctx=lbl+" "+x.m2+" "+t("sqm")+" — "+aN(x.a)+(L==="ar"?"، ":", ")+gN(x.g)+" (BK-"+x.id+")";
     window.open("https://wa.me/"+dig+"?text="+encodeURIComponent(t("waHi")+" "+ctx),"_blank") },true);
 }
 
@@ -2096,7 +2128,7 @@ function rsMapInit(){
 // pin click: a mini card over the pin (photo, price, title, area, "view listing") and the matching card highlighted and
 // scrolled into view; if that card is on another results page, that page is shown first
 function rsMiniCard(x){
-  var photos=(x.photos&&x.photos.length)?x.photos:(x.cover?[x.cover]:[]), cover=(x.thumbs&&x.thumbs[0])||photos[0]||null, typeName=D.TYPES[x.t]?D.TYPES[x.t][li()]:"";
+  var photos=(x.photos&&x.photos.length)?x.photos:(x.cover?[x.cover]:[]), cover=(x.thumbs&&x.thumbs[0])||photos[0]||null, typeName=typeNm(x);
   return '<div class="rs-mini">'+(cover?'<img src="'+cover+'" alt="">':'<div class="rs-mini-np">'+t("photos")+'</div>')+
     '<div class="rs-mini-b"><b class="ltr">'+money(x.p,x)+'</b><div class="rs-mini-t">'+typeName+m2Txt(x," ")+'</div><div class="rs-mini-l">'+aN(x.a)+(L==="ar"?"، ":", ")+gN(x.g)+(x._approx?' · '+GX("mapApprox"):'')+'</div>'+
     '<button type="button" class="rs-mini-go" data-rsgo="'+x.id+'">'+GX("rsOpenListing")+'</button></div></div>' }
@@ -2282,7 +2314,7 @@ function listing(id){
  var nAll = IMGS.length+VOFF; if(GI>=nAll) GI=0;
  var onVid = !!(VOFF && GI===VIDX && !GVID_OFF), pi = GI<IMGS.length ? GI : 0, curImg = GI<IMGS.length ? IMGS[GI] : (VIDS.length?(VIDS[0].poster||""):"");
  var I=LICON, ar=L==="ar", isRent=x.d==="rent", hasFl=hasFloor(x);
- var typeName=D.TYPES[x.t]?D.TYPES[x.t][li()]:"", condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
+ var typeName=typeNm(x), condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
  var deedName=D.TABU[x.tb]?D.TABU[x.tb][li()]:"";
  var m2=function(){ return m2Txt(x) };
 
@@ -2612,7 +2644,8 @@ function post(){
    '<label><input type="radio" name="dl" value="share"><span>'+GX("shareBadge")+'</span></label></div></div>'+
   '<div class="fl" style="margin-bottom:0"><label class="req">'+t("ptype")+'</label><select id="ptype">'+
    Object.keys(D.TYPES).map(function(k){return '<option value="'+k+'">'+D.TYPES[k][li()]+'</option>'}).join("")+
-   '</select></div></div></div>'+
+   '</select></div>'+
+  '<div class="fl" style="margin:14px 0 0"><label for="pAct">'+GX("actL")+'</label><input id="pAct" maxlength="40" autocomplete="off" placeholder="'+esc(GX("actPH"))+'"><div class="hintx">'+GX("actH")+'</div></div></div></div>'+
  '<div class="blk"><h3 aria-level="2"><span class="n">2</span>'+t("p2")+'</h3><div class="in"><div class="row">'+
   '<div class="fl"><label class="req">'+t("gov")+'</label><select id="pg"></select></div>'+
   '<div class="fl"><label class="req">'+t("area")+'</label><select id="pa"></select>'+
@@ -2741,6 +2774,7 @@ function editView(){
    '</div></div>'+
    // the property type too (owner, 2026-11-02): a type the admin has since switched off still shows as the current one
    '<div class="fl"><label>'+t("ptype")+'</label><select id="eType">'+Object.keys(D.TYPES).concat(D.TYPES[x.t]||!x.t?[]:[x.t]).map(function(k){ return '<option value="'+k+'"'+(x.t===k?" selected":"")+'>'+(D.TYPES[k]?D.TYPES[k][li()]:k)+'</option>' }).join("")+'</select></div>')+
+  '<div class="fl"><label for="eAct">'+GX("actL")+'</label><input id="eAct" maxlength="40" autocomplete="off" value="'+escOnce(x.act||"")+'" placeholder="'+esc(GX("actPH"))+'"><div class="hintx">'+GX("actH")+'</div></div>'+
   '<div class="row"><div class="fl"><label>'+t("price")+'</label>'+
    '<div style="display:flex;gap:8px"><input type="number" id="ePrice" value="'+(puOn(x)?x.puv:(x.pl>0&&x.pcur?x.pl:(x.p==null?"":x.p)))+'" autocomplete="off" style="flex:1">'+curSelHtml("ecur",(x.pl>0&&x.pcur)?x.pcur:"USD")+'</div>'+perPickHtml("eper",puOn(x)?x.pu:"whole")+'<div class="hintx" id="epm"></div>'+
    (x.orig&&x.orig>x.p?'<div class="hintx">'+t("wasPrice")+' <span class="ltr">'+money(x.orig)+'</span></div>':'')+
@@ -5862,7 +5896,7 @@ function initMapSearch(){
        (x.r?'<span>'+ICON_BED+x.r+'</span><span>'+ICON_BATH+x.b+'</span>':'')+
        (x.living?'<span>'+ICON_SOFA+x.living+'</span>':'')+
       '</div>'+
-      '<div class="mappin-type">'+D.TYPES[x.t][li()]+(x.d!=="rent"&&x.tb&&D.TABU[x.tb]?' · '+(strongDeed(x.tb)?'<span class="tabu-green">'+D.TABU[x.tb][li()]+'</span>':D.TABU[x.tb][li()]):'')+'</div></div></div>';
+      '<div class="mappin-type">'+typeNm(x)+(x.d!=="rent"&&x.tb&&D.TABU[x.tb]?' · '+(strongDeed(x.tb)?'<span class="tabu-green">'+D.TABU[x.tb][li()]+'</span>':D.TABU[x.tb][li()]):'')+'</div></div></div>';
     pops[x.id] = popupHtml;
     bounds.push([x.lat,x.lng]);
   });
@@ -6905,7 +6939,7 @@ function wire(){
 
    var LX=LI2, tel=LX.tel||"", dig=tel.replace(/\D/g,"");
    var waLink=function(msg){ return "https://wa.me/"+dig+"?text="+encodeURIComponent(msg) };
-   var lbl=D.TYPES[LX.t]?D.TYPES[LX.t][li()]:"";
+   var lbl=unesc(typeNm(LX));
    var ctx=lbl+" "+LX.m2+" "+t("sqm")+" — "+aN(LX.a)+(L==="ar"?"، ":", ")+gN(LX.g)+" (BK-"+LX.id+")";
    var log=function(kind){ if(DB) DB.rpc("bk_contact",
      {p_listing:LX.id,p_user:(USER&&USER.id)||null,p_kind:kind}).then(null,function(){}) };
@@ -7023,6 +7057,7 @@ function wire(){
      patch.floor = (v("eFloor")===""||v("eFloor")==="multi")?null:+v("eFloor");
      if(v("eFloor")==="multi") patch.floors_total = Math.min(80,Math.max(2,parseInt(v("eFlt"),10)||2));
      else if(EDIT.row&&isMultiFloor(EDIT.row)) patch.floors_total = null;   // «متعدد» switched off; an apartment's building height is left alone
+     if($("#eAct")) patch.activity = v("eAct").replace(/[()]/g,"").replace(/\s+/g," ").trim().slice(0,40) || null;
      if($("#eYear")) patch.year_built = parseInt(v("eYear"),10)||null;
      if($("#eNegot")) patch.price_negotiable = !!$("#eNegot").checked;
      if($("#eWaok")) patch.accepts_whatsapp = !!$("#eWaok").checked;
@@ -7337,16 +7372,12 @@ function wireAuth(){
        var nmr=$("#navMoreMenu"); if(nmr) nmr.classList.remove("on")});
    }
  }
+ if($("#out")) $("#out").onclick=function(){ bkLogout() };
  if($("#chip")){
    if($("#chip")) $("#chip").onclick=function(e){e.stopPropagation(); if(matchMedia("(max-width:860px)").matches && $("#mdw")){ mdwOpen(); return } closeAllMenus($("#menu")); $("#menu").classList.toggle("on")};
    if(!window._menuDocClose){ window._menuDocClose=true; document.addEventListener("click",function(){var m=$("#menu");if(m)m.classList.remove("on");
      var nm=$("#notifMenu");if(nm)nm.classList.remove("on");NOTIF_OPEN=false;
      var nmr=$("#navMoreMenu"); if(nmr) nmr.classList.remove("on")}) }
-   if($("#out"))  $("#out").onclick  =function(){
-     if(DB&&USER&&USER.token){ DB.rpc("bk_logout",{p_token:USER.token}).then(null,function(){}) }
-     USER=null;clearSession();NOTIFS={items:[],unread:0};
-     if(_notifPollTimer){clearInterval(_notifPollTimer);_notifPollTimer=null}
-     VIEW="home";render()};
    if($("#mMine"))$("#mMine").onclick=function(){LOADED.mine=false;VIEW="mine";scrollTo(0,0);render()};
    if($("#mSet")) $("#mSet").onclick =function(){VIEW="account";scrollTo(0,0);render()};
    if($("#mSaved")) $("#mSaved").onclick=function(){LOADED.saved=false;SAVEDFULL=[];VIEW="saved";scrollTo(0,0);render()};
@@ -8121,10 +8152,12 @@ function photoAddRpc(a){
   return rpc("bk_photo_add",a);
 }
 function m2Txt(x,pre){ return x.m2?(pre||"")+'<span class="ltr">'+x.m2+'</span> '+t("sqm"):"" }
+// «النشاط» (owner 2026-12-03): free text that follows the type in every title — «محل تجاري (صيدلية)». x.act is boundary-escaped already
+function typeNm(x){ var n=x&&D.TYPES[x.t]?D.TYPES[x.t][li()]:""; return n&&x.act?n+" ("+x.act+")":n }
 function fromRow(r){
   var txt = r.description || "";
   return {id:r.id, ref:r.ref, cc:r.country_code||"SY", g:r.governorate_ar, a:r.area_ar||"",
-    t:r.property_type, d:r.deal, p:r.price_usd, m2:r.area_m2,
+    t:r.property_type, act:r.activity||"", d:r.deal, p:r.price_usd, m2:r.area_m2,
     r:r.rooms||0, b:r.baths||0, living:r.living_rooms||0, fl:(r.floor===null?"":r.floor), flt:r.floors_total||0, y:r.year_built||0,
     tb:r.tabu, cd:r.condition, v:0, ow:r.by_owner?1:0,
     el:r.power_hours||0, amp:r.generator_amps||0,
@@ -8661,6 +8694,7 @@ async function savePost(){
       section: sec,
       deal: ($('input[name=dl]:checked')||{}).value==="rent" ? "rent" : "sale",   // «للمشاركة» is stored as a sale carrying SHARE_TAG
       property_type: val("ptype"),
+      activity: (val("pAct")||"").replace(/[()]/g,"").replace(/\s+/g," ").trim().slice(0,40) || null,
       governorate_id: g.data.id,
       area_id: (a.data&&a.data[0])?a.data[0].id:null,
       price_usd: ppRaw ? toUsdFrom(ppRaw, val("pcur")) : null,   // empty → "السعر عند التواصل"
@@ -10481,6 +10515,9 @@ document.documentElement.classList.add("js");
    cities vs. neighbourhoods; the built-in list is only the offline fallback. */
 var GEO_META={govId:{},govSlug:{},areaId:{},areaSlug:{},kind:{}};
 var GX_T={
+actL:{ar:"النشاط أو كلمة توضيحية (اختياري)",en:"Business or extra word (optional)",fr:"Activité ou précision (facultatif)"},
+actPH:{ar:"مثال: صيدلية",en:"e.g. Pharmacy",fr:"ex. Pharmacie"},
+actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوسين: محل تجاري (صيدلية)",en:"Shown in the title after the property type, in brackets: Shop (Pharmacy)",fr:"Affiché dans le titre après le type, entre parenthèses : Local commercial (Pharmacie)"},
   // outside Syria (2026-10-17): the examples name the country's own places ({exA1}, {exA2}, {exGov} — see exPlaces)
   aiSearchEx1_x:{ar:"مثال: شقة 3 غرف في {exA1} تحت 150 ألف دولار",en:"e.g. 3-bedroom apartment in {exA1} under $150,000",fr:"ex. : appartement 3 chambres à {exA1} à moins de 150 000 $"},
   aiSearchEx2_x:{ar:"مثال: فيلا للبيع في {exA2} مع إطلالة",en:"e.g. villa for sale in {exA2} with a view",fr:"ex. : villa à vendre à {exA2} avec vue"},
