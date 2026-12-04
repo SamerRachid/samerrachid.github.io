@@ -5724,7 +5724,8 @@ function ownWire(){
   $$("[data-ownmore]").forEach(function(b){ b.onclick=function(e){ e.stopPropagation(); var m=b.closest(".own").querySelector(".own-menu"); if(!m) return; var open=m.hidden;
     $$(".own-menu").forEach(function(x){ x.hidden=true }); $$("[data-ownmore]").forEach(function(x){ x.setAttribute("aria-expanded","false") });
     m.hidden=!open; b.setAttribute("aria-expanded",open?"true":"false"); if(open){ var f=m.querySelector(".own-mi"); if(f) f.focus() } } });
-  $$(".own-menu .own-mi").forEach(function(x){ x.addEventListener("click",function(){ var m=x.closest(".own-menu"); if(m) m.hidden=true }) });
+  // «ادخل بحسابه» asks «اكبس مرة تانية» on the first tap, so the list must stay open for that second tap (2026-12-04: it closed, nothing happened)
+  $$(".own-menu .own-mi").forEach(function(x){ x.addEventListener("click",function(){ if(x.hasAttribute("data-uloginas")&&x._aaSure) return; var m=x.closest(".own-menu"); if(m) m.hidden=true }) });
   $$("[data-uown]").forEach(function(b){ b.onclick=function(){ ownOpenMember(b.dataset.uown,b.dataset.uact||"open") } });
   $$("[data-owncopy]").forEach(function(b){ b.onclick=function(){ admCopy(b.dataset.owncopy,ownT("copied")) } });
   $$("[data-ownlink]").forEach(function(b){ b.onclick=function(){ var p=document.querySelector('[data-ownpick="'+b.dataset.ownlink+'"]'); if(!p) return; p.hidden=!p.hidden; if(!p.hidden){ var q=p.querySelector("input"); if(q){ q.focus(); q.dispatchEvent(new Event("input")) } } } });
@@ -5743,6 +5744,8 @@ function ownWire(){
     document.addEventListener("keydown",function(e){ if(e.key!=="Escape") return; $$(".own-menu").forEach(function(x){ if(!x.hidden){ x.hidden=true; var b=x.closest(".own").querySelector("[data-ownmore]"); if(b){ b.setAttribute("aria-expanded","false"); b.focus() } } }) }) }
 }
 function ownCss(){ return '<style>'+
+  // phone: the member/listing drawer is a sheet glued to the bottom; in the app it ran under the Android buttons (2026-12-04)
+  '@media(max-width:1100px){.ldrawer{padding-bottom:calc(12px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)))}}'+
   '.own{margin:0 16px 4px;border:1px solid var(--p-line,#e3e3e3);border-radius:10px;padding:12px;background:var(--p-surface,#fff)}'+
   '.own-top{display:flex;gap:10px;align-items:center;margin-bottom:10px}.own-top .avatar,.own-top img{flex:none}.own-id{min-width:0;flex:1}'+
   '.own-l1{display:flex;flex-wrap:wrap;align-items:center;gap:6px}'+
