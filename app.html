@@ -712,7 +712,7 @@ footer a{cursor:pointer}footer a:hover{color:var(--gold)}
   .page2,.lay,.cols{gap:14px}
   .keys{grid-template-columns:repeat(3,1fr)}
   .spec{grid-template-columns:1fr}
-  .bar2{position:sticky;bottom:0;border-radius:10px 10px 0 0}
+  .bar2{position:sticky;bottom:var(--safe-area-inset-bottom,0px);border-radius:10px 10px 0 0}
   .htools .mini{padding:6px 9px;font-size:12px}
   .gnav{width:44px;height:44px;font-size:20px}
   .thumbs{grid-template-columns:repeat(4,1fr)}
@@ -2454,6 +2454,8 @@ button.hitem{cursor:pointer}button.hitem:hover{border-color:var(--navy)}
 .lbulk .ab.bad{background:rgba(220,38,38,.25)}.lbulk .lx{background:none;border:0;color:#fff;opacity:.8;cursor:pointer;font:inherit}
 .ldrawer{position:sticky;top:76px;background:#fff;border:1px solid #E3E6EC;border-radius:12px;box-shadow:0 1px 2px rgba(20,33,61,.04);max-height:calc(100vh - 96px);overflow:auto}
 .ld-hd{display:flex;align-items:center;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line)}
+/* phone sheet: its name row and ✕ stay at the top while the sheet scrolls (2026-12-04: the row was half cut, ✕ out of reach) */
+@media(max-width:1100px){.ldrawer>.ld-hd{position:sticky;top:0;z-index:3;background:inherit;border-radius:16px 16px 0 0}}
 .ld-hd h2{margin:0;font-size:15px;flex:1;font-weight:700}
 .ld-hd .lx{background:none;border:0;color:var(--grey);cursor:pointer;font-size:18px;line-height:1;padding:4px}
 .ld-cover{display:block;width:100%;aspect-ratio:16/10;object-fit:cover;background:#E6EBF2}
@@ -3307,6 +3309,13 @@ html.asbar-on .wa-fab,html.asbar-on .mobfab,html.asbar-on .rs-mbar,html.asbar-on
 /* iPhone app (owner, 2026-10-22): the logo sat under the camera, the language under the clock, ☰ under the battery */
 /* (2026-11-03) the Android app reports the bars as --safe-area-inset-* (Capacitor) where its WebView has no env(); take the larger */
 header{padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}
+/* (2026-12-04, owner: "should we fix it page by page?") the app draws every page under the phone's clock bar and its button bar,
+   and pages scrolled visibly behind both. One rule for all pages, the panel included (it switches the theme, which had only the
+   top strip, off): both bars painted solid navy above everything. 0 high in a browser tab. The bottom one reads only the app's
+   value (an iPhone browser's own toolbar area is left alone). */
+body::before{content:"";position:fixed;top:0;left:0;right:0;height:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));background:#14213D;z-index:2147483000;pointer-events:none}
+body::after{content:"";position:fixed;bottom:0;left:0;right:0;height:var(--safe-area-inset-bottom,0px);background:#14213D;z-index:2147483000;pointer-events:none}
+body:has(.bnav)::after{background:#172B4F}
 .home-hero .hero-outer{padding-top:calc(62px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)))}
 @media(max-width:700px){.home-hero .hero-outer{padding-top:calc(60px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)))}}
 @media(max-width:640px){.home-hero .hero-outer{padding-top:calc(58px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)))}}
@@ -4026,7 +4035,7 @@ body.mdw-open .mobfab{display:none}
   .adm .fl input:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=color]),.adm .fl select,.admdm .fl input:not([type=checkbox]):not([type=radio]):not([type=color]),.admdm .fl select,.admdm input#awAreaQ{height:44px!important;min-height:44px!important;line-height:normal!important}
   .adm .acontent .ab,.admdm .ab{min-height:40px;height:auto!important}
   /* pop-up windows take the whole screen */
-  .admdm-ov{padding:0!important;align-items:stretch!important}
+  .admdm-ov{padding:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) 0 var(--safe-area-inset-bottom,0px)!important;align-items:stretch!important}   /* full screen, but between the phone's bars (app, 2026-12-04) */
   .admdm,.admdm.admdm-wide{width:100%!important;max-height:none!important;height:100%;border-radius:0!important}
 }
 /* night mode palette (the generated ADM-DARK rules below map every fixed colour; these are the shared variables) */
@@ -4190,7 +4199,7 @@ html.adm-dark .adm nav.asidebar .asub a.on{background:#2B2414;color:#F2D39A}
    switches between the section list and one section's settings, and the real page at full size. On phones the
    column becomes a sheet over the page and the device/language/sections controls sit in a bottom bar. ── */
 html:has(.hs){overflow:hidden}
-.adm .hs{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:var(--a-page);color:var(--a-ink)}
+.adm .hs{position:fixed;inset:0;z-index:90;display:flex;flex-direction:column;background:var(--a-page);color:var(--a-ink);padding-top:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}
 .adm .hs-top{flex:none;height:56px;display:flex;align-items:center;gap:8px;padding:0 12px;background:var(--a-top);color:#fff;position:relative;z-index:6}
 .adm .hs-tb{height:34px;display:inline-flex;align-items:center;gap:7px;padding:0 11px;border-radius:9px;border:1px solid #2C3B66;background:#22305A;color:#fff;font:inherit;font-size:13px;font-weight:600;white-space:nowrap;text-decoration:none;cursor:pointer;flex:none}
 .adm .hs-tb:hover{background:#2C3B66}
@@ -4402,8 +4411,8 @@ html.adm-dark body .adm .hs-menu{background:#171D2B}
 [dir=rtl] .adm .adperf-r>.num{text-align:right}
 .adm .acontent.acols>.blk:has(.adperf){grid-column:1/-1}
 /* the section strip sticks right under the top bar (it sat 6px lower, so the page showed through the slit) and is solid */
-.adm .asecnav{top:56px!important;background:var(--a-page)!important}
-@media(max-width:900px){.adm .asecnav{top:52px!important}}
+.adm .asecnav{top:calc(56px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)))!important;background:var(--a-page)!important}
+@media(max-width:900px){.adm .asecnav{top:calc(52px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)))!important}}   /* the panel's top bar grows by the clock bar in the app: the tab row stuck under it (2026-12-04) */
 /* ADM-DARK:START (generated by scripts/gen-admin-dark.mjs — do not edit by hand) */
 html.adm-dark .adm .logo,html.adm-dark .admdm-ov .logo{border:1px dashed hsla(222,20%,25%,0.35)}
 html.adm-dark .adm .mini,html.adm-dark .admdm-ov .mini{border:1px solid hsla(222,20%,25%,0.3)}
