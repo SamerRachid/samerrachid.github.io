@@ -1758,10 +1758,15 @@ function wireAdmin(){
   $$("[data-uloginas]").forEach(function(e){ e.onclick=async function(){
     if(!aaTwice(e)) return;
     e.disabled=true;
+    // (2026-12-04) phones block a tab opened after the server answers (no longer «a tap»), and the Android app has no tabs at all:
+    // open the tab now, inside the tap, and fill it in after; when there is no tab (app / blocked) the site opens in this same page
+    var app=/BalkounApp/.test(navigator.userAgent||""), w=null;
+    if(!app){ try{ w=window.open("","_blank") }catch(x){ w=null } }
     try{ var r=await DB.rpc("bk_admin_login_as",{p_token:ADM.token,p_user:e.dataset.uloginas}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="isadmin"?GX("delUserIsAdmin"):d.error);
       saveSession(d); try{ localStorage.setItem("balkoun_as_admin","1") }catch(x){}
-      window.open("/mine","_blank"); admToast(GX("uLoginAsOk").replace("{n}",e.dataset.name||"")) }
-    catch(err){ admToast(err.message||"error","bad") } e.disabled=false } });
+      if(w&&!w.closed){ w.location.href="/mine"; admToast(GX("uLoginAsOk").replace("{n}",e.dataset.name||"")) }
+      else { location.assign("/mine"); return } }
+    catch(err){ if(w&&!w.closed){ try{ w.close() }catch(x){} } admToast(err.message||"error","bad") } e.disabled=false } });
   $$("[data-udm],[data-cdm]").forEach(function(e){ e.onclick=function(){ admDirectMsg({user_id:e.dataset.udm||null, contact_id:e.dataset.cdm||null, name:e.dataset.name||""}) }});
   $$("[data-arate]").forEach(function(e){ e.onclick=function(){
     ADM.rateTarget=e.dataset.arate; ADM.rateStars=0; ADM.rateMsg=""; ADM.pwTarget=null; render() }});
