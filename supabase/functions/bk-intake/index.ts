@@ -349,6 +349,9 @@ const T = {
     gotFirst: `استلمت ✅ سأقرأ الإعلان بعد وصول كل الصور خلال دقيقة ونصف، أو اكتب «تم» لأقرأه الآن.`,
     gotMore: `تمام ✅ سأحدّث الإعلان خلال دقيقة ونصف، أو اكتب «تم» الآن.`,
     unknown: `مرحباً 👋 هذه القناة مخصّصة للمكاتب المعتمدة في بلكون لنشر إعلاناتها تلقائياً.\nللانضمام: سجّل مكتبك على balkoun.com/agencyform ثم اطلب تفعيل النشر بالرسائل.`,
+    visitor: `أهلاً بك في بلكون 👋\nلنشر إعلانك من هنا، سجّل حساباً مجانياً على balkoun.com برقم الواتساب هذا، ثم أرسل لي تفاصيل عقارك وصوره.`,
+    visitorContact: (n: string) => `لأي استفسار أو مساعدة تواصل معنا على: ${n}`,
+    visitorTg: `أهلاً بك في بلكون 👋\nلنشر إعلانك من هنا، سجّل حساباً مجانياً على balkoun.com، ثم أرسل لي تفاصيل عقارك وصوره.`,
     blocked: `عذراً، هذا الحساب موقوف.`,
     limit: `وصلت إلى الحد اليومي للإعلانات. حاول غداً أو تواصل مع الإدارة.`,
     empty: `لم يصلني شيء بعد. أرسل تفاصيل العقار والصور أولاً.`,
@@ -463,6 +466,9 @@ const T = {
     gotFirst: `Received ✅ I will read the listing once all photos are in, within a minute and a half, or write "done" to read it now.`,
     gotMore: `OK ✅ I will update the listing in a minute and a half, or write "done" now.`,
     unknown: `Hello 👋 This channel is for approved Balkoun agencies to publish listings automatically.\nTo join: register your agency at balkoun.com/agencyform and ask for message posting.`,
+    visitor: `Welcome to Balkoun 👋\nTo post your listing from here, create a free account on balkoun.com with this WhatsApp number, then send me your property details and photos.`,
+    visitorContact: (n: string) => `For any question or help, contact us at: ${n}`,
+    visitorTg: `Welcome to Balkoun 👋\nTo post your listing from here, create a free account on balkoun.com, then send me your property details and photos.`,
     blocked: `Sorry, this account is suspended.`,
     limit: `Daily listing limit reached. Try again tomorrow or contact the team.`,
     empty: `Nothing received yet. Send the property details and photos first.`,
@@ -1963,9 +1969,19 @@ function splitListings(txt: string): string[] {
 }
 // does a caption carry listing text? Arabic letters or a real number, some length, and not a client's auto-label
 const captionIsText = (t: string) => { const s = String(t || "").trim(); return s.length >= 15 && (/[؀-ۿ]/.test(s) || /\d{2,}/.test(s)) && !/^(video|photo|image|voice|audio|document|file)\s+(from|by)\s/i.test(s) && !/^(IMG|VID|DSC|PXL|MOV)[_-]?\d/i.test(s); };
+// what a visitor with no account reads: sign up free with this number. When private members may not post by message
+// (member_listing off), only offices can, so the old office line stays for that case.
+function visitorText(tt: any, source: string, s: any): string {
+  if (s?.member_listing === false) return tt.unknown;
+  const base = source === "telegram" ? tt.visitorTg : tt.visitor;
+  return GUIDE_CONTACT ? base + "\n\n" + tt.visitorContact(ltr(GUIDE_CONTACT)) : base;   // how to reach a person (owner asked)
+}
 async function sendGuide(m: Incoming, c: Cfg) {
   const s = await rpc<any>("bk_intake_sender", { p_source: m.source, p_chat_id: m.chat });
   const lang = c.intake_reply_lang === "en" ? "en" : (s?.lang === "en" ? "en" : "ar");
+  if (s && !s.enabled && !s.is_admin && !s.blocked) {   // no account yet (2026-12-05 owner): one clear sign-up line
+    await reply(m.source, m.chat, visitorText(tx(lang), m.source, s)); await log(null, m.chat, "info", "unknown_reply", { source: m.source, greeting: true }); return;
+  }
   await reply(m.source, m.chat, tx(lang).guide(s?.country_code || null, greetName(s?.user_name) || greetName(m.senderName)));
   await log(null, m.chat, "info", "guide_sent", { source: m.source });
 }
@@ -2230,7 +2246,7 @@ async function handleIncoming(m: Incoming) {
       if (m.source === "telegram" && r.sender?.member_listing) {
         try { await tg("sendMessage", { chat_id: m.chat, text: tt.linkAsk, reply_markup: { keyboard: [[{ text: tt.verifyBtn, request_contact: true }]], one_time_keyboard: true, resize_keyboard: true } }); }
         catch (e) { await log(null, m.chat, "warn", "reply_failed", { source: m.source, error: errStr(e) }); }
-      } else await reply(m.source, m.chat, tt.unknown);
+      } else await reply(m.source, m.chat, visitorText(tt, m.source, r.sender));
       await log(null, m.chat, "info", "unknown_reply", { source: m.source });
     }
     return;
