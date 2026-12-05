@@ -1974,7 +1974,7 @@ const captionIsText = (t: string) => { const s = String(t || "").trim(); return 
 function visitorText(tt: any, source: string, s: any): string {
   if (s?.member_listing === false) return tt.unknown;
   const base = source === "telegram" ? tt.visitorTg : tt.visitor;
-  return GUIDE_CONTACT ? base + "\n\n" + tt.visitorContact(ltr(GUIDE_CONTACT)) : base;   // how to reach a person (owner asked)
+  return base;   // no personal number here: the owner wants no messages on his mobile (2026-12-05); support (when on) answers on the Balkoun number
 }
 async function sendGuide(m: Incoming, c: Cfg) {
   const s = await rpc<any>("bk_intake_sender", { p_source: m.source, p_chat_id: m.chat });
