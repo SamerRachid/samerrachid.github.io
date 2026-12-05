@@ -27,7 +27,14 @@ export const DEFAULT_TEXTS = {
   soon: "{name} سيكون معك قريباً 🌿",
   queue: "أهلاً بك في بلكون 👋 وصلت رسالتك، وسيرد عليك أحد موظفينا قريباً.",
   wait: "وصلت رسالتك 🌿 سيرد عليك أحد موظفينا قريباً.",
+  bye: "انتهت المحادثة مع {name} 🌿\nصار فيك تنشر إعلاناتك من هون مباشرة: ابعت تفاصيل عقارك وصوره.",
 };
+// the employee's own words: «اكتبي» to a woman, «اكتب» to a man (owner 2026-12-05: both, chosen per employee)
+const fm = (ag: any, f: string, m: string) => (ag?.gender === "m" ? m : f);
+// words that make the owner hear about it at once (owner 2026-12-05), matched on the normalised text (ة→ه, أ→ا)
+// whole words only (so «منصب», «المديرية», «شكراً» never count); a leading و/ف/ب and ال/لل are allowed: «بالمدير», «للإدارة», «والنصب»
+const COMPLAINT_RE = /(?:^| )[وفب]?(?:(?:ال|لل)?(?:شكوي|شكوه|شكواي|شكاوي|نصب|نصاب|نصابين|احتيال|محتال|محتالين)|اشتكي|اشتكيت|بشتكي|(?:ال|لل)(?:مدير|اداره)|ما ?حدا (?:عم )?(?:رد|يرد|برد|ردلي|رد علي))(?= |$)/;
+const isComplaint = (t: string) => COMPLAINT_RE.test(" " + norm(t).replace(/[^ء-ي ]+/g, " ").replace(/ +/g, " ").trim() + " ");
 
 export function makeSupport(d: Deps) {
   const base = () => d.wahaUrl.replace(/\/$/, "");
@@ -102,14 +109,14 @@ export function makeSupport(d: Deps) {
   }
 
   // the note the employee gets when a client becomes hers (from Balkoun's number, in her own chat with «بلكون»)
-  function agentNotice(c: any, cl: any, why: "new" | "transfer" | "take" | "reopen", history: boolean) {
+  function agentNotice(c: any, ag: any, cl: any, why: "new" | "transfer" | "take" | "reopen", history: boolean) {
     const head = why === "new" ? "🆕 عميل جديد" : why === "take" ? "📥 استلمت هذا العميل" : why === "reopen" ? "🔄 عاد العميل وكتب من جديد"
       : "🔁 تم تحويل عميل إليك" + (history ? " (مع المحادثة السابقة)" : " (بدون المحادثة السابقة)");
     const who = (cl.name ? cl.name + " · " : "") + (c.hide_phones ? "" : fmtPhone(cl.phone));
-    return `${head}\n#${cl.code} · ${who}${cl.province ? "\n📍 " + cl.province : ""}\n\nأنشئي مجموعة واتساب فيها رقم «بلكون» فقط، واكتبي فيها:\n#${cl.code}\nبعدها كل ما تكتبينه في المجموعة يصل للعميل من رقم بلكون.`;
+    return `${head}\n#${cl.code} · ${who}${cl.province ? "\n📍 " + cl.province : ""}\n\n${fm(ag, "أنشئي", "أنشئ")} مجموعة واتساب فيها رقم «بلكون» فقط، ${fm(ag, "واكتبي", "واكتب")} فيها:\n#${cl.code}\nبعدها كل ما ${fm(ag, "تكتبينه", "تكتبه")} في المجموعة يصل للعميل من رقم بلكون.`;
   }
   async function noticeAgent(c: any, ag: any, cl: any, why: "new" | "transfer" | "take" | "reopen", history: boolean) {
-    try { await sendText(cid(ag.phone), agentNotice(c, cl, why, history)); } catch (e) { await event("relay_failed", cl.id, ag.id, { to: "agent", error: d.errStr(e) }); }
+    try { await sendText(cid(ag.phone), agentNotice(c, ag, cl, why, history)); } catch (e) { await event("relay_failed", cl.id, ag.id, { to: "agent", error: d.errStr(e) }); }
   }
   // the client reads «(name) سيكون معك قريباً»
   async function saySoon(c: any, cl: any, ag: any) {
@@ -121,7 +128,7 @@ export function makeSupport(d: Deps) {
   // employee's: she receives nothing at all once stopped (owner's rule)
   async function tellOldGroup(r: any) {
     if (!r.old_group) return; const old = await agentById(r.old_agent); if (!old?.active) return;
-    try { await sendText(r.old_group, "🔁 تم تحويل هذا العميل إلى موظف آخر. ما تكتبينه هنا لم يعد يصل إليه."); } catch { /* the old group may be gone */ }
+    try { await sendText(r.old_group, `🔁 تم تحويل هذا العميل إلى موظف آخر. ما ${fm(old, "تكتبينه", "تكتبه")} هنا لم يعد يصل إليه.`); } catch { /* the old group may be gone */ }
   }
   // the owner's number takes a client (from a group «#code»)
   async function giveTo(c: any, cl: any, agentId: number, why: "transfer" | "take", history: boolean, byAdmin: string | null = null) {
@@ -149,7 +156,16 @@ export function makeSupport(d: Deps) {
     const c = await cfg(); if (c.on !== true || c.failed) return false;
     const digits = chatPlus.replace(/\D/g, "");
     const who = await d.rpc<any>("bk_support_who", { p_phone: digits }).catch(() => null);
-    if (!who || who.member || who.admin) return false;                      // the bot, exactly as today
+    if (!who || who.admin) return false;                                     // the bot, exactly as today
+    if (who.member) {
+      // signed up while an employee was helping: the conversation stays with her until it is closed (owner 2026-12-05);
+      // waiting with nobody yet: the bot takes them now (they can post themselves)
+      const st = who.client?.status;
+      if (st !== "open" && st !== "held") {
+        if (st === "queue" || st === "province") { await d.sb.from("support_clients").update({ status: "closed", closed_at: new Date().toISOString() }).eq("id", who.client.id).in("status", ["queue", "province"]); await event("became_member", who.client.id, null, { was: st }); }
+        return false;
+      }
+    }
     if (who.agent) { await agentDirect(c, who.agent, p); return true; }
     const { kind, voice } = kindOf(p); const text = kind === "location" ? locText(p) : bodyOf(p);
     if (kind === "text" && !text.trim()) return true;                       // an empty event: nothing to pass on, no client made
@@ -172,6 +188,7 @@ export function makeSupport(d: Deps) {
 
   async function route(c: any, cl: any, before: any, p: any, kind: string, voice: boolean, text: string, msgId: number | null) {
     await d.sb.from("support_clients").update({ last_in_at: new Date().toISOString() }).eq("id", cl.id);
+    if (text && isComplaint(text)) { try { await complaintAlert(c, cl, text); } catch (e) { await d.log(null, null, "error", "support_alert_failed", { error: d.errStr(e) }).catch(() => {}); } }
     // a closed conversation opens again: back to the same employee if she still works, otherwise routed like a new one
     if (cl.status === "closed") {
       const old = await agentById(cl.agent_id);
@@ -221,7 +238,7 @@ export function makeSupport(d: Deps) {
       else await sendText(to, head + icon[kind] + " (لم يصل الملف)");
     } catch (e) {
       const big = d.errStr(e).includes("too_big");
-      try { await sendText(to, head + icon[kind] + (big ? " — الملف كبير جداً، افتحيه من لوحة بلكون" : " — تعذّر نقله")); } catch { /* */ }
+      try { await sendText(to, head + icon[kind] + (big ? ` — الملف كبير جداً، ${fm(ag, "افتحيه", "افتحه")} من لوحة بلكون` : " — تعذّر نقله")); } catch { /* */ }
       await event("relay_failed", cl.id, ag.id, { dir: "in", kind, error: d.errStr(e) });
     }
   }
@@ -251,7 +268,7 @@ export function makeSupport(d: Deps) {
     if (!ag.active) return;   // a stopped employee hears nothing
     const { data } = await d.sb.from("support_clients").select("code,name,group_id").eq("agent_id", ag.id).eq("status", "open").order("last_in_at", { ascending: false }).limit(15);
     const list = (data || []).map((x: any) => `#${x.code} ${x.name || ""}${x.group_id ? " ✅" : " ⏳ بلا مجموعة"}`).join("\n");
-    try { await sendText(cid(ag.phone), `أهلاً ${ag.name} 🌿\nللرد على عميل اكتبي في مجموعته. لربط مجموعة جديدة اكتبي فيها رمز العميل مثل #K12345.\nلإنهاء محادثة اكتبي في المجموعة: #انهاء` + (list ? "\n\nعملاؤك المفتوحون:\n" + list : "")); } catch { /* */ }
+    try { await sendText(cid(ag.phone), `أهلاً ${ag.name} 🌿\nللرد على عميل ${fm(ag, "اكتبي", "اكتب")} في مجموعته. لربط مجموعة جديدة ${fm(ag, "اكتبي", "اكتب")} فيها رمز العميل مثل #K12345.\nلإنهاء محادثة ${fm(ag, "اكتبي", "اكتب")} في المجموعة: #انهاء` + (list ? "\n\nعملاؤك المفتوحون:\n" + list : "")); } catch { /* */ }
   }
 
   // ── a message inside a group Balkoun is in ──
@@ -271,14 +288,14 @@ export function makeSupport(d: Deps) {
       if (!ag) { await event("unknown_group", null, null, { group: gid, sender, text: text.slice(0, 40) }); return; }
       if (!ag.active) { await event("stopped_writes", null, ag.id, { group: gid, code: m![1] }); return; }
       let target = await clientBy("code", m![1].toUpperCase());
-      if (!target) { try { await sendText(gid, "⚠️ لا يوجد عميل بهذا الرمز. تأكدي من الرمز في رسالة «عميل جديد»."); } catch { /* */ } return; }
+      if (!target) { try { await sendText(gid, `⚠️ لا يوجد عميل بهذا الرمز. ${fm(ag, "تأكدي", "تأكد")} من الرمز في رسالة «عميل جديد».`); } catch { /* */ } return; }
       if (target.agent_id !== ag.id) {
         if (!ag.is_owner) { try { await sendText(gid, "⚠️ هذا العميل ليس من عملائك."); } catch { /* */ } await event("foreign_msg", target.id, ag.id, { group: gid, why: "not_hers" }); return; }
         target = await giveTo(c, target, ag.id, "take", true);               // the owner's number may take any client
       }
       await d.sb.from("support_clients").update({ group_id: gid, status: "open" }).eq("id", target.id);
       await event("link_group", target.id, ag.id, { group: gid });
-      try { await sendText(gid, `✅ تم ربط هذه المجموعة بالعميل #${target.code}${target.name ? " · " + target.name : ""}${c.hide_phones ? "" : " · " + fmtPhone(target.phone)}\nاكتبي هنا وسيصل للعميل من رقم بلكون. للإنهاء: #انهاء`); } catch { /* */ }
+      try { await sendText(gid, `✅ تم ربط هذه المجموعة بالعميل #${target.code}${target.name ? " · " + target.name : ""}${c.hide_phones ? "" : " · " + fmtPhone(target.phone)}\n${fm(ag, "اكتبي", "اكتب")} هنا وسيصل للعميل من رقم بلكون. للإنهاء: #انهاء`); } catch { /* */ }
       // anyone else already in the group is logged (allowed, but the client never sees them)
       try {
         const parts: any[] = await waha(`/api/default/groups/${encodeURIComponent(gid)}/participants`);
@@ -302,7 +319,8 @@ export function makeSupport(d: Deps) {
       // WhatsApp hid who wrote (an unresolved «lid»): nothing is sent, and the group is told once a day
       if (!(await seenToday(cl.id, "unknown_sender", null))) {
         await event("unknown_sender", cl.id, cl.agent_id, { group: gid, raw: String(p.participant || p.author || "").slice(0, 60) });
-        try { await sendText(gid, "⚠️ لم أتعرّف على مُرسل هذه الرسالة، فلم تصل للعميل. إن تكرر هذا أخبري الإدارة."); } catch { /* */ }
+        const own = await agentById(cl.agent_id);
+        try { await sendText(gid, `⚠️ لم أتعرّف على مُرسل هذه الرسالة، فلم تصل للعميل. إن تكرر هذا ${fm(own, "أخبري", "أخبر")} الإدارة.`); } catch { /* */ }
       }
       return;
     }
@@ -315,13 +333,14 @@ export function makeSupport(d: Deps) {
     if (!ag.active || cl.status === "held") { await event("stopped_writes", cl.id, ag.id, { group: gid }); return; }
     if (m) {                                                                // a code in a linked group is never sent to the client
       const same = m[1].toUpperCase() === cl.code;
-      try { await sendText(gid, same ? `✅ هذه المجموعة مربوطة بالعميل #${cl.code}.` : `⚠️ هذه المجموعة مربوطة بالعميل #${cl.code}. لعميل آخر أنشئي مجموعة جديدة.`); } catch { /* */ }
+      try { await sendText(gid, same ? `✅ هذه المجموعة مربوطة بالعميل #${cl.code}.` : `⚠️ هذه المجموعة مربوطة بالعميل #${cl.code}. لعميل آخر ${fm(ag, "أنشئي", "أنشئ")} مجموعة جديدة.`); } catch { /* */ }
       return;
     }
     if (CLOSE_RE.test(text)) {
       await d.sb.from("support_clients").update({ status: "closed", closed_at: new Date().toISOString() }).eq("id", cl.id);
       await event("closed", cl.id, ag.id, { by: "agent" });
       try { await sendText(gid, "☑️ أُنهيت المحادثة. إن كتب العميل من جديد تصلك رسائله هنا."); } catch { /* */ }
+      await byeIfMember(c, cl, ag);
       return;
     }
     const { kind, voice } = kindOf(p); const body = kind === "location" ? locText(p) : text;
@@ -337,7 +356,7 @@ export function makeSupport(d: Deps) {
       else ok = false;
     } catch (e) {
       ok = false; await event("relay_failed", cl.id, ag.id, { dir: "out", kind, error: d.errStr(e) });
-      try { await sendText(gid, "⚠️ لم تصل رسالتك الأخيرة للعميل" + (d.errStr(e).includes("too_big") ? " (الملف أكبر من 45 ميغا)." : ". حاولي مرة أخرى.")); } catch { /* */ }
+      try { await sendText(gid, "⚠️ لم تصل رسالتك الأخيرة للعميل" + (d.errStr(e).includes("too_big") ? " (الملف أكبر من 45 ميغا)." : `. ${fm(ag, "حاولي", "حاول")} مرة أخرى.`)); } catch { /* */ }
     }
     if (rowId) await d.sb.from("support_messages").update({ relayed: ok, ...(mid ? { wa_id: mid } : {}) }).eq("id", rowId);
     if (ok) await d.sb.from("support_clients").update({ last_out_at: new Date().toISOString() }).eq("id", cl.id);
@@ -371,6 +390,11 @@ export function makeSupport(d: Deps) {
       const bytes = new Uint8Array(await r.arrayBuffer()); if (bytes.length > 6 * 1024 * 1024) return { error: "too_big" };
       return { ok: true, mime, b64: b64(bytes) };
     }
+    if (a === "support_close") {
+      const cl = await d.rpc<any>("bk_admin_support_close", { p_token: b.token, p_client: +b.client_id });   // permission + the close itself
+      if (cl?.id) await byeIfMember(c, cl, await agentById(cl.agent_id));
+      return { ok: true, client: cl };
+    }
     if (a === "waha_info") {
       await d.rpc("bk_admin_support", { p_token: b.token });   // permission
       const out: any = {};
@@ -381,9 +405,69 @@ export function makeSupport(d: Deps) {
     return { error: "bad action" };
   }
 
-  return { direct, group, admin };
+  // a client who signed up while being helped: when the chat ends, the bot is theirs (owner 2026-12-05)
+  async function byeIfMember(c: any, cl: any, ag: any) {
+    const who = await d.rpc<any>("bk_support_who", { p_phone: cl.phone }).catch(() => null);
+    if (!who?.member) return;
+    const t = String(c.texts.bye || DEFAULT_TEXTS.bye).replace("{name}", ag ? (ag.shown_name || ag.name) : "بلكون");
+    try { const mid = await sendText(cid(cl.phone), t); await store(cl.id, "sys", "text", t, { wa_id: mid, relayed: true }); } catch (e) { await event("relay_failed", cl.id, ag?.id || null, { to: "client", why: "bye", error: d.errStr(e) }); }
+  }
+
+  // ── the owner's phone: only for what matters (owner 2026-12-05) ──
+  const alertTo = (c: any) => { const n = String(c.alert_phone || "").replace(/\D/g, "").replace(/^00/, ""); return /^\d{8,15}$/.test(n) && !/^0/.test(n) ? n : null; };
+  const short = (t: string, n = 160) => { const x = String(t || "").replace(/\s+/g, " ").trim(); return x.length > n ? x.slice(0, n) + "…" : x; };
+  async function whoLine(cl: any) {
+    const ag = await agentById(cl.agent_id);
+    const st = !ag ? "لم يستلمه أحد بعد" : ag.deleted_at ? ag.name + " (محذوف)" : ag.active ? ag.name : ag.name + " (متوقف)";
+    return `#${cl.code}${cl.name ? " · " + cl.name : ""} · ${fmtPhone(cl.phone)}\nالموظف: ${st}`;
+  }
+  async function sendOwner(c: any, cl: any, kind: string, text: string, detail: Record<string, unknown>) {
+    const to = alertTo(c); if (!to) return false;
+    try { await sendText(cid(to), text); await event(kind, cl.id, cl.agent_id || null, detail); return true; }
+    catch (e) { await event("relay_failed", cl.id, cl.agent_id || null, { to: "owner", kind, error: d.errStr(e) }); return false; }
+  }
+  // a complaint: at once, at most once an hour per client
+  async function complaintAlert(c: any, cl: any, text: string) {
+    if (c.complaint_on === false || !alertTo(c)) return;
+    const { data } = await d.sb.from("support_events").select("created_at").eq("client_id", cl.id).eq("kind", "owner_alert_complaint").order("created_at", { ascending: false }).limit(1);
+    if (data?.[0] && Date.now() - new Date(data[0].created_at).getTime() < 3600_000) return;
+    await sendOwner(c, cl, "owner_alert_complaint", `⚠️ شكوى من زبون\n${await whoLine(cl)}\nالرسالة: «${short(text)}»\nلوحة الدعم: balkoun.com/admin`, { text: short(text, 300) });
+  }
+  // every 5 minutes (the cron): a client nobody answered for N minutes → one message; optionally one more an hour later
+  async function tick(): Promise<any> {
+    const c = await cfg(); if (c.on !== true || c.failed || c.alert_on !== true) return { off: true };
+    if (!alertTo(c)) return { off: "no_phone" };
+    const min = Math.min(240, Math.max(5, Math.round(+c.alert_min || 15))), now = Date.now();
+    const { data: list } = await d.sb.from("support_clients").select("*").in("status", ["queue", "open", "held"]).not("last_in_at", "is", null).lt("last_in_at", new Date(now - 60_000).toISOString()).order("last_in_at", { ascending: true }).limit(300);
+    let sent = 0;
+    for (const cl of list || []) {
+      if (cl.last_out_at && new Date(cl.last_out_at).getTime() >= new Date(cl.last_in_at).getTime()) continue;    // answered
+      // waiting since the first message after the last answer (a client who keeps writing does not push it later)
+      const { data: first } = await d.sb.from("support_messages").select("created_at,body,kind").eq("client_id", cl.id).eq("dir", "in").gt("created_at", cl.last_out_at || "1970-01-01").order("created_at", { ascending: true }).limit(1);
+      const since = first?.[0]?.created_at; if (!since) continue;
+      const waited = (now - new Date(since).getTime()) / 60_000; if (waited < min) continue;
+      // alerts already sent for this wait (since its first unanswered message)
+      const { data: done } = await d.sb.from("support_events").select("created_at,detail").eq("client_id", cl.id).eq("kind", "owner_alert_wait").gte("created_at", since).order("created_at", { ascending: true }).limit(5);
+      const mine = done || [];
+      const { data: lastIn } = await d.sb.from("support_messages").select("body,kind").eq("client_id", cl.id).eq("dir", "in").order("created_at", { ascending: false }).limit(1);
+      const lm = lastIn?.[0] ? (lastIn[0].kind === "text" ? short(lastIn[0].body || "") : icon[lastIn[0].kind] || "•") : "";
+      const mins = Math.round(waited), hh = Math.floor(mins / 60), mm = mins % 60;
+      const ago = hh ? arCount(hh, "ساعة", "ساعتين", "ساعات") + (mm ? " و" + arCount(mm, "دقيقة", "دقيقتين", "دقائق") : "") : arCount(mins, "دقيقة", "دقيقتين", "دقائق");
+      if (mine.length === 0) {
+        if (await sendOwner(c, cl, "owner_alert_wait", `⏰ زبون بلا رد منذ ${ago}\n${await whoLine(cl)}${lm ? "\nآخر رسالة: «" + lm + "»" : ""}\nلوحة الدعم: balkoun.com/admin`, { since, n: 1 })) sent++;
+      } else if (mine.length === 1 && c.alert_again === true && now - new Date(mine[0].created_at).getTime() >= 3600_000 - 60_000) {
+        if (await sendOwner(c, cl, "owner_alert_wait", `⏰ تذكير: الزبون ما زال بلا رد منذ ${ago}\n${await whoLine(cl)}${lm ? "\nآخر رسالة: «" + lm + "»" : ""}\nلوحة الدعم: balkoun.com/admin`, { since, n: 2 })) sent++;
+      }
+      if (sent >= 10) break;   // never a flood
+    }
+    return { sent };
+  }
+
+  return { direct, group, admin, tick };
 }
 
+// «ساعة» · «ساعتين» · «3 ساعات» · «11 ساعة»
+const arCount = (n: number, one: string, two: string, few: string) => n === 1 ? one : n === 2 ? two : n <= 10 ? `${n} ${few}` : `${n} ${one}`;
 function b64(bytes: Uint8Array): string { let out = ""; for (let i = 0; i < bytes.length; i += 0x8000) out += String.fromCharCode(...bytes.subarray(i, i + 0x8000)); return btoa(out); }
 const latin = (s: string) => String(s || "").replace(/[٠-٩]/g, (x) => String(x.charCodeAt(0) - 0x660)).replace(/[۰-۹]/g, (x) => String(x.charCodeAt(0) - 0x6f0));
 const norm = (s: string) => String(s || "").replace(/[ً-ْـ]/g, "").replace(/[أإآ]/g, "ا").replace(/ة/g, "ه").replace(/ى/g, "ي").replace(/\s+/g, " ").trim();

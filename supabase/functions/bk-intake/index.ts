@@ -2733,7 +2733,9 @@ async function routeTick(req: Request): Promise<Response> {
   if (!ok && key) { try { const k = await rpc<string | null>("bk_tick_key", {}); ok = !!k && timingEqual(key, k); } catch { ok = false; } }   // the cron's key lives in the Vault; no Edge secret needed
   if (!ok) { const b = await req.json().catch(() => ({})); ok = !!(await adminUid(b?.token)); }
   if (!ok) return json({ error: "unauthorised" }, 401);
-  return json({ ok: true, read: await tick() });
+  const read = await tick();
+  const sup = (ENV.wahaUrl && ENV.wahaKey) ? await support().tick().catch(async (e) => { await log(null, null, "error", "support_tick_failed", { error: errStr(e) }); return { error: true }; }) : null;   // owner alerts (2026-12-05)
+  return json({ ok: true, read, support: sup });
 }
 async function routeAdmin(req: Request): Promise<Response> {
   const b = await req.json().catch(() => null);
@@ -2883,7 +2885,7 @@ async function routeAdmin(req: Request): Promise<Response> {
     catch (e) { return json({ error: errStr(e) }, 500); }
   }
   // ── «الدعم» page: transfer / take / a photo of a support chat / the gateway's version (permission checked in SQL) ──
-  if (a === "support_transfer" || a === "support_take" || a === "support_media" || a === "waha_info") {
+  if (a === "support_transfer" || a === "support_take" || a === "support_close" || a === "support_media" || a === "waha_info") {
     if (!ENV.wahaUrl || !ENV.wahaKey) return json({ error: "waha not configured" }, 503);
     try { const r = await support().admin(a, b); return json(r, r?.error ? 400 : 200); } catch (e) { return json({ error: errStr(e) }, 502); }
   }

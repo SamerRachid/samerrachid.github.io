@@ -7009,6 +7009,19 @@ var SUP_T={
   phone:["رقم واتساب الموظف (مع رمز الدولة)","Employee's WhatsApp (with country code)","WhatsApp-Nummer"], provs:["المحافظات المسؤول عنها","Provinces","Provinzen"],
   provsH:["تُستعمل في التوزيع «حسب المحافظة». بلا محافظات = يأخذ من التناوب فقط.","Used by «by province».","—"],
   owner:["هذا رقمي أنا (المالك) — خارج التوزيع، أستلم عند الحاجة","This is my own number (owner) — outside the rotation","Meine Nummer (Inhaber)"],
+  gender:["موظف أو موظفة؟","Man or woman?","Mann oder Frau?"], g_m:["موظف","Man","Mann"], g_f:["موظفة","Woman","Frau"],
+  genderH:["رسائل الواتساب للموظف تُكتب على حسبه: «اكتب» أو «اكتبي».","WhatsApp notes to them follow it.","—"],
+  genderNeed:["اختر «موظف» أو «موظفة».","Choose man or woman.","Bitte wählen."],
+  alertsL:["تنبيهات لرقمي","Alerts to my phone","Hinweise an mich"],
+  alertsH:["رسائل على واتسابك فقط للمهم: زبون بلا رد، أو شكوى. لا شيء غير ذلك.","WhatsApp to you only for what matters: an unanswered client or a complaint.","Nur Wichtiges."],
+  alertPh:["رقمي للتنبيهات (مع رمز الدولة)","My number for alerts (with country code)","Meine Nummer"],
+  alertOnL:["نبّهني إذا زبون ما ردّ عليه أحد","Tell me when no one answers a client","Hinweis bei unbeantwortetem Kunden"],
+  alertOnH:["رسالة واحدة لكل زبون، إذا مرّ الوقت المحدد ولم يردّ عليه أي موظف (أو لم يستلمه أحد).","One message per client once the time passes with no answer.","—"],
+  alertMinL:["بعد كم دقيقة؟","After how many minutes?","Nach wie vielen Minuten?"],
+  alertAgainL:["ذكّرني مرة ثانية بعد ساعة إذا بقي بلا رد","Remind me once more an hour later","Nach einer Stunde erneut"],
+  complaintL:["نبّهني فوراً إذا كتب زبون شكوى","Tell me at once about a complaint","Sofort bei Beschwerde"],
+  complaintH:["الكلمات: شكوى، نصب، احتيال، ما حدا رد، المدير، الإدارة. مرة في الساعة لكل زبون على الأكثر.","Words: complaint, scam, fraud, nobody answered, manager. At most once an hour per client.","—"],
+  alertSave:["حفظ الرقم","Save number","Speichern"], alertNoPh:["اكتب رقمك أولاً حتى تصلك التنبيهات.","Add your number first.","Erst Nummer."],
   del:["حذف","Delete","Löschen"], delAsk:["حذف {n} من الموظفين نهائياً؟ محادثاته القديمة تبقى محفوظة باسمه، ولا يصله شيء بعد اليوم.","Delete {n} for good? Their old chats stay saved under their name; nothing reaches them any more.","{n} löschen? Alte Chats bleiben."],
   delHas:["عند {n} {c} عملاء. انقلهم لموظف آخر قبل الحذف حتى لا يضيع أحد.\nنوقفه الآن ويظهر لك فوق خيار «حوّلهم كلهم إلى…»؟","{n} has {c} clients. Move them to another employee before deleting.\nStop them now and show «Move them all to…»?","{n} hat {c} Kunden. Erst übertragen."],
   delHasStopped:["عند {n} {c} عملاء. انقلهم أولاً من الشريط الأصفر فوق «حوّلهم كلهم إلى…»، ثم احذفه.","{n} has {c} clients. Move them first with «Move them all to…» above, then delete.","{n} hat {c} Kunden. Erst übertragen."],
@@ -7050,7 +7063,9 @@ function supT(k){ var v=SUP_T[k]; return v?(L==="en"?v[1]:L==="de"?v[2]:v[0]):k 
 var SUP_PROV=["دمشق","ريف دمشق","حلب","حمص","حماة","اللاذقية","طرطوس","إدلب","درعا","السويداء","القنيطرة","دير الزور","الرقة","الحسكة","خارج سوريا"];
 var SUP_DEF={ask:"أهلاً بك في بلكون 👋\nحتى نوصلك بالموظف المسؤول، من أي محافظة؟ اكتب الرقم فقط:",soon:"{name} سيكون معك قريباً 🌿",queue:"أهلاً بك في بلكون 👋 وصلت رسالتك، وسيرد عليك أحد موظفينا قريباً.",wait:"وصلت رسالتك 🌿 سيرد عليك أحد موظفينا قريباً."};
 if(typeof AICO!=="undefined" && !AICO.chat) AICO.chat='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.1-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/><path d="M8 10h8M8 14h5"/></svg>';
-function supCfg(){ var c=(ADM.sup&&ADM.sup.cfg)||{}; return {on:c.on===true, mode:c.mode||"rr", hide:c.hide_phones===true, provinces:(c.provinces&&c.provinces.length)?c.provinces:SUP_PROV, texts:Object.assign({},SUP_DEF,c.texts||{})} }
+function supCfg(){ var c=(ADM.sup&&ADM.sup.cfg)||{}; return {on:c.on===true, mode:c.mode||"rr", hide:c.hide_phones===true,
+    alertOn:c.alert_on===true, alertMin:Math.min(240,Math.max(5,Math.round(+c.alert_min||15))), alertAgain:c.alert_again===true, complaintOn:c.complaint_on!==false,
+    alertPhone:String(c.alert_phone||"").replace(/\D/g,"") || String(SX("intake_contact_phone","")||"").replace(/\D/g,""), alertPhoneSaved:!!c.alert_phone, provinces:(c.provinces&&c.provinces.length)?c.provinces:SUP_PROV, texts:Object.assign({},SUP_DEF,c.texts||{})} }
 function supDelNo(nm,c){ return admConfirm({title:supT("delNoT"), html:escOnce(supT("delHasStopped").replace("{n}",nm).replace("{c}",c)), alone:true, ok:supT("okGot")}) }   // a window that stays until «حسناً», not a toast
 function supAgent(id){ var a=((ADM.sup&&ADM.sup.agents)||[]).filter(function(a){ return a.id===id })[0]; if(a) return a;
   var g=((ADM.sup&&ADM.sup.gone)||[]).filter(function(a){ return a.id===id })[0];   // deleted (2026-12-05): kept for the name in old chats
@@ -7149,11 +7164,12 @@ function supTeamBody(){ supCss(); supLoad(false);
       '<div class="fl"><label>'+supT("phone")+'</label><input id="supPh" class="ltr" dir="ltr" inputmode="tel" value="'+escOnce(a.phone?"+"+a.phone:"")+'" placeholder="+963 9XX XXX XXX" autocomplete="off"></div></div>'+
       '<div class="fl"><label>'+supT("shown")+'</label><input id="supSh" value="'+escOnce(a.shown_name||"")+'" maxlength="40" autocomplete="off"><div class="hintx">'+supT("shownH")+'</div></div>'+
       '<div class="fl"><label>'+supT("provs")+'</label><div class="chkgrid">'+supCfg().provinces.map(function(p){ return '<label class="xcheck"><input type="checkbox" class="supPv" value="'+escOnce(p)+'"'+(pv.indexOf(p)>-1?' checked':'')+'><span>'+escOnce(p)+'</span></label>' }).join("")+'</div><div class="hintx">'+supT("provsH")+'</div></div>'+
+      '<div class="fl"><label>'+supT("gender")+'</label><div class="sup-seg" id="supGd" style="margin:4px 0 4px">'+["m","f"].map(function(g){ return '<button type="button" data-supgd="'+g+'" class="'+((a.gender||(a.id?"f":""))===g?'on':'')+'" aria-pressed="'+((a.gender||(a.id?"f":""))===g)+'">'+supT("g_"+g)+'</button>' }).join("")+'</div><div class="hintx">'+supT("genderH")+'</div></div>'+
       '<label class="xcheck" style="margin:6px 0 12px"><input type="checkbox" id="supOw"'+(a.is_owner?' checked':'')+'><span>'+supT("owner")+'</span></label>'+
       '<div style="display:flex;gap:8px;align-items:center"><button type="button" class="ab ok" data-supsave="'+(a.id||"")+'">'+supT("save")+'</button><button type="button" class="ab" data-supcancel>'+supT("cancel")+'</button><span class="xmsg" id="supMsg"></span></div></div></div>' };
   var top=canEdit?(E?form(E==="new"?null:supAgent(E)):'<div style="margin-bottom:14px"><button type="button" class="ab ok" data-supadd>'+supT("add")+'</button></div>'):'';
   var cards=A.length?'<div class="sup-team">'+A.map(function(a){
-    return '<div class="sup-ag'+(a.active?'':' off')+'"><div class="sup-ag-h"><b><bdi>'+escOnce(a.name)+'</bdi></b>'+(a.is_owner?'<span class="st st-published">'+supT("ownerTag")+'</span>':'')+
+    return '<div class="sup-ag'+(a.active?'':' off')+'"><div class="sup-ag-h"><b><bdi>'+escOnce(a.name)+'</bdi></b><span class="hintx">'+supT("g_"+(a.gender==="m"?"m":"f"))+'</span>'+(a.is_owner?'<span class="st st-published">'+supT("ownerTag")+'</span>':'')+
       '<span class="st st-'+(a.active?'live':'removed')+'">'+supT(a.active?"receiving":"stopped")+'</span>'+
       (canEdit?'<label class="xswitch" title="'+escOnce(supT(a.active?"receiving":"stopped"))+'"><input type="checkbox" data-supon="'+a.id+'"'+(a.active?' checked':'')+'><i></i></label>':'')+'</div>'+
       '<div>'+supPhone(a.phone)+(a.shown_name?' <span class="hintx">· «'+escOnce(a.shown_name)+'»</span>':'')+'</div>'+
@@ -7171,6 +7187,13 @@ function supCfgBody(){ supCss(); supLoad(false);
   var main='<div class="blk"><h3>'+supT("sec")+'</h3><div class="in">'+sw("supOn",c.on,supT("sysL"),supT("sysH"))+
     '<b>'+supT("modeL")+'</b><div class="sup-seg" id="supMode" style="margin:8px 0 6px">'+["rr","manual","province"].map(function(m){ return '<button type="button" data-supmode="'+m+'" class="'+(c.mode===m?'on':'')+'"'+dis+'>'+supT("m_"+m)+'</button>' }).join("")+'</div>'+
     '<div class="hintx" style="margin-bottom:14px">'+supT("modeH_"+c.mode)+'</div>'+sw("supHide",c.hide,supT("hideL"),supT("hideH"))+'<span class="xmsg" id="supCfgMsg"></span></div></div>';
+  var alerts='<div class="blk"><h3>🔔 '+supT("alertsL")+'</h3><div class="in"><div class="hintx" style="margin-bottom:12px">'+supT("alertsH")+'</div>'+
+    '<div class="fl"><label>'+supT("alertPh")+'</label><div style="display:flex;gap:8px;flex-wrap:wrap"><input id="supAlPh" class="ltr" dir="ltr" inputmode="tel" style="flex:1;min-width:0" value="'+escOnce(c.alertPhone?"+"+c.alertPhone:"")+'" placeholder="+1 514 000 0000" autocomplete="off"'+dis+'>'+
+    (canEdit?'<button type="button" class="ab ok" data-supalph>'+supT("alertSave")+'</button>':'')+'</div>'+(!c.alertPhoneSaved&&c.alertPhone?'<div class="hintx">'+supT("alertNoPh")+'</div>':'')+'</div>'+
+    sw("supAlOn",c.alertOn,supT("alertOnL"),supT("alertOnH"))+
+    '<div class="fl" style="margin:-4px 0 14px;padding-inline-start:48px"><label for="supAlMin">'+supT("alertMinL")+'</label><input id="supAlMin" type="number" min="5" max="240" step="5" inputmode="numeric" style="max-width:120px" value="'+c.alertMin+'"'+dis+(c.alertOn?'':' disabled')+'></div>'+
+    '<div style="padding-inline-start:48px">'+sw("supAlAgain",c.alertAgain,supT("alertAgainL"),"").replace('id="supAlAgain"','id="supAlAgain"'+(c.alertOn?'':' disabled'))+'</div>'+
+    sw("supCompl",c.complaintOn,supT("complaintL"),supT("complaintH"))+'</div></div>';
   var ta=function(k,rows){ return '<div class="fl"><label>'+supT("t_"+k)+'</label><textarea id="supT_'+k+'" rows="'+rows+'"'+dis+'>'+escOnce(c.texts[k]||"")+'</textarea></div>' };
   var prev=(c.mode==="province"?c.texts.ask+"\n"+c.provinces.map(function(p,i){ return (i+1)+". "+p }).join("\n")+"\n\n":"")+c.texts.soon.replace("{name}","سارة");
   var texts='<div class="blk"><h3>'+supT("textsL")+'</h3><div class="in">'+ta("ask",3)+ta("soon",1)+ta("queue",2)+ta("wait",2)+
@@ -7191,7 +7214,7 @@ function supCfgBody(){ supCss(); supLoad(false);
       return '<div class="sup-code-row">'+supPhone(ph)+'<span class="st st-pending">'+supT("p_"+(x.purpose==="reset"?"reset":"signup"))+'</span><span class="sup-otp">'+escOnce(x.code||"")+'</span><span class="hintx">'+supWhen(x.created_at)+'</span><span style="flex:1"></span>'+
         '<a class="ab ok" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(supT("codeMsg").replace("{c}",unesc(x.code||"")))+'">'+supT("sendMine")+'</a></div>' }).join(""):'<div class="hintx">'+supT("planNone")+'</div>')+'</div></div>';
   if(canCodes&&ADM.supCodes===undefined){ ADM.supCodes=null; rpc("bk_admin_pending_codes",{p_token:ADM.token}).then(function(r){ ADM.supCodes=r||[]; render() }).catch(function(e){ ADM.supCodes={error:String(e&&e.message||e)}; render() }) }
-  return supStatusBar()+'<div class="sup-grid"><div style="display:grid;gap:14px;align-content:start">'+main+num+plan+'</div><div style="display:grid;gap:14px;align-content:start">'+texts+how+inc+'</div></div>' }
+  return supStatusBar()+'<div class="sup-grid"><div style="display:grid;gap:14px;align-content:start">'+main+alerts+num+plan+'</div><div style="display:grid;gap:14px;align-content:start">'+texts+how+inc+'</div></div>' }
 
 async function supThreadLoad(id){ try{ var r=await rpc("bk_admin_support_thread",{p_token:ADM.token,p_client:id}); ADM.supTh=ADM.supTh||{}; ADM.supTh[id]=r||{} }catch(e){ ADM.supTh=ADM.supTh||{}; ADM.supTh[id]={error:String(e&&e.message||e)} } if(ADM.supSel===id) render() }
 async function supSetCfg(patch,msgId){ try{ var r=await rpc("bk_admin_support_settings",{p_token:ADM.token,p_patch:patch}); ADM.sup.cfg=r||ADM.sup.cfg; admToast(supT("saved")); render() }catch(e){ admToast(e.message||"error","bad") } }
@@ -7211,15 +7234,17 @@ function supWire(){ if(!/^sup_/.test(String(ADM.tab||""))) return;
     if(!(await admAsk(supT("takeAsk"),{danger:false}))) return; this.disabled=true;
     try{ await intakeAdmin("support_take",{client_id:id}); admToast(supT("transferred")); ADM.supTh={}; supLoad(true) }catch(e){ admToast(e.message||"error","bad"); this.disabled=false } } });
   $$("[data-supclose]").forEach(function(b){ b.onclick=async function(){ var id=+this.dataset.supclose; if(!(await admAsk(supT("close")+"؟"))) return;
-    try{ await rpc("bk_admin_support_close",{p_token:ADM.token,p_client:id}); admToast(supT("closed")); ADM.supTh={}; supLoad(true) }catch(e){ admToast(e.message||"error","bad") } } });
+    try{ await intakeAdmin("support_close",{client_id:id}); admToast(supT("closed")); ADM.supTh={}; supLoad(true) }catch(e){ admToast(e.message||"error","bad") } } });
   // team
   var ad=$("[data-supadd]"); if(ad) ad.onclick=function(){ ADM.supEdit="new"; render(); var n=$("#supNm"); if(n) n.focus() };
   $$("[data-supedit]").forEach(function(b){ b.onclick=function(){ ADM.supEdit=+this.dataset.supedit; render(); scrollTo(0,0) } });
+  $$("[data-supgd]").forEach(function(b){ b.onclick=function(){ $$("[data-supgd]").forEach(function(x){ var on=x===b; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on) }) } });
   var cc=$("[data-supcancel]"); if(cc) cc.onclick=function(){ ADM.supEdit=null; render() };
   $$("[data-supsave]").forEach(function(b){ b.onclick=async function(){ var nm=(($("#supNm")||{}).value||"").trim(), ph=(($("#supPh")||{}).value||"").replace(/[^\d]/g,"").replace(/^00/,""), msg=$("#supMsg");
     if(!nm){ var n=$("#supNm"); if(n) n.focus(); return } if(!/^\d{8,15}$/.test(ph)||/^0/.test(ph)){ if(msg) msg.textContent=supT("badPhone"); var p=$("#supPh"); if(p) p.focus(); return }
+    var gd=(($("#supGd .on")||{}).dataset||{}).supgd; if(gd!=="m"&&gd!=="f"){ if(msg) msg.textContent=supT("genderNeed"); var gb=$("[data-supgd]"); if(gb) gb.focus(); return }
     var pv=$$(".supPv").filter(function(x){ return x.checked }).map(function(x){ return x.value });
-    this.disabled=true; try{ await rpc("bk_admin_support_agent_save",{p_token:ADM.token,p_agent:{id:this.dataset.supsave||null,name:nm,shown_name:(($("#supSh")||{}).value||"").trim(),phone:ph,provinces:pv,is_owner:!!(($("#supOw")||{}).checked)}});
+    this.disabled=true; try{ await rpc("bk_admin_support_agent_save",{p_token:ADM.token,p_agent:{id:this.dataset.supsave||null,name:nm,shown_name:(($("#supSh")||{}).value||"").trim(),phone:ph,provinces:pv,is_owner:!!(($("#supOw")||{}).checked),gender:gd}});
       ADM.supEdit=null; admToast(supT("saved")); supLoad(true) }catch(e){ this.disabled=false; if(msg) msg.textContent=/phone_taken/.test(e.message||"")?supT("phoneTaken"):/bad_phone|phone/.test(e.message||"")?supT("badPhone"):(e.message||"error") } } });
   $$("[data-supon]").forEach(function(x){ x.onchange=async function(){ var id=+this.dataset.supon, on=this.checked, a=supAgent(id);
     if(!on && !(await admAsk(supT("stopAsk").replace("{n}",a?unesc(a.name):"")))){ this.checked=true; return }
@@ -7240,6 +7265,12 @@ function supWire(){ if(!/^sup_/.test(String(ADM.tab||""))) return;
   // settings
   var on=$("#supOn"); if(on) on.onchange=function(){ supSetCfg({on:this.checked}) };
   var hd=$("#supHide"); if(hd) hd.onchange=function(){ supSetCfg({hide_phones:this.checked}) };
+  var alSave=function(){ var v=(($("#supAlPh")||{}).value||"").replace(/[^\d]/g,"").replace(/^00/,""); if(!/^\d{8,15}$/.test(v)||/^0/.test(v)){ admToast(supT("badPhone"),"bad"); var i=$("#supAlPh"); if(i) i.focus(); return null } return v };
+  var aph=$("[data-supalph]"); if(aph) aph.onclick=function(){ var v=alSave(); if(v) supSetCfg({alert_phone:v}) };
+  var alo=$("#supAlOn"); if(alo) alo.onchange=function(){ var patch={alert_on:this.checked}; if(this.checked&&!supCfg().alertPhoneSaved){ var v=alSave(); if(!v){ this.checked=false; return } patch.alert_phone=v } supSetCfg(patch) };
+  var alm=$("#supAlMin"); if(alm) alm.onchange=function(){ var n=Math.min(240,Math.max(5,Math.round(+this.value||15))); this.value=n; supSetCfg({alert_min:n}) };
+  var ala=$("#supAlAgain"); if(ala) ala.onchange=function(){ supSetCfg({alert_again:this.checked}) };
+  var cpl=$("#supCompl"); if(cpl) cpl.onchange=function(){ var patch={complaint_on:this.checked}; if(this.checked&&!supCfg().alertPhoneSaved){ var v=alSave(); if(!v){ this.checked=false; return } patch.alert_phone=v } supSetCfg(patch) };
   $$("[data-supmode]").forEach(function(b){ b.onclick=function(){ supSetCfg({mode:this.dataset.supmode}) } });
   var tx=$("[data-suptexts]"); if(tx) tx.onclick=function(){ var o={}; ["ask","soon","queue","wait"].forEach(function(k){ var v=(($("#supT_"+k)||{}).value||"").trim(); if(v) o[k]=v.slice(0,600) });
     if(o.soon&&o.soon.indexOf("{name}")<0) o.soon="{name} "+o.soon; supSetCfg({texts:o}) };
