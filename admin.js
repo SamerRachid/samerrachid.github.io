@@ -85,6 +85,8 @@ var ADM_PAGES=[
     ["engage",2,{ar:"الحجوزات والأماكن الإعلانية",en:"Bookings and ad places",de:"Buchungen und Werbeplätze"},null],
     ["projects",3,{ar:"المشاريع",en:"Projects",de:"Projekte"},null],
     ["rewards",2,{ar:"المكافآت والأرصدة",en:"Rewards and credits",de:"Prämien"},null]]],
+  [{ar:"الدعم",en:"Support",de:"Support"},[
+    ["support",2,{ar:"الدعم عبر واتساب (الموظفون والمحادثات)",en:"WhatsApp support (team and conversations)",de:"WhatsApp-Support"},{ar:"تعديل = إضافة وإيقاف موظفين، التوزيع والتحويل",en:"Edit = add/stop employees, distribution, transfers",de:"Bearbeiten = Team und Verteilung"}]]],
   [{ar:"التحليلات",en:"Analytics",de:"Analysen"},[
     ["stats",1,{ar:"التحليلات",en:"Analytics",de:"Analysen"},null],
     ["lperf",1,{ar:"أداء الإعلانات (المشاهدات والكبسات)",en:"Listing performance (views and clicks)",de:"Anzeigenleistung (Aufrufe, Klicks)"},null]]],
@@ -131,7 +133,8 @@ TAB_PERM={dashboard:"dashboard",listings:"listings.view",intake:"intake.view",wa
   featured:["featured.view","rewards.view"],ads:"ads.view",promopage:"ads.view",banners:"homepage.view",engage:"engage.view",placements:"engage.view",
   projects_adm:"projects.view",stats:"stats.view",lperf:"lperf.view",guides:"homepage.view",mainpage:"homepage.view",design:"design.view",
   contact:"contact.view",settings:"settings.view",intake_cfg:"bot.view",geo:"geo.view",maps:"geo.view",types:"types.view",audit:"audit.view",
-  storage:"storage.view",house:"house.view",countries:"super",admins:"super",danger:"super"};
+  storage:"storage.view",house:"house.view",countries:"super",admins:"super",danger:"super",
+  sup_inbox:"support.view",sup_team:"support.view",sup_cfg:"support.view"};
 function aaPageRow(k){ var r=null; ADM_PAGES.forEach(function(s){ s[1].forEach(function(x){ if(x[0]===k) r=x }) }); return r }
 function aaLevelOf(sel,k){ return sel.indexOf(k+".delete")>-1?3:sel.indexOf(k+".edit")>-1?2:sel.indexOf(k+".view")>-1?1:0 }
 // the grouped checkboxes + a «role» picker that fills them; cls = the checkbox class the save handler reads
@@ -150,7 +153,7 @@ function permPicker(sel,cls){ sel=sel||[];
 var BKH_CARDS=[["book",["placements","engage"]],["feat",["featured","ads","banners"]],["page",["promopage"]]];
 var BKH_TABS=["placements","engage","featured","ads","banners","promopage"];
 var ADM_GROUPS={g_listings:["listings","intake","wanted_adm","reports","photos"],g_people:["users","agencies_adm","services_adm","reviews"],
-  g_msgs:["inquiries_adm","feedback","tickets","msgs"],g_mkt:["campaigns","outreach","social","bookhub","projects_adm"],
+  g_msgs:["inquiries_adm","feedback","tickets","msgs"],g_support:["sup_inbox","sup_team","sup_cfg"],g_mkt:["campaigns","outreach","social","bookhub","projects_adm"],
   g_site:["mainpage","design","contact","guides"],g_settings:["settings","countries","intake_cfg","types","geo","maps"],g_system:["admins","audit","storage","danger","house"],g_stats:["stats","lperf"]};
 var ADM_GROUP_ALIAS={inbox:"g_msgs",promo:"g_mkt",system:"g_system"};   // the old section keys (bell links, saved state)
 function admGroupOf(tab){ if(BKH_TABS.indexOf(tab)>-1) return "g_mkt"; for(var g in ADM_GROUPS){ if(ADM_GROUPS[g].indexOf(tab)>-1) return g } return null }
@@ -1041,6 +1044,9 @@ function adminView(){
 
  else if(ADM.tab==="engage"){ body = adminEngageBody(); }
  else if(ADM.tab==="bookhub"){ body = bkhHubBody(); }
+ else if(ADM.tab==="sup_inbox"){ body = supInboxBody(); }
+ else if(ADM.tab==="sup_team"){ body = supTeamBody(); }
+ else if(ADM.tab==="sup_cfg"){ body = supCfgBody(); }
  else if(ADM.tab==="placements"){ body = adminPlacementsBody(); }
  else if(ADM.tab==="promopage"){ body = adminPromoPageBody(); }
  else if(ADM.tab==="services_adm"){ body = adminServicesBody(); }
@@ -1153,13 +1159,13 @@ function adminView(){
    inquiries_adm:admInqT("tab"), lperf:admLpT("tab"), feedback:t("feedbackTab"), tickets:GX("ticketsTab"), msgs:t("msgsNotifTab"), campaigns:GX("tCampaigns"), outreach:GX("tOutreach"),
    featured:GX("tPromote"), ads:t("adsTab"), banners:GX("tBanners"), engage:GX("tEngage"), placements:GX("tPlacements"), promopage:GX("tPromoPage"), bookhub:aaL(BKH_NAME), services_adm:GX("tServicesAdm"), social:GX("tSocial"), projects_adm:GX("tProjects"),
    stats:GX("navAnalytics"), guides:GX("tGuides"), mainpage:t("mainPageTab"), design:GX("tDesign"), contact:GX("tContact"),
-   settings:GX("navGeneral"), intake_cfg:GX("navBot"), countries:GX("countriesTab"), geo:GX("geoTab"), maps:GX("tMaps"), types:GX("ptTab"), admins:t("adminsTab"), audit:GX("tAudit"), storage:GX("tStorage"), danger:t("dangerTab")};
+   sup_inbox:supT("inbox"), sup_team:supT("team"), sup_cfg:supT("cfg"), settings:GX("navGeneral"), intake_cfg:GX("navBot"), countries:GX("countriesTab"), geo:GX("geoTab"), maps:GX("tMaps"), types:GX("ptTab"), admins:t("adminsTab"), audit:GX("tAudit"), storage:GX("tStorage"), danger:t("dangerTab")};
  ADM._LBL=LBL;   // the admins page lists the pages a set of permissions opens
  // badges count only what waits for the admin (pending, unread, due) — never totals
  var BADGE={listings:td.pending_listings||s.pending||null, intake:td.intake_review||null, reports:s.openReports||null, wanted_adm:td.pending_wanted||null, users:td.verify_pending||null,
    feedback:s.openFeedback||null, tickets:openTk||null, msgs:ADM.alertsUnread||null, outreach:dueOut, social:(ADM._promoDue||[]).length||null};
  var TOP=[["dashboard",LBL.dashboard,AICO.dash],["g_listings",GX("navListings"),AICO.listings],["g_people",t("navPeople"),AICO.users],
-   ["g_msgs",GX("navMsgs"),AICO.bell],["g_mkt",{ar:"التسويق",en:"Marketing",de:"Marketing"}[L]||"Marketing",AICO.megaphone],["g_stats",LBL.stats,AICO.chart],["g_site",GX("navWebsite"),AICO.home2],["g_settings",GX("navSettings"),AICO.gear],["g_system",{ar:"النظام",en:"System",de:"System"}[L]||"System",AICO.shield]];
+   ["g_msgs",GX("navMsgs"),AICO.bell],["g_support",supT("sec"),AICO.chat],["g_mkt",{ar:"التسويق",en:"Marketing",de:"Marketing"}[L]||"Marketing",AICO.megaphone],["g_stats",LBL.stats,AICO.chart],["g_site",GX("navWebsite"),AICO.home2],["g_settings",GX("navSettings"),AICO.gear],["g_system",{ar:"النظام",en:"System",de:"System"}[L]||"System",AICO.shield]];
  var secBadge=function(k){ if(!ADM_GROUPS[k]) return BADGE[k]||null; var n=0; ADM_GROUPS[k].forEach(function(p){ if(p!=="social"&&canTab(p)&&BADGE[p]) n+=+BADGE[p]||0 }); return n||null };   // owner 2026-11-07: «403» on marketing was the social to-do list
  // the panel search's page index: every page, with its section as "where"
  var NAV=TOP.map(function(x){ return {g:x[1], items:(ADM_GROUPS[x[0]]||[x[0]]).concat(x[0]==="g_mkt"?BKH_TABS:[]).map(function(k){ return [k, LBL[k]||x[1], BADGE[k]||null, x[2], canTab(k)] })} });
@@ -2086,6 +2092,7 @@ function wireAdmin(){
   }
   if(ADM.tab==="placements") wirePlacements();
   bkhWire();
+  supWire();
   if(ADM.tab==="promopage") wirePromoPage();
   if(ADM.tab==="services_adm") wireServicesAdm();
   if(ADM.tab==="engage"){
@@ -6968,4 +6975,255 @@ async function admFixVideoPosters(){
     }
   }catch(e){ if(/function .*bk_admin_video_list|does not exist/i.test(String(e&&e.message||e))) try{ localStorage.removeItem("bk_vpfix_at") }catch(x){} }
   finally{ window._vpFixRunning=false; if(fixed) try{ console.info("video posters sharpened: "+fixed) }catch(e){} }
+}
+
+// ── «الدعم عبر واتساب» (owner, 2026-12-04) ─────────────────────────────────────────────────────────────────────────
+// Non-members who write to Balkoun's WhatsApp go to an employee, who answers from her own WhatsApp through one group per
+// client (made by hand: her + «بلكون», linked by «#K12345»). The owner only watches here: nothing is sent to his mobile.
+// Pages: المحادثات (read-only threads + transfer / take / close) · الموظفون (add, edit, stop) · الإعدادات (distribution,
+// hidden numbers, texts, incidents, the number's health, plan B: sign-up codes waiting).
+var SUP_T={
+  sec:["الدعم","Support","Support"], inbox:["المحادثات","Conversations","Gespräche"], team:["الموظفون","Team","Team"], cfg:["الإعدادات","Settings","Einstellungen"],
+  on:["يعمل","On","An"], off:["متوقف","Off","Aus"], sysOff:["نظام الدعم متوقف: كل الأرقام غير المسجّلة تذهب للبوت كما اليوم.","Support is off: unregistered numbers go to the bot as today.","Support ist aus."],
+  m_rr:["بالتناوب","Round robin","Reihum"], m_manual:["يدوي (أنا أختار)","Manual (I choose)","Manuell"], m_province:["حسب المحافظة","By province","Nach Provinz"],
+  f_all:["الكل","All","Alle"], f_queue:["بانتظار التوزيع","Waiting","Wartend"], f_open:["مفتوحة","Open","Offen"], f_held:["موقوفة","Held","Gehalten"], f_closed:["منتهية","Closed","Beendet"],
+  st_province:["يختار المحافظة","Choosing province","Wählt Provinz"], st_queue:["بانتظار التوزيع","Waiting","Wartend"], st_open:["مفتوحة","Open","Offen"], st_held:["موقوفة","Held","Gehalten"], st_closed:["منتهية","Closed","Beendet"],
+  allAgents:["كل الموظفين","All employees","Alle"], q:["ابحث بالاسم أو الرقم أو الرمز…","Search name, number or code…","Suchen…"],
+  none:["لا توجد محادثات بعد.","No conversations yet.","Noch keine Gespräche."], pick:["اختر محادثة من القائمة","Pick a conversation","Gespräch wählen"],
+  readOnly:["للقراءة فقط — الرد يكون من واتساب الموظف داخل مجموعة العميل.","Read only — replies are written in the employee's WhatsApp group.","Nur lesen."],
+  noGroup:["لم تُنشأ المجموعة بعد","No group yet","Noch keine Gruppe"], linked:["مجموعة مربوطة","Group linked","Gruppe verbunden"],
+  unanswered:["بلا رد","unanswered","unbeantwortet"], client:["العميل","Client","Kunde"], sys:["النظام","System","System"],
+  transfer:["تحويل إلى…","Transfer to…","Übertragen an…"], withHist:["مع الرسائل القديمة","With the old messages","Mit Verlauf"], doTransfer:["حوّل","Transfer","Übertragen"],
+  take:["استلمها أنا","I'll take it","Ich übernehme"], close:["إنهاء المحادثة","Close","Beenden"], closed:["أُنهيت المحادثة","Closed","Beendet"],
+  takeAsk:["تصل رسائل هذا العميل إلى رقمك الشخصي على واتساب، وتنشئ أنت مجموعته. متابعة؟","This client's messages will reach your own WhatsApp. Continue?","Weiter?"],
+  noOwner:["أضف رقمك في «الموظفون» كمالك أولاً.","Add your number as the owner in «Team» first.","Zuerst die eigene Nummer als Inhaber eintragen."],
+  transferred:["تم التحويل وأُبلغ الموظف","Transferred; the employee was told","Übertragen"], showImg:["عرض الصورة","Show photo","Foto zeigen"],
+  k_image:["📷 صورة","📷 Photo","📷 Foto"], k_video:["🎬 فيديو","🎬 Video","🎬 Video"], k_audio:["🎤 رسالة صوتية","🎤 Voice note","🎤 Sprachnachricht"], k_file:["📎 ملف","📎 File","📎 Datei"], k_location:["📍 موقع","📍 Location","📍 Standort"],
+  ev_assign:["وُزّع على {a}","Assigned to {a}","An {a}"], ev_transfer:["حُوّل إلى {a}","Transferred to {a}","An {a} übertragen"], ev_take:["استلمه {a}","Taken by {a}","Übernommen von {a}"],
+  ev_link_group:["{a} ربطت المجموعة","{a} linked the group","{a} hat die Gruppe verbunden"], ev_closed:["أُنهيت","Closed","Beendet"], ev_new_client:["عميل جديد","New client","Neuer Kunde"],
+  ev_extra_member:["شخص إضافي في المجموعة","Extra person in the group","Weitere Person"], ev_stopped_writes:["كتب موظف متوقف (لم تصل)","A stopped employee wrote (not delivered)","Gestoppt"],
+  ev_relay_failed:["تعذّر النقل","Delivery failed","Fehlgeschlagen"], ev_foreign_msg:["محاولة ربط عميل ليس لها","Tried to link another's client","Fremder Kunde"], ev_unknown_group:["رمز من رقم غير موظف","Code from a non-employee","Unbekannt"], ev_unknown_sender:["رسالة في مجموعة من مُرسل لم يُعرف (لم تصل للعميل)","Group message from an unknown sender (not delivered)","Unbekannter Absender"],
+  // team
+  add:["+ إضافة موظف","+ Add employee","+ Mitarbeiter"], name:["الاسم","Name","Name"], shown:["الاسم الذي يراه العميل (اختياري)","Name the client sees (optional)","Angezeigter Name"],
+  shownH:["يظهر في «… سيكون معك قريباً». اتركه فارغاً لاستعمال الاسم.","Shown in «… will be with you shortly».","—"],
+  phone:["رقم واتساب الموظف (مع رمز الدولة)","Employee's WhatsApp (with country code)","WhatsApp-Nummer"], provs:["المحافظات المسؤول عنها","Provinces","Provinzen"],
+  provsH:["تُستعمل في التوزيع «حسب المحافظة». بلا محافظات = يأخذ من التناوب فقط.","Used by «by province».","—"],
+  owner:["هذا رقمي أنا (المالك) — خارج التوزيع، أستلم عند الحاجة","This is my own number (owner) — outside the rotation","Meine Nummer (Inhaber)"],
+  save:["حفظ","Save","Speichern"], cancel:["إلغاء","Cancel","Abbrechen"], edit:["تعديل","Edit","Bearbeiten"], saved:["حُفظ","Saved","Gespeichert"],
+  receiving:["يستقبل","Receiving","Empfängt"], released:["عاد إليه {c} من عملائه","{c} of their clients are back with them","{c} Kunden zurück"], stopped:["متوقف","Stopped","Gestoppt"], ownerTag:["المالك","Owner","Inhaber"],
+  openN:["مفتوحة","open","offen"], heldN:["موقوفة","held","gehalten"], monthN:["هذا الشهر","this month","diesen Monat"],
+  stopAsk:["إيقاف {n}؟ من هذه اللحظة لا يصله أي شيء من العملاء، وعملاؤه ينتظرون حتى تحوّلهم.","Stop {n}? Nothing reaches them from now; their clients wait for you.","Stoppen?"],
+  heldBanner:["عند {n} {c} عملاء موقوفون بانتظار قرارك","{n} has {c} held clients waiting for you","{n}: {c} wartend"], moveAll:["حوّلهم كلهم إلى…","Move them all to…","Alle übertragen an…"],
+  moved:["حُوّل {c} عملاء","{c} clients moved","{c} übertragen"], noTeam:["لا يوجد موظفون بعد. أضف أول موظف.","No employees yet.","Noch kein Team."],
+  badPhone:["رقم غير صحيح — اكتبه مع رمز الدولة، مثل 963933123456","Wrong number — with country code","Falsche Nummer"],
+  // settings
+  sysL:["تشغيل نظام الدعم","Support system on","Support an"], sysH:["عند التشغيل: الأرقام غير المسجّلة تذهب للموظفين. الأعضاء والمكاتب يبقون مع البوت كما اليوم. رموز التحقق لا تتأثر.","When on, unregistered numbers go to the team. Members stay with the bot. Codes are not affected.","—"],
+  modeL:["طريقة توزيع العملاء","How clients are shared","Verteilung"], modeH_rr:["كل عميل جديد يذهب للموظف التالي بالدور.","Each new client goes to the next employee.","—"],
+  modeH_manual:["العميل ينتظر في «بانتظار التوزيع» حتى تختار له موظفاً.","Clients wait until you pick an employee.","—"], modeH_province:["يُسأل العميل عن محافظته ويذهب لموظفها، وإن لم يوجد فبالتناوب.","The client is asked their province; fallback is round robin.","—"],
+  hideL:["إخفاء أرقام العملاء عن الموظفين","Hide clients' numbers from employees","Nummern verbergen"], hideH:["الموظف يرى الاسم والرمز فقط (#K12345).","Employees see name and code only.","—"],
+  textsL:["رسائل النظام للعميل","System messages to the client","Texte"], t_ask:["سؤال المحافظة (تُضاف القائمة المرقّمة تحته تلقائياً)","Province question (the numbered list is added below)","Provinzfrage"],
+  t_soon:["عند التوزيع ({name} = اسم الموظف)","When assigned ({name})","Zugewiesen"], t_queue:["بانتظار التوزيع","While waiting","Wartend"], t_wait:["موظفه متوقف","Their employee is stopped","Gestoppt"],
+  preview:["معاينة ما يصل للعميل","Preview","Vorschau"], incL:["سجل الحوادث","Incidents","Vorfälle"], incNone:["لا حوادث.","None.","Keine."],
+  incH:["أشخاص أُضيفوا للمجموعات، كتابة موظف متوقف، رسائل لم تُنقل. العميل لا يرى أي رسالة منهم.","Extra people in groups, stopped employees writing, failed deliveries.","—"],
+  numL:["حالة رقم بلكون على واتساب","Balkoun's WhatsApp number","Nummernstatus"], numOk:["متصل ويعمل","Connected","Verbunden"], numDown:["منقطع","Down","Getrennt"],
+  numSince:["منذ","since","seit"], numTg:["عند الانقطاع يصلك تنبيه على تيليغرام فوراً (مع البريد).","If it drops you get a Telegram alert at once (and an email).","Telegram-Hinweis bei Ausfall."],
+  verBtn:["فحص نسخة الخادم","Check the server version","Version prüfen"], ver:["النسخة","Version","Version"], engine:["المحرّك","Engine","Engine"],
+  verMedia:["إرسال الصور والفيديو والصوت متاح مجاناً من نسخة 2026.6.1.","Sending photos, video and voice is free from 2026.6.1.","—"],
+  planL:["الخطة البديلة: رموز التحقق المعلّقة","Plan B: sign-up codes waiting","Plan B: wartende Codes"],
+  planH:["إن انقطع الرقم: ابحث عن رقم المشترك هنا واضغط «أرسل من واتسابي» — يفتح واتسابك الشخصي برسالة جاهزة فيها الرمز.","If the number is down, send the code from your own WhatsApp with one tap.","—"],
+  planNone:["لا رموز معلّقة الآن.","No codes waiting.","Keine."], sendMine:["أرسل من واتسابي","Send from my WhatsApp","Von meinem WhatsApp"],
+  codeMsg:["رمز التحقق في بلكون: {c}","Your Balkoun code: {c}","Balkoun-Code: {c}"], p_signup:["تسجيل","Sign-up","Registrierung"], p_reset:["استرجاع","Recovery","Wiederherstellung"],
+  howL:["كيف يعمل عند الموظف","How it works for the employee","So funktioniert es"],
+  how1:["يصلها من «بلكون»: «🆕 عميل جديد #K12345 · الاسم».","She gets «🆕 New client #K12345» from Balkoun.","—"],
+  how2:["تنشئ مجموعة واتساب فيها رقم «بلكون» فقط، وتكتب فيها: #K12345","She makes a group with only «Balkoun» and writes #K12345","—"],
+  how3:["كل ما يرسله العميل (نص، صور، فيديو، صوت) يظهر في المجموعة، وكل ما تكتبه يصل للعميل من رقم بلكون.","Everything flows both ways through the Balkoun number.","—"],
+  how4:["للإنهاء تكتب: #انهاء — وإن عاد العميل يرجع لها.","To close she writes #انهاء.","—"],
+  errBig:["الملف أكبر من 45 ميغا فلم يُنسخ؛ أُبلغت الموظفة.","File over 45 MB, not copied; the employee was told.","Datei über 45 MB."], errNet:["تعذّر الوصول لخادم واتساب لحظتها.","The WhatsApp server could not be reached.","Server nicht erreichbar."],
+  outRot:["خارج التوزيع","Outside the rotation","Außerhalb"], reload:["تحديث","Refresh","Aktualisieren"], notReady:["نظام الدعم غير مفعّل في قاعدة البيانات بعد.","The support system is not installed in the database yet.","Noch nicht installiert."]
+};
+function supT(k){ var v=SUP_T[k]; return v?(L==="en"?v[1]:L==="de"?v[2]:v[0]):k }
+var SUP_PROV=["دمشق","ريف دمشق","حلب","حمص","حماة","اللاذقية","طرطوس","إدلب","درعا","السويداء","القنيطرة","دير الزور","الرقة","الحسكة","خارج سوريا"];
+var SUP_DEF={ask:"أهلاً بك في بلكون 👋\nحتى نوصلك بالموظف المسؤول، من أي محافظة؟ اكتب الرقم فقط:",soon:"{name} سيكون معك قريباً 🌿",queue:"أهلاً بك في بلكون 👋 وصلت رسالتك، وسيرد عليك أحد موظفينا قريباً.",wait:"وصلت رسالتك 🌿 سيرد عليك أحد موظفينا قريباً."};
+if(typeof AICO!=="undefined" && !AICO.chat) AICO.chat='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.1-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/><path d="M8 10h8M8 14h5"/></svg>';
+function supCfg(){ var c=(ADM.sup&&ADM.sup.cfg)||{}; return {on:c.on===true, mode:c.mode||"rr", hide:c.hide_phones===true, provinces:(c.provinces&&c.provinces.length)?c.provinces:SUP_PROV, texts:Object.assign({},SUP_DEF,c.texts||{})} }
+function supAgent(id){ return ((ADM.sup&&ADM.sup.agents)||[]).filter(function(a){ return a.id===id })[0]||null }
+function supAgName(a){ return a?unesc(a.name):"—" }
+function supCss(){ if(document.getElementById("supCss")) return; var st=document.createElement("style"); st.id="supCss";
+  st.textContent=".sup-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.sup-bar .sp{flex:1}"+
+  ".sup-chips{display:flex;flex-wrap:wrap;gap:6px}.sup-chips button{border:1px solid var(--line);background:var(--card);border-radius:999px;padding:5px 12px;font:inherit;font-size:13px;cursor:pointer;color:var(--ink)}"+
+  ".sup-chips button.on{background:var(--navy);border-color:var(--navy);color:#fff}.sup-chips .n{opacity:.7;margin-inline-start:4px;font-size:12px}"+
+  ".sup-code{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:12px;background:rgba(196,136,31,.12);color:#8a5d10;border-radius:6px;padding:1px 6px;direction:ltr;unicode-bidi:isolate}"+
+  ".sup-act{display:flex;flex-wrap:wrap;gap:8px;align-items:center;padding:10px 12px;border-top:1px solid var(--line);background:var(--page)}.sup-act select{max-width:180px}"+
+  ".sup-ro{font-size:12.5px;color:var(--muted);padding:8px 12px;background:rgba(20,33,61,.04);border-bottom:1px solid var(--line)}"+
+  ".sup-ev{align-self:center;font-size:12px;color:var(--muted);background:var(--page);border:1px dashed var(--line);border-radius:999px;padding:3px 10px;margin:4px auto}"+
+  ".ikc-msg.ikc-sys{align-self:center;background:transparent;border:1px solid var(--line);color:var(--muted);font-size:13px}"+
+  ".sup-team{display:grid;grid-template-columns:repeat(auto-fill,minmax(280px,1fr));gap:12px}.sup-ag{border:1px solid var(--line);border-radius:12px;background:var(--card);padding:14px;display:flex;flex-direction:column;gap:8px}"+
+  ".sup-ag.off{opacity:.72}.sup-ag-h{display:flex;align-items:center;gap:8px}.sup-ag-h b{font-size:15.5px}.sup-ag-h .xswitch{margin-inline-start:auto}"+
+  ".sup-pv{display:flex;flex-wrap:wrap;gap:4px}.sup-pv span{font-size:12px;border-radius:999px;background:rgba(20,33,61,.07);padding:2px 8px}"+
+  ".sup-nums{display:flex;gap:14px;font-size:13px;color:var(--muted)}.sup-nums b{color:var(--ink);font-size:15px;margin-inline-end:3px}"+
+  ".sup-held{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid #e9c46a;background:#fff8e6;color:#6b4b00;border-radius:10px;padding:10px 12px;margin-bottom:12px}"+
+  ".sup-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.sup-grid{grid-template-columns:1fr}}"+
+  ".sup-prev{white-space:pre-wrap;background:#e7f7ec;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.6;border:1px solid #cfe9d6;color:#123}"+
+  ".sup-inc{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:13.5px}.sup-inc:last-child{border-bottom:0}.sup-inc .w{color:var(--muted);font-size:12px;white-space:nowrap;margin-inline-start:auto}"+
+  ".sup-code-row{display:flex;flex-wrap:wrap;gap:10px;align-items:center;padding:9px 0;border-bottom:1px solid var(--line)}.sup-code-row:last-child{border-bottom:0}.sup-otp{font:600 18px ui-monospace,Menlo,Consolas,monospace;letter-spacing:3px;direction:ltr}"+
+  ".sup-how{margin:0;padding-inline-start:20px;display:grid;gap:6px;font-size:13.5px;line-height:1.6}"+
+  ".sup-seg{display:inline-flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--card)}.sup-seg button{border:0;background:transparent;font:inherit;font-size:13.5px;padding:8px 14px;cursor:pointer;color:var(--ink)}"+
+  ".sup-seg button+button{border-inline-start:1px solid var(--line)}.sup-seg button.on{background:#14213D;color:#fff;font-weight:600}.sup-seg button:disabled{cursor:default;opacity:.7}"+
+  "html.adm-dark .sup-seg button.on,html.adm-dark .sup-chips button.on{background:#C4881F;border-color:#C4881F;color:#14213D}"+
+  "html.adm-dark .sup-held{background:#3a2f12;color:#f3d48a;border-color:#6b5520}html.adm-dark .sup-prev{background:#173126;color:#d7f2e0;border-color:#24503a}html.adm-dark .sup-code{color:#f0c46c}";
+  document.head.appendChild(st) }
+function supLoad(force){ if(ADM._supBusy) return; if((ADM.sup||ADM._supErr)&&!force&&Date.now()-(ADM._supAt||0)<20000) return; ADM._supBusy=true;
+  rpc("bk_admin_support",{p_token:ADM.token}).then(function(r){ ADM.sup=r||{}; ADM._supAt=Date.now(); ADM._supErr=null; ADM._supBusy=false; render() })
+    .catch(function(e){ ADM._supErr=String(e&&e.message||e); ADM._supBusy=false; ADM._supAt=Date.now(); render() }) }
+function supErr(e){ e=unesc(String(e||"")); return /too_big/.test(e)?supT("errBig"):/waha 4|waha 5|network/.test(e)?supT("errNet"):'<span class="ltr">'+escOnce(e.slice(0,80))+'</span>' }
+function supWhen(ts){ if(!ts) return ""; var d=new Date(ts), now=new Date(); var hm=("0"+d.getHours()).slice(-2)+":"+("0"+d.getMinutes()).slice(-2);
+  return d.toDateString()===now.toDateString()?hm:d.toLocaleDateString(L==="ar"?"ar-SY":L,{day:"numeric",month:"short"})+" "+hm }
+function supPhone(p){ return '<span class="ltr" dir="ltr">+'+escOnce(String(p||""))+'</span>' }
+function supNotReady(){ return '<div class="blk"><div class="in"><div class="adashempty">'+supT("notReady")+'<br><small class="hintx ltr">'+escOnce(ADM._supErr||"")+'</small></div></div></div>' }
+function supStatusBar(){ var c=supCfg(), ws=SX("intake_waha_state",null)||{};
+  return '<div class="sup-bar"><span class="st st-'+(c.on?'live':'removed')+'">'+supT("sec")+': '+supT(c.on?"on":"off")+'</span>'+
+    '<span class="st st-published">'+supT("m_"+c.mode)+'</span>'+(c.hide?'<span class="st st-pending">'+supT("hideL")+'</span>':'')+
+    '<span class="st st-'+(ws.ok===false?'removed':'live')+'">📱 '+supT(ws.ok===false?"numDown":"numOk")+'</span><span class="sp"></span>'+
+    '<button type="button" class="ab" data-supreload>↻ '+supT("reload")+'</button></div>'+(c.on?'':'<div class="hintx" style="margin:-4px 0 12px">'+supT("sysOff")+'</div>') }
+
+// ── المحادثات ──
+function supInboxBody(){ supCss(); supLoad(false);
+  if(!ADM.sup&&ADM._supErr) return supNotReady(); if(!ADM.sup) return '<div class="hintx">'+t("loading")+'</div>';
+  var S=ADM.sup, F=ADM.supF||"all", AG=ADM.supAg||"", Q=String(ADM.supQ||"").toLowerCase(), C=S.clients||[];
+  var cnt=function(f){ return C.filter(function(c){ return f==="all"?c.status!=="closed":f==="queue"?(c.status==="queue"||c.status==="province"):c.status===f }).length };
+  var chips='<div class="sup-chips">'+["all","queue","open","held","closed"].map(function(f){ return '<button type="button" class="'+(F===f?'on':'')+'" data-supf="'+f+'">'+supT("f_"+f)+'<span class="n">'+cnt(f)+'</span></button>' }).join("")+'</div>';
+  var agSel='<select id="supAgSel"><option value="">'+supT("allAgents")+'</option>'+(S.agents||[]).map(function(a){ return '<option value="'+a.id+'"'+(String(a.id)===String(AG)?' selected':'')+'>'+escOnce(a.name)+(a.is_owner?' ('+supT("ownerTag")+')':'')+'</option>' }).join("")+'</select>';
+  var list=C.filter(function(c){ if(F==="all"&&c.status==="closed") return false; if(F==="queue"&&c.status!=="queue"&&c.status!=="province") return false; if(F!=="all"&&F!=="queue"&&c.status!==F) return false;
+    if(AG&&String(c.agent_id)!==String(AG)) return false; if(Q&&((c.name||"")+" "+c.phone+" "+c.code).toLowerCase().indexOf(Q)<0) return false; return true });
+  var rows=list.length?list.map(function(c){ var a=supAgent(c.agent_id);
+    return '<button type="button" class="ikc-row'+(c.id===ADM.supSel?' on':'')+'" data-supc="'+c.id+'"><span class="ikc-top"><b><bdi>'+escOnce(c.name||("+"+c.phone))+'</bdi> <span class="sup-code">#'+escOnce(c.code)+'</span></b><span class="ltr hintx">'+supWhen(c.last_at||c.created_at)+'</span></span>'+
+      '<span class="ikc-mid"><span class="ikc-last">'+(c.last_dir==="out"?'↩ ':'')+(c.last_kind&&c.last_kind!=="text"?supT("k_"+c.last_kind)+' ':'')+escOnce(c.last_body||"")+'</span>'+(c.unanswered&&c.status==="open"?'<span class="abadge2" title="'+supT("unanswered")+'">'+c.unanswered+'</span>':'')+'</span>'+
+      '<span class="ikc-who"><span class="st st-'+({open:"live",held:"pending",queue:"pending",province:"pending",closed:"expired"}[c.status]||"pending")+'">'+supT("st_"+c.status)+'</span> '+(a?'<span class="hintx">'+escOnce(a.name)+'</span>':'')+(c.province?' <span class="hintx">· '+escOnce(c.province)+'</span>':'')+'</span></button>' }).join("")
+    :'<div class="hintx" style="padding:14px">'+supT("none")+'</div>';
+  return supStatusBar()+'<div class="sup-bar">'+chips+'<span class="sp"></span>'+agSel+'</div>'+
+    '<div class="blk"><div class="in ikchat'+(ADM.supSel?' has-sel':'')+'"><div class="ikc-list"><input id="supQ" placeholder="'+escOnce(supT("q"))+'" value="'+escOnce(ADM.supQ||"")+'" data-allow-autofill><div>'+rows+'</div></div>'+
+    '<div class="ikc-thread" id="supThread">'+supThreadHtml()+'</div></div></div>' }
+function supThreadHtml(){ var id=ADM.supSel; if(!id) return '<div class="adashempty">'+supT("pick")+'</div>';
+  var c=((ADM.sup&&ADM.sup.clients)||[]).filter(function(x){ return x.id===id })[0]; if(!c) return '<div class="adashempty">'+supT("pick")+'</div>';
+  var T=(ADM.supTh||{})[id], a=supAgent(c.agent_id), cfg=supCfg();
+  var head='<div class="ikc-head"><button type="button" class="ab ikc-back" data-supback aria-label="back">'+(L==="ar"?"→":"←")+'</button><b><bdi>'+escOnce(c.name||"")+'</bdi></b> <span class="sup-code">#'+escOnce(c.code)+'</span>'+supPhone(c.phone)+
+    '<span class="st st-'+({open:"live",closed:"expired"}[c.status]||"pending")+'">'+supT("st_"+c.status)+'</span>'+(c.province?'<span class="hintx">📍 '+escOnce(c.province)+'</span>':'')+
+    '<span class="hintx" style="margin-inline-start:auto">'+(a?'👤 '+escOnce(a.name)+' · ':'')+(c.linked?'✅ '+supT("linked"):'⏳ '+supT("noGroup"))+'</span></div><div class="sup-ro">'+supT("readOnly")+'</div>';
+  var body;
+  if(!T) body='<div class="hintx" style="padding:14px">'+t("loading")+'</div>';
+  else if(T.error) body='<div class="hintx" style="padding:14px;color:var(--danger)">'+escOnce(T.error)+'</div>';
+  else { var items=(T.messages||[]).map(function(m){ return {at:m.created_at,m:m} }).concat((T.events||[]).filter(function(e){ return ["assign","transfer","take","link_group","closed","extra_member","stopped_writes","relay_failed"].indexOf(e.kind)>-1 }).map(function(e){ return {at:e.created_at,e:e} }))
+      .sort(function(x,y){ return x.at<y.at?-1:1 });
+    body='<div class="ikc-msgs" id="supMsgs">'+(items.map(function(it){
+      if(it.e){ var e=it.e; return '<div class="sup-ev">'+supT("ev_"+e.kind).replace("{a}",escOnce(e.agent_name||""))+' · <span class="ltr">'+supWhen(e.created_at)+'</span></div>' }
+      var m=it.m, cls=m.dir==="in"?"them":m.dir==="out"?"owner":"sys", who=m.dir==="in"?"":m.dir==="out"?escOnce(m.agent_name||""):supT("sys");
+      var media=m.kind==="text"?"":m.kind==="image"?((ADM.supImg||{})[m.id]?'<img class="ikc-img" src="'+ADM.supImg[m.id]+'" alt="">':'<button type="button" class="ab" data-supimg="'+m.id+'">'+supT("k_image")+' · '+supT("showImg")+'</button>'):'<div>'+supT("k_"+m.kind)+'</div>';
+      var txt=m.body&&!(m.kind==="location"&&/^📍/.test(m.body))?'<div class="ikc-txt">'+escOnce(m.body).replace(/\n/g,"<br>")+'</div>':(m.kind==="location"&&m.body?'<a class="elink" target="_blank" rel="noopener" href="'+escOnce(m.body.replace(/^📍\s*/,""))+'">'+supT("k_location")+'</a>':'');
+      return '<div class="ikc-msg ikc-'+cls+'">'+(who?'<small>'+who+'</small>':'')+media+txt+'<small class="ltr">'+supWhen(m.created_at)+(m.dir!=="in"&&m.relayed===false?' ⚠️':'')+'</small></div>' }).join("")||'<div class="hintx">—</div>')+'</div>' }
+  var canEdit=can("support.edit"), others=((ADM.sup&&ADM.sup.agents)||[]).filter(function(x){ return x.active&&x.id!==c.agent_id&&!x.is_owner });
+  var act=canEdit?'<div class="sup-act"><select id="supTo"><option value="">'+supT("transfer")+'</option>'+others.map(function(x){ return '<option value="'+x.id+'">'+escOnce(x.name)+'</option>' }).join("")+'</select>'+
+    '<label class="xcheck"><input type="checkbox" id="supHist" checked><span>'+supT("withHist")+'</span></label><button type="button" class="ab ok" data-suptransfer="'+c.id+'">'+supT("doTransfer")+'</button>'+
+    '<span style="flex:1"></span><button type="button" class="ab" data-suptake="'+c.id+'">📥 '+supT("take")+'</button>'+(c.status!=="closed"?'<button type="button" class="ab bad" data-supclose="'+c.id+'">'+supT("close")+'</button>':'')+'</div>':'';
+  return head+body+act }
+
+// ── الموظفون ──
+function supTeamBody(){ supCss(); supLoad(false);
+  if(!ADM.sup&&ADM._supErr) return supNotReady(); if(!ADM.sup) return '<div class="hintx">'+t("loading")+'</div>';
+  var A=ADM.sup.agents||[], C=ADM.sup.clients||[], canEdit=can("support.edit"), E=ADM.supEdit;
+  var banners=A.filter(function(a){ return !a.active && +a.held_n>0 }).map(function(a){ var act=A.filter(function(x){ return x.active&&x.id!==a.id });
+    return '<div class="sup-held">⏸ '+supT("heldBanner").replace("{n}",'<b>'+escOnce(a.name)+'</b>').replace("{c}",'<b>'+a.held_n+'</b>')+'<span style="flex:1"></span>'+
+      (canEdit?'<select data-supmovefrom="'+a.id+'"><option value="">'+supT("moveAll")+'</option>'+act.map(function(x){ return '<option value="'+x.id+'">'+escOnce(x.name)+(x.is_owner?' ('+supT("ownerTag")+')':'')+'</option>' }).join("")+'</select>'+
+      '<label class="xcheck"><input type="checkbox" id="supMoveHist'+a.id+'" checked><span>'+supT("withHist")+'</span></label>':'')+'</div>' }).join("");
+  var form=function(a){ a=a||{}; var pv=(a.provinces||[]).map(unesc);
+    return '<div class="blk" style="margin-bottom:14px"><h3>'+(a.id?supT("edit")+' — '+escOnce(a.name):supT("add").replace("+ ",""))+'</h3><div class="in">'+
+      '<div class="row"><div class="fl"><label>'+supT("name")+'</label><input id="supNm" value="'+escOnce(a.name||"")+'" maxlength="60" autocomplete="off"></div>'+
+      '<div class="fl"><label>'+supT("phone")+'</label><input id="supPh" class="ltr" dir="ltr" inputmode="tel" value="'+escOnce(a.phone?"+"+a.phone:"")+'" placeholder="+963 9XX XXX XXX" autocomplete="off"></div></div>'+
+      '<div class="fl"><label>'+supT("shown")+'</label><input id="supSh" value="'+escOnce(a.shown_name||"")+'" maxlength="40" autocomplete="off"><div class="hintx">'+supT("shownH")+'</div></div>'+
+      '<div class="fl"><label>'+supT("provs")+'</label><div class="chkgrid">'+supCfg().provinces.map(function(p){ return '<label class="xcheck"><input type="checkbox" class="supPv" value="'+escOnce(p)+'"'+(pv.indexOf(p)>-1?' checked':'')+'><span>'+escOnce(p)+'</span></label>' }).join("")+'</div><div class="hintx">'+supT("provsH")+'</div></div>'+
+      '<label class="xcheck" style="margin:6px 0 12px"><input type="checkbox" id="supOw"'+(a.is_owner?' checked':'')+'><span>'+supT("owner")+'</span></label>'+
+      '<div style="display:flex;gap:8px;align-items:center"><button type="button" class="ab ok" data-supsave="'+(a.id||"")+'">'+supT("save")+'</button><button type="button" class="ab" data-supcancel>'+supT("cancel")+'</button><span class="xmsg" id="supMsg"></span></div></div></div>' };
+  var top=canEdit?(E?form(E==="new"?null:supAgent(E)):'<div style="margin-bottom:14px"><button type="button" class="ab ok" data-supadd>'+supT("add")+'</button></div>'):'';
+  var cards=A.length?'<div class="sup-team">'+A.map(function(a){
+    return '<div class="sup-ag'+(a.active?'':' off')+'"><div class="sup-ag-h"><b><bdi>'+escOnce(a.name)+'</bdi></b>'+(a.is_owner?'<span class="st st-published">'+supT("ownerTag")+'</span>':'')+
+      '<span class="st st-'+(a.active?'live':'removed')+'">'+supT(a.active?"receiving":"stopped")+'</span>'+
+      (canEdit?'<label class="xswitch" title="'+escOnce(supT(a.active?"receiving":"stopped"))+'"><input type="checkbox" data-supon="'+a.id+'"'+(a.active?' checked':'')+'><i></i></label>':'')+'</div>'+
+      '<div>'+supPhone(a.phone)+(a.shown_name?' <span class="hintx">· «'+escOnce(a.shown_name)+'»</span>':'')+'</div>'+
+      '<div class="sup-pv">'+((a.provinces||[]).length?(a.provinces||[]).map(function(p){ return '<span>'+escOnce(p)+'</span>' }).join(""):'<span class="hintx">'+supT(a.is_owner?"outRot":"m_rr")+'</span>')+'</div>'+
+      '<div class="sup-nums"><span><b>'+(+a.open_n||0)+'</b>'+supT("openN")+'</span><span><b>'+(+a.held_n||0)+'</b>'+supT("heldN")+'</span><span><b>'+(+a.month_n||0)+'</b>'+supT("monthN")+'</span></div>'+
+      (canEdit?'<div><button type="button" class="ab" data-supedit="'+a.id+'">'+supT("edit")+'</button></div>':'')+'</div>' }).join("")+'</div>'
+    :'<div class="blk"><div class="in"><div class="adashempty">'+supT("noTeam")+'</div></div></div>';
+  return supStatusBar()+banners+top+cards }
+
+// ── الإعدادات ──
+function supCfgBody(){ supCss(); supLoad(false);
+  if(!ADM.sup&&ADM._supErr) return supNotReady(); if(!ADM.sup) return '<div class="hintx">'+t("loading")+'</div>';
+  var c=supCfg(), canEdit=can("support.edit"), dis=canEdit?'':' disabled', ws=SX("intake_waha_state",null)||{}, V=ADM.supVer;
+  var sw=function(id,on,lbl,hint){ return '<div style="display:flex;gap:12px;align-items:flex-start;margin-bottom:14px"><label class="xswitch"><input type="checkbox" id="'+id+'"'+(on?' checked':'')+dis+'><i></i></label><div><b>'+lbl+'</b><div class="hintx">'+hint+'</div></div></div>' };
+  var main='<div class="blk"><h3>'+supT("sec")+'</h3><div class="in">'+sw("supOn",c.on,supT("sysL"),supT("sysH"))+
+    '<b>'+supT("modeL")+'</b><div class="sup-seg" id="supMode" style="margin:8px 0 6px">'+["rr","manual","province"].map(function(m){ return '<button type="button" data-supmode="'+m+'" class="'+(c.mode===m?'on':'')+'"'+dis+'>'+supT("m_"+m)+'</button>' }).join("")+'</div>'+
+    '<div class="hintx" style="margin-bottom:14px">'+supT("modeH_"+c.mode)+'</div>'+sw("supHide",c.hide,supT("hideL"),supT("hideH"))+'<span class="xmsg" id="supCfgMsg"></span></div></div>';
+  var ta=function(k,rows){ return '<div class="fl"><label>'+supT("t_"+k)+'</label><textarea id="supT_'+k+'" rows="'+rows+'"'+dis+'>'+escOnce(c.texts[k]||"")+'</textarea></div>' };
+  var prev=(c.mode==="province"?c.texts.ask+"\n"+c.provinces.map(function(p,i){ return (i+1)+". "+p }).join("\n")+"\n\n":"")+c.texts.soon.replace("{name}","سارة");
+  var texts='<div class="blk"><h3>'+supT("textsL")+'</h3><div class="in">'+ta("ask",3)+ta("soon",1)+ta("queue",2)+ta("wait",2)+
+    (canEdit?'<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><button type="button" class="ab ok" data-suptexts>'+supT("save")+'</button><span class="xmsg" id="supTxMsg"></span></div>':'')+
+    '<b style="font-size:13px">'+supT("preview")+'</b><div class="sup-prev" style="margin-top:6px">'+escOnce(prev)+'</div></div></div>';
+  var how='<div class="blk"><h3>'+supT("howL")+'</h3><div class="in"><ol class="sup-how"><li>'+supT("how1")+'</li><li>'+supT("how2")+'</li><li>'+supT("how3")+'</li><li>'+supT("how4")+'</li></ol></div></div>';
+  var num='<div class="blk"><h3>'+supT("numL")+'</h3><div class="in"><div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap"><span class="st st-'+(ws.ok===false?'removed':'live')+'">'+supT(ws.ok===false?"numDown":"numOk")+'</span>'+
+    (ws.since?'<span class="hintx">'+supT("numSince")+' '+supWhen(ws.since)+'</span>':'')+'<span style="flex:1"></span><button type="button" class="ab" data-supver>'+supT("verBtn")+'</button></div>'+
+    (V?'<div class="hintx" style="margin-top:8px">'+(V.error?escOnce(V.error):supT("ver")+': <b class="ltr">'+escOnce((V.version&&V.version.version)||"?")+'</b> · '+supT("engine")+': <b class="ltr">'+escOnce((V.version&&V.version.engine)||V.engine||"?")+'</b>')+'</div>':'')+
+    '<div class="hintx" style="margin-top:8px">🔔 '+supT("numTg")+'<br>🎞 '+supT("verMedia")+'</div></div></div>';
+  var I=ADM.sup.incidents||[];
+  var inc='<div class="blk"><h3>'+supT("incL")+' <span class="hintx">('+I.length+')</span></h3><div class="in"><div class="hintx" style="margin-bottom:8px">'+supT("incH")+'</div>'+(I.length?I.slice(0,30).map(function(e){ var d=e.detail||{};
+      return '<div class="sup-inc"><span>⚠️</span><div><b>'+supT("ev_"+e.kind)+'</b>'+(e.code?' <span class="sup-code">#'+escOnce(e.code)+'</span>':'')+(e.agent_name?' · '+escOnce(e.agent_name):'')+
+        (d.member?'<div class="hintx">'+supPhone(d.member)+(d.sample?' — «'+escOnce(d.sample)+'»':'')+'</div>':'')+(d.members?'<div class="hintx">'+(d.members||[]).map(supPhone).join(" ، ")+'</div>':'')+(d.error?'<div class="hintx">'+supErr(d.error)+'</div>':'')+'</div><span class="w ltr">'+supWhen(e.created_at)+'</span></div>' }).join(""):'<div class="hintx">'+supT("incNone")+'</div>')+'</div></div>';
+  var P=ADM.supCodes, canCodes=can("x.verify");
+  var plan=!canCodes?'':'<div class="blk"><h3>'+supT("planL")+'</h3><div class="in"><div class="hintx" style="margin-bottom:8px">'+supT("planH")+'</div>'+
+    (P==null?'<div class="hintx">'+t("loading")+'</div>':P.error?'<div class="hintx">'+escOnce(P.error)+'</div>':P.length?P.map(function(x){ var ph=String(x.phone||"").replace(/\D/g,"");
+      return '<div class="sup-code-row">'+supPhone(ph)+'<span class="st st-pending">'+supT("p_"+(x.purpose==="reset"?"reset":"signup"))+'</span><span class="sup-otp">'+escOnce(x.code||"")+'</span><span class="hintx">'+supWhen(x.created_at)+'</span><span style="flex:1"></span>'+
+        '<a class="ab ok" target="_blank" rel="noopener" href="https://wa.me/'+ph+'?text='+encodeURIComponent(supT("codeMsg").replace("{c}",unesc(x.code||"")))+'">'+supT("sendMine")+'</a></div>' }).join(""):'<div class="hintx">'+supT("planNone")+'</div>')+'</div></div>';
+  if(canCodes&&ADM.supCodes===undefined){ ADM.supCodes=null; rpc("bk_admin_pending_codes",{p_token:ADM.token}).then(function(r){ ADM.supCodes=r||[]; render() }).catch(function(e){ ADM.supCodes={error:String(e&&e.message||e)}; render() }) }
+  return supStatusBar()+'<div class="sup-grid"><div style="display:grid;gap:14px;align-content:start">'+main+num+plan+'</div><div style="display:grid;gap:14px;align-content:start">'+texts+how+inc+'</div></div>' }
+
+async function supThreadLoad(id){ try{ var r=await rpc("bk_admin_support_thread",{p_token:ADM.token,p_client:id}); ADM.supTh=ADM.supTh||{}; ADM.supTh[id]=r||{} }catch(e){ ADM.supTh=ADM.supTh||{}; ADM.supTh[id]={error:String(e&&e.message||e)} } if(ADM.supSel===id) render() }
+async function supSetCfg(patch,msgId){ try{ var r=await rpc("bk_admin_support_settings",{p_token:ADM.token,p_patch:patch}); ADM.sup.cfg=r||ADM.sup.cfg; admToast(supT("saved")); render() }catch(e){ admToast(e.message||"error","bad") } }
+function supWire(){ if(!/^sup_/.test(String(ADM.tab||""))) return;
+  $$("[data-supreload]").forEach(function(b){ b.onclick=function(){ ADM.supTh={}; ADM.supCodes=undefined; supLoad(true) } });
+  $$("[data-supf]").forEach(function(b){ b.onclick=function(){ ADM.supF=this.dataset.supf; render() } });
+  var ag=$("#supAgSel"); if(ag) ag.onchange=function(){ ADM.supAg=this.value; render() };
+  var q=$("#supQ"); if(q) q.oninput=function(){ ADM.supQ=this.value; clearTimeout(ADM._supQt); ADM._supQt=setTimeout(function(){ render(); var q2=$("#supQ"); if(q2){ q2.focus(); var n=q2.value.length; try{ q2.setSelectionRange(n,n) }catch(e){} } },250) };
+  $$("[data-supc]").forEach(function(b){ b.onclick=function(){ var id=+this.dataset.supc; ADM.supSel=id; render(); supThreadLoad(id) } });
+  var bk=$("[data-supback]"); if(bk) bk.onclick=function(){ ADM.supSel=null; render() };
+  var mb=$("#supMsgs"); if(mb) mb.scrollTop=mb.scrollHeight;
+  $$("[data-supimg]").forEach(function(b){ b.onclick=async function(){ var mid=+this.dataset.supimg; this.disabled=true; this.textContent=t("loading");
+    try{ var r=await intakeAdmin("support_media",{client_id:ADM.supSel,msg_id:mid}); ADM.supImg=ADM.supImg||{}; if(!/^image\/(jpeg|png|webp|gif)$/.test(String(r.mime||""))) throw new Error("no_image"); ADM.supImg[mid]="data:"+r.mime+";base64,"+String(r.b64||"").replace(/[^A-Za-z0-9+\/=]/g,""); render() }catch(e){ this.textContent=e.message||"error" } } });
+  $$("[data-suptransfer]").forEach(function(b){ b.onclick=async function(){ var to=+(($("#supTo")||{}).value||0); if(!to){ var s=$("#supTo"); if(s) s.focus(); return } var id=+this.dataset.suptransfer; this.disabled=true;
+    try{ await intakeAdmin("support_transfer",{client_id:id,agent_id:to,history:!!(($("#supHist")||{}).checked)}); admToast(supT("transferred")); ADM.supTh={}; supLoad(true) }catch(e){ admToast(e.message||"error","bad"); this.disabled=false } } });
+  $$("[data-suptake]").forEach(function(b){ b.onclick=async function(){ var id=+this.dataset.suptake; if(!(ADM.sup.agents||[]).some(function(a){ return a.is_owner&&a.active })){ admAlert(supT("noOwner")); return }
+    if(!(await admAsk(supT("takeAsk"),{danger:false}))) return; this.disabled=true;
+    try{ await intakeAdmin("support_take",{client_id:id}); admToast(supT("transferred")); ADM.supTh={}; supLoad(true) }catch(e){ admToast(e.message||"error","bad"); this.disabled=false } } });
+  $$("[data-supclose]").forEach(function(b){ b.onclick=async function(){ var id=+this.dataset.supclose; if(!(await admAsk(supT("close")+"؟"))) return;
+    try{ await rpc("bk_admin_support_close",{p_token:ADM.token,p_client:id}); admToast(supT("closed")); ADM.supTh={}; supLoad(true) }catch(e){ admToast(e.message||"error","bad") } } });
+  // team
+  var ad=$("[data-supadd]"); if(ad) ad.onclick=function(){ ADM.supEdit="new"; render(); var n=$("#supNm"); if(n) n.focus() };
+  $$("[data-supedit]").forEach(function(b){ b.onclick=function(){ ADM.supEdit=+this.dataset.supedit; render(); scrollTo(0,0) } });
+  var cc=$("[data-supcancel]"); if(cc) cc.onclick=function(){ ADM.supEdit=null; render() };
+  $$("[data-supsave]").forEach(function(b){ b.onclick=async function(){ var nm=(($("#supNm")||{}).value||"").trim(), ph=(($("#supPh")||{}).value||"").replace(/[^\d]/g,"").replace(/^00/,""), msg=$("#supMsg");
+    if(!nm){ var n=$("#supNm"); if(n) n.focus(); return } if(!/^\d{8,15}$/.test(ph)||/^0/.test(ph)){ if(msg) msg.textContent=supT("badPhone"); var p=$("#supPh"); if(p) p.focus(); return }
+    var pv=$$(".supPv").filter(function(x){ return x.checked }).map(function(x){ return x.value });
+    this.disabled=true; try{ await rpc("bk_admin_support_agent_save",{p_token:ADM.token,p_agent:{id:this.dataset.supsave||null,name:nm,shown_name:(($("#supSh")||{}).value||"").trim(),phone:ph,provinces:pv,is_owner:!!(($("#supOw")||{}).checked)}});
+      ADM.supEdit=null; admToast(supT("saved")); supLoad(true) }catch(e){ this.disabled=false; if(msg) msg.textContent=/bad_phone|phone/.test(e.message||"")?supT("badPhone"):(e.message||"error") } } });
+  $$("[data-supon]").forEach(function(x){ x.onchange=async function(){ var id=+this.dataset.supon, on=this.checked, a=supAgent(id);
+    if(!on && !(await admAsk(supT("stopAsk").replace("{n}",a?unesc(a.name):"")))){ this.checked=true; return }
+    try{ var rr=await rpc("bk_admin_support_agent_active",{p_token:ADM.token,p_id:id,p_on:on}); admToast(supT(on?"receiving":"stopped")+(on&&rr&&+rr.released?" · "+supT("released").replace("{c}",+rr.released):"")); supLoad(true) }catch(e){ this.checked=!on; admToast(e.message||"error","bad") } } });
+  $$("[data-supmovefrom]").forEach(function(s){ s.onchange=async function(){ var from=+this.dataset.supmovefrom, to=+this.value; if(!to) return; var hist=!!(($("#supMoveHist"+from)||{}).checked);
+    var list=(ADM.sup.clients||[]).filter(function(c){ return c.agent_id===from&&c.status==="held" }); this.disabled=true; var n=0;
+    for(var i=0;i<list.length;i++){ try{ await intakeAdmin("support_transfer",{client_id:list[i].id,agent_id:to,history:hist}); n++ }catch(e){ admToast(e.message||"error","bad") } }
+    admToast(supT("moved").replace("{c}",n)); supLoad(true) } });
+  // settings
+  var on=$("#supOn"); if(on) on.onchange=function(){ supSetCfg({on:this.checked}) };
+  var hd=$("#supHide"); if(hd) hd.onchange=function(){ supSetCfg({hide_phones:this.checked}) };
+  $$("[data-supmode]").forEach(function(b){ b.onclick=function(){ supSetCfg({mode:this.dataset.supmode}) } });
+  var tx=$("[data-suptexts]"); if(tx) tx.onclick=function(){ var o={}; ["ask","soon","queue","wait"].forEach(function(k){ var v=(($("#supT_"+k)||{}).value||"").trim(); if(v) o[k]=v.slice(0,600) });
+    if(o.soon&&o.soon.indexOf("{name}")<0) o.soon="{name} "+o.soon; supSetCfg({texts:o}) };
+  var vb=$("[data-supver]"); if(vb) vb.onclick=async function(){ this.disabled=true; try{ ADM.supVer=await intakeAdmin("waha_info",{}) }catch(e){ ADM.supVer={error:e.message||"error"} } render() };
 }

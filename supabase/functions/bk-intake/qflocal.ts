@@ -127,12 +127,13 @@ function qfLocalRead(raw, geo, learned, home){
   var tb=null;
   if(has(/حكم محكمه (اسهم )?موصوف/)) tb="court_desc"; else if(has(/حكم محكمه/)) tb="court";
   else if(has(/(طابو|سند) زراعي|سند 25|مشاع زراعي/)) tb="agri"; else if(has(/طابو اسكان|مؤسسه الاسكان/)) tb="housing";
+  else if(has(/فراغ (خدمات|ماليه|بالماليه|بالخدمات|بلديه|بالبلديه)|خدمات وماليه/)) tb="faragh";   // 2026-12-04 owner
   else if(has(/ اسهم من طابو| حصص سهميه/)) tb="shares";
   else if(has(/سجل مؤقت/)) tb="coop";
   else if(has(/طابو اخضر| طابو نظامي| 2400 سهم| طابو 2400| الفين واربعمائه سهم| الفين و ?اربعمئه سهم/)) tb="green";
   else if(has(/تنازل جمعيه|جمعيه سكنيه|سجل مؤقت/)) tb="coop"; else if(has(/ (كاتب عدل|وكاله)/)) tb="poa";
   else if(has(/ (وضع يد|واضع يد)/)) tb="possession"; else if(has(/ (اسهم|\d+ سهم) /)) tb="shares"; else if(has(/ (بدون طابو|عقد عرفي)/)) tb="none";
-  if(!tb) tb=byName(D.TABU,{green:1,shares:1,court:1,court_desc:1,possession:1,poa:1,agri:1,coop:1,housing:1,none:1});
+  if(!tb) tb=byName(D.TABU,{green:1,shares:1,court:1,court_desc:1,possession:1,poa:1,agri:1,coop:1,housing:1,faragh:1,none:1});
   if(!tb && / طابو /.test(t) && !/ نوع (ال)?طابو /.test(t)) tb="green";   // 2026-11-08
   if(tb) f.tabu=tb;
   // condition (repair wins over old; land has its own list)

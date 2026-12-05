@@ -43,6 +43,7 @@
 // for restricted admins, 'already published' handled, per-model Claude request body, lazy image library.
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { makeQfReader } from "./qflocal.ts";
+import { makeSupport } from "./support.ts";
 
 declare const EdgeRuntime: { waitUntil(p: Promise<unknown>): void } | undefined;
 
@@ -75,6 +76,9 @@ const MAX_DECODE_BYTES = 4 * 1024 * 1024;   // above this the file is asked agai
 const TG_FILE_LIMIT = 20 * 1024 * 1024;     // Telegram's Bot API hands over files up to 20 MB only
 
 const sb = createClient(SUPABASE_URL, SERVICE_KEY, { auth: { persistSession: false } });
+// «الدعم عبر واتساب» (2026-12-04): non-members → an employee's own WhatsApp through per-client groups (see support.ts)
+let _support: ReturnType<typeof makeSupport> | null = null;
+const support = () => (_support ||= makeSupport({ sb, rpc, log, wahaUrl: ENV.wahaUrl || "", wahaKey: ENV.wahaKey || "", errStr }));
 
 const cors: Record<string, string> = {
   "Access-Control-Allow-Origin": "*",
@@ -2599,6 +2603,8 @@ async function routeWahaIncoming(req: Request): Promise<Response> {
     return json({ ok: true });
   }
   if (body.event !== "message") return json({ ok: true });
+  // a group Balkoun is in: only support groups («#K1234» linked) do anything, the rest is ignored as before
+  if (String(p.from || "").endsWith("@g.us")) { const w = support().group(p); background(w); await Promise.race([w, delay(15_000)]); return json({ ok: true }); }
   let from = String(p.from || "");
   // Newer WhatsApp/WAHA builds hide the phone behind a LID ("1234…@lid"). WAHA exposes the real number
   // either inline (_data.key.senderPn / remoteJidAlt) or through GET /api/{session}/lids/{lid} → { pn }.
@@ -2618,6 +2624,11 @@ async function routeWahaIncoming(req: Request): Promise<Response> {
     return json({ ok: true });
   }
   const chat = "+" + from.replace(/@c\.us$/, "");
+  // not a member, not an admin: an employee takes it (support switched on in the panel); members go on to the bot
+  { const w = support().direct(p, chat).catch(async (e) => { await log(null, chat, "error", "support_failed", { error: errStr(e) }); return false; });
+    const handled = await Promise.race([w, delay(15_000).then(() => "late")]);
+    if (handled === "late") { background(w); return json({ ok: true }); }
+    if (handled) return json({ ok: true }); }
   let kind = "text", media: any = null, fetchMedia: Incoming["fetchMedia"];
   const mime = p.media?.mimetype || "";
   if (p.hasMedia && p.media?.url && /^image\//.test(mime)) { kind = "photo"; media = { url: p.media.url, mime }; fetchMedia = () => wahaDownloadMedia(p.media.url); }
@@ -2854,6 +2865,11 @@ async function routeAdmin(req: Request): Promise<Response> {
     // processes one of the site's own photos, to prove the image pipeline runs on this runtime and how long it takes
     try { const r = await fetch(SITE + (b.path || "/assets/home/raouche-m.jpg")); const bytes = new Uint8Array(await r.arrayBuffer()); const t0 = Date.now(); const out = await processPhoto(bytes, await wmCfg()); return json({ ok: true, ms: Date.now() - t0, in: bytes.length, full: out.full.length, thumb: out.thumb.length, w: out.w, h: out.h }); }
     catch (e) { return json({ error: errStr(e) }, 500); }
+  }
+  // ── «الدعم» page: transfer / take / a photo of a support chat / the gateway's version (permission checked in SQL) ──
+  if (a === "support_transfer" || a === "support_take" || a === "support_media" || a === "waha_info") {
+    if (!ENV.wahaUrl || !ENV.wahaKey) return json({ error: "waha not configured" }, 503);
+    try { const r = await support().admin(a, b); return json(r, r?.error ? 400 : 200); } catch (e) { return json({ error: errStr(e) }, 502); }
   }
   // ── the panel's «المحادثات» tab (owner, 2026-11-09): Balkoun's WhatsApp chats read live from WAHA, nothing stored ──
   if (a === "chats" || a === "chat" || a === "chat_media" || a === "chat_send" || a === "chat_hold") {
