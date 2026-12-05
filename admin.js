@@ -7009,6 +7009,11 @@ var SUP_T={
   phone:["رقم واتساب الموظف (مع رمز الدولة)","Employee's WhatsApp (with country code)","WhatsApp-Nummer"], provs:["المحافظات المسؤول عنها","Provinces","Provinzen"],
   provsH:["تُستعمل في التوزيع «حسب المحافظة». بلا محافظات = يأخذ من التناوب فقط.","Used by «by province».","—"],
   owner:["هذا رقمي أنا (المالك) — خارج التوزيع، أستلم عند الحاجة","This is my own number (owner) — outside the rotation","Meine Nummer (Inhaber)"],
+  del:["حذف","Delete","Löschen"], delAsk:["حذف {n} من الموظفين نهائياً؟ محادثاته القديمة تبقى محفوظة باسمه، ولا يصله شيء بعد اليوم.","Delete {n} for good? Their old chats stay saved under their name; nothing reaches them any more.","{n} löschen? Alte Chats bleiben."],
+  delHas:["عند {n} {c} عملاء. انقلهم لموظف آخر قبل الحذف حتى لا يضيع أحد.\nنوقفه الآن ويظهر لك فوق خيار «حوّلهم كلهم إلى…»؟","{n} has {c} clients. Move them to another employee before deleting.\nStop them now and show «Move them all to…»?","{n} hat {c} Kunden. Erst übertragen."],
+  delHasStopped:["عند {n} {c} عملاء. انقلهم أولاً من الشريط الأصفر فوق «حوّلهم كلهم إلى…»، ثم احذفه.","{n} has {c} clients. Move them first with «Move them all to…» above, then delete.","{n} hat {c} Kunden. Erst übertragen."],
+  deletedT:["حُذف {n}","{n} deleted","{n} gelöscht"], delNoT:["لا يمكن الحذف الآن","Can't delete yet","Noch nicht löschbar"], okGot:["حسناً","OK","OK"], goneTag:["محذوف","deleted","gelöscht"],
+  phoneTaken:["هذا الرقم مستعمل لموظف آخر.","This number is already used by another employee.","Nummer schon vergeben."],
   save:["حفظ","Save","Speichern"], cancel:["إلغاء","Cancel","Abbrechen"], edit:["تعديل","Edit","Bearbeiten"], saved:["حُفظ","Saved","Gespeichert"],
   receiving:["يستقبل","Receiving","Empfängt"], released:["عاد إليه {c} من عملائه","{c} of their clients are back with them","{c} Kunden zurück"], stopped:["متوقف","Stopped","Gestoppt"], ownerTag:["المالك","Owner","Inhaber"],
   openN:["مفتوحة","open","offen"], heldN:["موقوفة","held","gehalten"], monthN:["هذا الشهر","this month","diesen Monat"],
@@ -7046,7 +7051,10 @@ var SUP_PROV=["دمشق","ريف دمشق","حلب","حمص","حماة","الل�
 var SUP_DEF={ask:"أهلاً بك في بلكون 👋\nحتى نوصلك بالموظف المسؤول، من أي محافظة؟ اكتب الرقم فقط:",soon:"{name} سيكون معك قريباً 🌿",queue:"أهلاً بك في بلكون 👋 وصلت رسالتك، وسيرد عليك أحد موظفينا قريباً.",wait:"وصلت رسالتك 🌿 سيرد عليك أحد موظفينا قريباً."};
 if(typeof AICO!=="undefined" && !AICO.chat) AICO.chat='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.1-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/><path d="M8 10h8M8 14h5"/></svg>';
 function supCfg(){ var c=(ADM.sup&&ADM.sup.cfg)||{}; return {on:c.on===true, mode:c.mode||"rr", hide:c.hide_phones===true, provinces:(c.provinces&&c.provinces.length)?c.provinces:SUP_PROV, texts:Object.assign({},SUP_DEF,c.texts||{})} }
-function supAgent(id){ return ((ADM.sup&&ADM.sup.agents)||[]).filter(function(a){ return a.id===id })[0]||null }
+function supDelNo(nm,c){ return admConfirm({title:supT("delNoT"), html:escOnce(supT("delHasStopped").replace("{n}",nm).replace("{c}",c)), alone:true, ok:supT("okGot")}) }   // a window that stays until «حسناً», not a toast
+function supAgent(id){ var a=((ADM.sup&&ADM.sup.agents)||[]).filter(function(a){ return a.id===id })[0]; if(a) return a;
+  var g=((ADM.sup&&ADM.sup.gone)||[]).filter(function(a){ return a.id===id })[0];   // deleted (2026-12-05): kept for the name in old chats
+  return g?{id:g.id,name:g.name+" ("+supT("goneTag")+")",active:false,deleted:true,provinces:[]}:null }
 function supAgName(a){ return a?unesc(a.name):"—" }
 function supCss(){ if(document.getElementById("supCss")) return; var st=document.createElement("style"); st.id="supCss";
   st.textContent=".sup-bar{display:flex;flex-wrap:wrap;gap:8px;align-items:center;margin-bottom:12px}.sup-bar .sp{flex:1}"+
@@ -7061,6 +7069,7 @@ function supCss(){ if(document.getElementById("supCss")) return; var st=document
   ".sup-ag.off{opacity:.72}.sup-ag-h{display:flex;align-items:center;gap:8px}.sup-ag-h b{font-size:15.5px}.sup-ag-h .xswitch{margin-inline-start:auto}"+
   ".sup-pv{display:flex;flex-wrap:wrap;gap:4px}.sup-pv span{font-size:12px;border-radius:999px;background:rgba(20,33,61,.07);padding:2px 8px}"+
   ".sup-nums{display:flex;gap:14px;font-size:13px;color:var(--muted)}.sup-nums b{color:var(--ink);font-size:15px;margin-inline-end:3px}"+
+  ".sup-ag-b{display:flex;gap:8px;flex-wrap:wrap}"+
   ".sup-held{display:flex;flex-wrap:wrap;gap:8px;align-items:center;border:1px solid #e9c46a;background:#fff8e6;color:#6b4b00;border-radius:10px;padding:10px 12px;margin-bottom:12px}"+
   ".sup-grid{display:grid;grid-template-columns:1fr 1fr;gap:14px}@media(max-width:900px){.sup-grid{grid-template-columns:1fr}}"+
   ".sup-prev{white-space:pre-wrap;background:#e7f7ec;border-radius:10px;padding:10px 12px;font-size:13.5px;line-height:1.6;border:1px solid #cfe9d6;color:#123}"+
@@ -7150,7 +7159,7 @@ function supTeamBody(){ supCss(); supLoad(false);
       '<div>'+supPhone(a.phone)+(a.shown_name?' <span class="hintx">· «'+escOnce(a.shown_name)+'»</span>':'')+'</div>'+
       '<div class="sup-pv">'+((a.provinces||[]).length?(a.provinces||[]).map(function(p){ return '<span>'+escOnce(p)+'</span>' }).join(""):'<span class="hintx">'+supT(a.is_owner?"outRot":"m_rr")+'</span>')+'</div>'+
       '<div class="sup-nums"><span><b>'+(+a.open_n||0)+'</b>'+supT("openN")+'</span><span><b>'+(+a.held_n||0)+'</b>'+supT("heldN")+'</span><span><b>'+(+a.month_n||0)+'</b>'+supT("monthN")+'</span></div>'+
-      (canEdit?'<div><button type="button" class="ab" data-supedit="'+a.id+'">'+supT("edit")+'</button></div>':'')+'</div>' }).join("")+'</div>'
+      (canEdit?'<div class="sup-ag-b"><button type="button" class="ab" data-supedit="'+a.id+'">'+supT("edit")+'</button><button type="button" class="ab bad" data-supdel="'+a.id+'">'+supT("del")+'</button></div>':'')+'</div>' }).join("")+'</div>'
     :'<div class="blk"><div class="in"><div class="adashempty">'+supT("noTeam")+'</div></div></div>';
   return supStatusBar()+banners+top+cards }
 
@@ -7211,10 +7220,19 @@ function supWire(){ if(!/^sup_/.test(String(ADM.tab||""))) return;
     if(!nm){ var n=$("#supNm"); if(n) n.focus(); return } if(!/^\d{8,15}$/.test(ph)||/^0/.test(ph)){ if(msg) msg.textContent=supT("badPhone"); var p=$("#supPh"); if(p) p.focus(); return }
     var pv=$$(".supPv").filter(function(x){ return x.checked }).map(function(x){ return x.value });
     this.disabled=true; try{ await rpc("bk_admin_support_agent_save",{p_token:ADM.token,p_agent:{id:this.dataset.supsave||null,name:nm,shown_name:(($("#supSh")||{}).value||"").trim(),phone:ph,provinces:pv,is_owner:!!(($("#supOw")||{}).checked)}});
-      ADM.supEdit=null; admToast(supT("saved")); supLoad(true) }catch(e){ this.disabled=false; if(msg) msg.textContent=/bad_phone|phone/.test(e.message||"")?supT("badPhone"):(e.message||"error") } } });
+      ADM.supEdit=null; admToast(supT("saved")); supLoad(true) }catch(e){ this.disabled=false; if(msg) msg.textContent=/phone_taken/.test(e.message||"")?supT("phoneTaken"):/bad_phone|phone/.test(e.message||"")?supT("badPhone"):(e.message||"error") } } });
   $$("[data-supon]").forEach(function(x){ x.onchange=async function(){ var id=+this.dataset.supon, on=this.checked, a=supAgent(id);
     if(!on && !(await admAsk(supT("stopAsk").replace("{n}",a?unesc(a.name):"")))){ this.checked=true; return }
     try{ var rr=await rpc("bk_admin_support_agent_active",{p_token:ADM.token,p_id:id,p_on:on}); admToast(supT(on?"receiving":"stopped")+(on&&rr&&+rr.released?" · "+supT("released").replace("{c}",+rr.released):"")); supLoad(true) }catch(e){ this.checked=!on; admToast(e.message||"error","bad") } } });
+  $$("[data-supdel]").forEach(function(b){ b.onclick=async function(){ var id=+this.dataset.supdel, a=supAgent(id); if(!a) return; var nm=unesc(a.name), has=(+a.open_n||0)+(+a.held_n||0);
+    if(has>0){   // nobody may be left without an employee: move them first
+      if(a.active){ if(await admAsk(supT("delHas").replace("{n}",nm).replace("{c}",has),{danger:false})){ try{ await rpc("bk_admin_support_agent_active",{p_token:ADM.token,p_id:id,p_on:false}); admToast(supT("stopped")); supLoad(true) }catch(e){ admToast(e.message||"error","bad") } } }
+      else supDelNo(nm,has);
+      return }
+    if(!(await admAsk(supT("delAsk").replace("{n}",nm),{danger:true,ok:supT("del")}))) return;
+    this.disabled=true;
+    try{ await rpc("bk_admin_support_agent_delete",{p_token:ADM.token,p_id:id}); if(ADM.supEdit===id) ADM.supEdit=null; admToast(supT("deletedT").replace("{n}",nm)); supLoad(true) }
+    catch(e){ this.disabled=false; var m=/has_clients:(\d+)/.exec(e.message||""); if(m) supDelNo(nm,m[1]); else admToast(e.message||"error","bad") } } });
   $$("[data-supmovefrom]").forEach(function(s){ s.onchange=async function(){ var from=+this.dataset.supmovefrom, to=+this.value; if(!to) return; var hist=!!(($("#supMoveHist"+from)||{}).checked);
     var list=(ADM.sup.clients||[]).filter(function(c){ return c.agent_id===from&&c.status==="held" }); this.disabled=true; var n=0;
     for(var i=0;i<list.length;i++){ try{ await intakeAdmin("support_transfer",{client_id:list[i].id,agent_id:to,history:hist}); n++ }catch(e){ admToast(e.message||"error","bad") } }
