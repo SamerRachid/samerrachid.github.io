@@ -6995,7 +6995,7 @@ var SUP_T={
   unanswered:["بلا رد","unanswered","unbeantwortet"], client:["العميل","Client","Kunde"], sys:["النظام","System","System"],
   transfer:["تحويل إلى…","Transfer to…","Übertragen an…"], withHist:["مع الرسائل القديمة","With the old messages","Mit Verlauf"], doTransfer:["حوّل","Transfer","Übertragen"],
   take:["استلمها أنا","I'll take it","Ich übernehme"], close:["إنهاء المحادثة","Close","Beenden"], closed:["أُنهيت المحادثة","Closed","Beendet"],
-  takeAsk:["تصل رسائل هذا العميل إلى رقمك الشخصي على واتساب، وتنشئ أنت مجموعته. متابعة؟","This client's messages will reach your own WhatsApp. Continue?","Weiter?"],
+  takeAsk:["تصل رسائل هذا العميل إلى رقمك الشخصي على واتساب، وترد عليه بالسحب أو بمجموعة تنشئها أنت. متابعة؟","This client's messages will reach your own WhatsApp. Continue?","Weiter?"],
   noOwner:["أضف رقمك في «الموظفون» كمالك أولاً.","Add your number as the owner in «Team» first.","Zuerst die eigene Nummer als Inhaber eintragen."],
   transferred:["تم التحويل وأُبلغ الموظف","Transferred; the employee was told","Übertragen"], showImg:["عرض الصورة","Show photo","Foto zeigen"],
   k_image:["📷 صورة","📷 Photo","📷 Foto"], k_video:["🎬 فيديو","🎬 Video","🎬 Video"], k_audio:["🎤 رسالة صوتية","🎤 Voice note","🎤 Sprachnachricht"], k_file:["📎 ملف","📎 File","📎 Datei"], k_location:["📍 موقع","📍 Location","📍 Standort"],
@@ -7053,9 +7053,9 @@ var SUP_T={
   codeMsg:["رمز التحقق في بلكون: {c}","Your Balkoun code: {c}","Balkoun-Code: {c}"], p_signup:["تسجيل","Sign-up","Registrierung"], p_reset:["استرجاع","Recovery","Wiederherstellung"],
   howL:["كيف يعمل عند الموظف","How it works for the employee","So funktioniert es"],
   how1:["يصلها من «بلكون»: «🆕 عميل جديد #482 · الاسم».","She gets «🆕 New client #482» from Balkoun.","—"],
-  how2:["تنشئ مجموعة واتساب فيها رقم «بلكون» فقط، وتكتب فيها: #482","She makes a group with only «Balkoun» and writes #482","—"],
-  how3:["كل ما يرسله العميل (نص، صور، فيديو، صوت) يظهر في المجموعة، وكل ما تكتبه يصل للعميل من رقم بلكون.","Everything flows both ways through the Balkoun number.","—"],
-  how4:["للإنهاء تكتب: #انهاء — وإن عاد العميل يرجع لها.","To close she writes #انهاء.","—"],
+  how2:["ترد بإحدى طريقتين: تسحب رسالة العميل في محادثتها مع «بلكون» وترد عليها، أو تنشئ هي مجموعة واتساب فيها رقم «بلكون» فقط وتكتب فيها: #482 (البوت لا ينشئ مجموعات أبداً).","She answers either by swiping (replying to) the client's message in her own chat with Balkoun, or in a group she makes herself with only «Balkoun», writing #482 in it. The bot never creates groups.","—"],
+  how3:["كل ما يرسله العميل (نص، صور، فيديو، صوت) يصلها، وكل ما ترد به يصل للعميل من رقم بلكون، ورقمها لا يظهر له.","Everything flows both ways through the Balkoun number; her own number stays hidden.","—"],
+  how4:["للإنهاء تكتب #انهاء (بالسحب أو في المجموعة). إن كتب العميل بعدها يصل كمحادثة جديدة برمز جديد.","To close she writes #انهاء (swiped or in the group). If the client writes later it arrives as a new conversation with a new code.","—"],
   errBig:["الملف أكبر من 45 ميغا فلم يُنسخ؛ أُبلغت الموظفة.","File over 45 MB, not copied; the employee was told.","Datei über 45 MB."], errNet:["تعذّر الوصول لخادم واتساب لحظتها.","The WhatsApp server could not be reached.","Server nicht erreichbar."],
   outRot:["خارج التوزيع","Outside the rotation","Außerhalb"], reload:["تحديث","Refresh","Aktualisieren"], notReady:["نظام الدعم غير مفعّل في قاعدة البيانات بعد.","The support system is not installed in the database yet.","Noch nicht installiert."]
 };

@@ -41,6 +41,11 @@ const fm = (ag: any, f: string, m: string) => (ag?.gender === "m" ? m : f);
 const COMPLAINT_RE = /(?:^| )[وفب]?(?:(?:ال|لل)?(?:شكوي|شكوه|شكواي|شكاوي|نصب|نصاب|نصابين|احتيال|محتال|محتالين)|اشتكي|اشتكيت|بشتكي|(?:ال|لل)(?:مدير|اداره)|ما ?حدا (?:عم )?(?:رد|يرد|برد|ردلي|رد علي))(?= |$)/;
 const isComplaint = (t: string) => COMPLAINT_RE.test(" " + norm(t).replace(/[^ء-ي ]+/g, " ").replace(/ +/g, " ").trim() + " ");
 
+// «true_123@lid_3EB0AB…» / «false_120…@g.us_A5AF…_236…@lid» / a bare «3EB0AB…» → «3EB0AB…»
+const stanzaOf = (id: string) => { const x = String(id || "").split("_"); return (x.length >= 3 ? x[2] : x[x.length - 1]) || ""; };
+const quotedOf = (p: any) => stanzaOf(String(p?.replyTo?.id || p?._data?.quotedStanzaID || p?._data?.quotedMsg?.id?.id
+  || p?._data?.message?.extendedTextMessage?.contextInfo?.stanzaId || p?._data?.contextInfo?.stanzaId || ""));
+
 export function makeSupport(d: Deps) {
   const base = () => d.wahaUrl.replace(/\/$/, "");
   async function waha(path: string, init: RequestInit = {}, ms = 25_000): Promise<any> {
@@ -101,6 +106,10 @@ export function makeSupport(d: Deps) {
     if (error) { if (error.code === "23505") return null; if (extra.src_id) throw new Error("store " + error.message); return null; }
     return data?.id ?? null;
   }
+  async function mapDm(mid: string, clientId: number, agentId: number | null) {
+    const st = stanzaOf(mid); if (!st) return;
+    try { await d.sb.from("support_dm").upsert({ stanza: st, client_id: clientId, agent_id: agentId }, { onConflict: "stanza", ignoreDuplicates: true }); } catch { /* a nicety */ }
+  }
   async function event(kind: string, clientId: number | null, agentId: number | null, detail: Record<string, unknown> = {}) {
     await d.sb.from("support_events").insert({ client_id: clientId, agent_id: agentId, kind, detail });
   }
@@ -118,12 +127,12 @@ export function makeSupport(d: Deps) {
     const head = why === "new" ? "🆕 عميل جديد" : why === "take" ? "📥 استلمت هذا العميل" : why === "reopen" ? "🔄 عاد العميل وكتب من جديد"
       : "🔁 تم تحويل عميل إليك" + (history ? " (مع المحادثة السابقة)" : " (بدون المحادثة السابقة)");
     const who = (cl.name ? cl.name + " · " : "") + (c.hide_phones ? "" : fmtPhone(cl.phone));
-    return `${head}\n#${cl.code} · ${who}${cl.province ? "\n📍 " + cl.province : ""}${oldCode ? "\n↩️ زبون سابق (رمزه القديم #" + oldCode + ")" : ""}\n\n${fm(ag, "أنشئي", "أنشئ")} مجموعة واتساب فيها رقم «بلكون» فقط، ${fm(ag, "واكتبي", "واكتب")} فيها:\n#${cl.code}\nبعدها كل ما ${fm(ag, "تكتبينه", "تكتبه")} في المجموعة يصل للعميل من رقم بلكون.`;
+    return `${head}\n#${cl.code} · ${who}${cl.province ? "\n📍 " + cl.province : ""}${oldCode ? "\n↩️ زبون سابق (رمزه القديم #" + oldCode + ")" : ""}\n\nللرد ${fm(ag, "اسحبي", "اسحب")} هذه الرسالة (أو أي رسالة منه) ${fm(ag, "وردّي", "وردّ")} عليها هنا،\nأو ${fm(ag, "أنشئي", "أنشئ")} مجموعة واتساب فيها رقم «بلكون» فقط ${fm(ag, "واكتبي", "واكتب")} فيها: #${cl.code}`;
   }
   async function noticeAgent(c: any, ag: any, cl: any, why: "new" | "transfer" | "take" | "reopen", history: boolean) {
     let oldCode: string | null = null;
     if (why === "new") { const { data } = await d.sb.from("support_events").select("detail").eq("client_id", cl.id).eq("kind", "new_conversation").order("created_at", { ascending: false }).limit(1); oldCode = data?.[0]?.detail?.old_code || null; }
-    try { await sendText(cid(ag.phone), agentNotice(c, ag, cl, why, history, oldCode)); } catch (e) { await event("relay_failed", cl.id, ag.id, { to: "agent", error: d.errStr(e) }); }
+    try { const mid = await sendText(cid(ag.phone), agentNotice(c, ag, cl, why, history, oldCode)); await mapDm(mid, cl.id, ag.id); } catch (e) { await event("relay_failed", cl.id, ag.id, { to: "agent", error: d.errStr(e) }); }
   }
   // the client reads who is with them: a first message gets the welcome, a returning client «من جديد», after the province
   // question «شكراً لك», after a transfer «معك الآن …». The verb follows the employee: «سيردّ» / «ستردّ».
@@ -166,7 +175,9 @@ export function makeSupport(d: Deps) {
     const c = await cfg(); if (c.on !== true || c.failed) return false;
     const digits = chatPlus.replace(/\D/g, "");
     const who = await d.rpc<any>("bk_support_who", { p_phone: digits }).catch(() => null);
-    if (!who || who.admin) return false;                                     // the bot, exactly as today
+    if (!who) return false;
+    if (who.agent && quotedOf(p) && await agentReply(c, who.agent, p, quotedOf(p))) return true;   // swiped a client's message
+    if (who.admin) return false;                                             // the bot, exactly as today
     if (who.member) {
       // signed up while an employee was helping: the conversation stays with her until it is closed (owner 2026-12-05);
       // waiting with nobody yet: the bot takes them now (they can post themselves)
@@ -176,7 +187,11 @@ export function makeSupport(d: Deps) {
         return false;
       }
     }
-    if (who.agent) { await agentDirect(c, who.agent, p); return true; }
+    if (who.agent) {
+      // a trace for the first live swipe tests: where WAHA put the quoted id (if anywhere)
+      await event("agent_dm", null, who.agent.id, { q: quotedOf(p) || null, keys: Object.keys(p || {}).slice(0, 30), dkeys: Object.keys(p?._data || {}).slice(0, 30) });
+      await agentDirect(c, who.agent, p); return true;
+    }
     const { kind, voice } = kindOf(p); const text = kind === "location" ? locText(p) : bodyOf(p);
     if (kind === "text" && !text.trim()) return true;                       // an empty event: nothing to pass on, no client made
     const name = String(p.notifyName || p._data?.notifyName || "").slice(0, 60) || null;
@@ -249,9 +264,11 @@ export function makeSupport(d: Deps) {
     const to = cl.group_id || cid(ag.phone);
     const head = cl.group_id ? "" : `#${cl.code} · ${cl.name || ""}${c.hide_phones ? "" : " " + fmtPhone(cl.phone)}\n`;
     try {
-      if (kind === "text" || kind === "location") await sendText(to, head + text);
-      else if (p.media?.url) await sendMedia(to, p.media, (head + (text || "")).trim() || null, voice && !head);
-      else await sendText(to, head + icon[kind] + " (لم يصل الملف)");
+      let mid = "";
+      if (kind === "text" || kind === "location") mid = await sendText(to, head + text);
+      else if (p.media?.url) mid = await sendMedia(to, p.media, (head + (text || "")).trim() || null, voice && !head);
+      else mid = await sendText(to, head + icon[kind] + " (لم يصل الملف)");
+      if (!cl.group_id) await mapDm(mid, cl.id, ag.id);
     } catch (e) {
       const big = d.errStr(e).includes("too_big");
       try { await sendText(to, head + icon[kind] + (big ? ` — الملف كبير جداً، ${fm(ag, "افتحيه", "افتحه")} من لوحة بلكون` : " — تعذّر نقله")); } catch { /* */ }
@@ -268,7 +285,7 @@ export function makeSupport(d: Deps) {
     if (exclude) q = q.neq("id", exclude);
     const { data } = await q.order("created_at", { ascending: false }).limit(20);
     const lines = (data || []).reverse().filter((m: any) => !(m.kind === "text" && /^\s*[\d٠-٩]{1,2}\s*$/.test(m.body || ""))).map((m: any) => m.kind === "text" ? m.body : icon[m.kind] || "•").filter(Boolean);   // not the province answer «3»
-    if (lines.length) { try { await sendText(cl.group_id || cid(ag.phone), `#${cl.code} — رسائل العميل حتى الآن:\n` + lines.map((x: string) => "• " + x).join("\n")); } catch { /* */ } }
+    if (lines.length) { try { const mid = await sendText(cl.group_id || cid(ag.phone), `#${cl.code} — رسائل العميل حتى الآن:\n` + lines.map((x: string) => "• " + x).join("\n")); if (!cl.group_id) await mapDm(mid, cl.id, ag.id); } catch { /* */ } }
   }
 
   // queue / held: the client hears «received» at most once every 12 hours
@@ -279,12 +296,34 @@ export function makeSupport(d: Deps) {
     try { const mid = await sendText(cid(cl.phone), t); await store(cl.id, "sys", "text", t, { wa_id: mid, relayed: true }); } catch { /* */ }
   }
 
+  // an employee swiped (replied to) a message Balkoun sent her about a client: that client gets the answer.
+  // false = the quoted message is not about a client (then it is handled as before)
+  async function agentReply(c: any, ag: any, p: any, stanza: string): Promise<boolean> {
+    const { data: mp } = await d.sb.from("support_dm").select("client_id").eq("stanza", stanza).maybeSingle();
+    if (!mp) return false;
+    const dm = cid(ag.phone), cl = await clientBy("id", mp.client_id), text = bodyOf(p).trim();
+    if (!ag.active) { await event("stopped_writes", cl?.id || null, ag.id, { via: "swipe" }); return true; }   // a stopped employee reaches nobody
+    if (!cl || cl.agent_id !== ag.id) { try { await sendText(dm, "⚠️ هذا العميل لم يعد معك، فلم تصل رسالتك."); } catch { /* */ } return true; }
+    if (cl.status === "closed") { try { await sendText(dm, `☑️ محادثة #${cl.code} منتهية، ورسالتك لم تصل للعميل. إن كتب من جديد تصلك كمحادثة جديدة برمز جديد.`); } catch { /* */ } return true; }
+    if (cl.status === "held") { await event("stopped_writes", cl.id, ag.id, { via: "swipe" }); return true; }
+    if (CODE_RE.test(text)) return true;                                    // a code is never sent to the client
+    if (CLOSE_RE.test(text)) {
+      await d.sb.from("support_clients").update({ status: "closed", closed_at: new Date().toISOString() }).eq("id", cl.id);
+      await event("closed", cl.id, ag.id, { by: "agent", via: "swipe" });
+      try { await sendText(dm, `☑️ أُنهيت المحادثة مع #${cl.code}. إن كتب العميل من جديد تصلك كمحادثة جديدة برمز جديد.`); } catch { /* */ }
+      await byeIfMember(c, cl, ag);
+      return true;
+    }
+    await relayOut(c, cl, ag, p, text, dm);
+    return true;
+  }
+
   // an employee wrote to Balkoun outside any group: a short reminder of how it works and her open clients
   async function agentDirect(c: any, ag: any, _p: any) {
     if (!ag.active) return;   // a stopped employee hears nothing
     const { data } = await d.sb.from("support_clients").select("code,name,group_id").eq("agent_id", ag.id).eq("status", "open").order("last_in_at", { ascending: false }).limit(15);
     const list = (data || []).map((x: any) => `#${x.code} ${x.name || ""}${x.group_id ? " ✅" : " ⏳ بلا مجموعة"}`).join("\n");
-    try { await sendText(cid(ag.phone), `أهلاً ${ag.name} 🌿\nللرد على عميل ${fm(ag, "اكتبي", "اكتب")} في مجموعته. لربط مجموعة جديدة ${fm(ag, "اكتبي", "اكتب")} فيها رمز العميل مثل #K12345.\nلإنهاء محادثة ${fm(ag, "اكتبي", "اكتب")} في المجموعة: #انهاء` + (list ? "\n\nعملاؤك المفتوحون:\n" + list : "")); } catch { /* */ }
+    try { await sendText(cid(ag.phone), `أهلاً ${ag.name} 🌿\nللرد على عميل ${fm(ag, "اسحبي", "اسحب")} رسالته هنا ${fm(ag, "وردّي", "وردّ")} عليها، أو ${fm(ag, "اكتبي", "اكتب")} في مجموعته (لربط مجموعة ${fm(ag, "اكتبي", "اكتب")} فيها رمزه مثل #482).\nلإنهاء محادثة ${fm(ag, "اسحبي", "اسحب")} رسالته ${fm(ag, "واكتبي", "واكتب")} #انهاء، أو ${fm(ag, "اكتبيها", "اكتبها")} في مجموعته.` + (list ? "\n\nعملاؤك المفتوحون:\n" + list : "")); } catch { /* */ }
   }
 
   // ── a message inside a group Balkoun is in ──
@@ -370,6 +409,11 @@ export function makeSupport(d: Deps) {
       await byeIfMember(c, cl, ag);
       return;
     }
+    await relayOut(c, cl, ag, p, text, gid);
+  }
+
+  // employee → client (from her group, or swiped in her own chat). errTo = where a failure is reported
+  async function relayOut(c: any, cl: any, ag: any, p: any, text: string, errTo: string) {
     const { kind, voice } = kindOf(p); const body = kind === "location" ? locText(p) : text;
     if (kind === "text" && !body) return;
     // stored first (once per WAHA event), then sent: a retried webhook never reaches the client twice
@@ -382,7 +426,7 @@ export function makeSupport(d: Deps) {
       else ok = false;
     } catch (e) {
       ok = false; await event("relay_failed", cl.id, ag.id, { dir: "out", kind, error: d.errStr(e) });
-      try { await sendText(gid, "⚠️ لم تصل رسالتك الأخيرة للعميل" + (d.errStr(e).includes("too_big") ? " (الملف أكبر من 45 ميغا)." : `. ${fm(ag, "حاولي", "حاول")} مرة أخرى.`)); } catch { /* */ }
+      try { await sendText(errTo, "⚠️ لم تصل رسالتك الأخيرة للعميل" + (errTo.endsWith("@g.us") ? "" : ` #${cl.code}`) + (d.errStr(e).includes("too_big") ? " (الملف أكبر من 45 ميغا)." : `. ${fm(ag, "حاولي", "حاول")} مرة أخرى.`)); } catch { /* */ }
     }
     if (rowId) await d.sb.from("support_messages").update({ relayed: ok, ...(mid ? { wa_id: mid } : {}) }).eq("id", rowId);
     if (ok) await d.sb.from("support_clients").update({ last_out_at: new Date().toISOString() }).eq("id", cl.id);
@@ -461,6 +505,7 @@ export function makeSupport(d: Deps) {
   }
   // every 5 minutes (the cron): a client nobody answered for N minutes → one message; optionally one more an hour later
   async function tick(): Promise<any> {
+    try { await d.sb.from("support_dm").delete().lt("created_at", new Date(Date.now() - 60 * 86400_000).toISOString()); } catch { /* */ }
     const c = await cfg(); if (c.on !== true || c.failed || c.alert_on !== true) return { off: true };
     if (!alertTo(c)) return { off: "no_phone" };
     const min = Math.min(240, Math.max(5, Math.round(+c.alert_min || 15))), now = Date.now();
