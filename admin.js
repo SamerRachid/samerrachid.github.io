@@ -6979,7 +6979,7 @@ async function admFixVideoPosters(){
 
 // ── «الدعم عبر واتساب» (owner, 2026-12-04) ─────────────────────────────────────────────────────────────────────────
 // Non-members who write to Balkoun's WhatsApp go to an employee, who answers from her own WhatsApp through one group per
-// client (made by hand: her + «بلكون», linked by «#K12345»). The owner only watches here: nothing is sent to his mobile.
+// client (made by hand: her + «بلكون», linked by «#482»). The owner only watches here: nothing is sent to his mobile.
 // Pages: المحادثات (read-only threads + transfer / take / close) · الموظفون (add, edit, stop) · الإعدادات (distribution,
 // hidden numbers, texts, incidents, the number's health, plan B: sign-up codes waiting).
 var SUP_T={
@@ -7038,9 +7038,9 @@ var SUP_T={
   sysL:["تشغيل نظام الدعم","Support system on","Support an"], sysH:["عند التشغيل: الأرقام غير المسجّلة تذهب للموظفين. الأعضاء والمكاتب يبقون مع البوت كما اليوم. رموز التحقق لا تتأثر.","When on, unregistered numbers go to the team. Members stay with the bot. Codes are not affected.","—"],
   modeL:["طريقة توزيع العملاء","How clients are shared","Verteilung"], modeH_rr:["كل عميل جديد يذهب للموظف التالي بالدور.","Each new client goes to the next employee.","—"],
   modeH_manual:["العميل ينتظر في «بانتظار التوزيع» حتى تختار له موظفاً.","Clients wait until you pick an employee.","—"], modeH_province:["يُسأل العميل عن محافظته ويذهب لموظفها، وإن لم يوجد فبالتناوب.","The client is asked their province; fallback is round robin.","—"],
-  hideL:["إخفاء أرقام العملاء عن الموظفين","Hide clients' numbers from employees","Nummern verbergen"], hideH:["الموظف يرى الاسم والرمز فقط (#K12345).","Employees see name and code only.","—"],
+  hideL:["إخفاء أرقام العملاء عن الموظفين","Hide clients' numbers from employees","Nummern verbergen"], hideH:["الموظف يرى الاسم والرمز فقط (#482).","Employees see name and code only.","—"],
   textsL:["رسائل النظام للعميل","System messages to the client","Texte"], t_ask:["سؤال المحافظة (تُضاف القائمة المرقّمة تحته تلقائياً)","Province question (the numbered list is added below)","Provinzfrage"],
-  t_soon:["عند التوزيع ({name} = اسم الموظف)","When assigned ({name})","Zugewiesen"], t_queue:["بانتظار التوزيع","While waiting","Wartend"], t_wait:["موظفه متوقف","Their employee is stopped","Gestoppt"],
+  t_soon:["عند التوزيع ({name} = اسم الموظف، {سيرد} = «سيردّ» أو «ستردّ» حسب الموظف). قبلها: «أهلاً وسهلاً بك في بلكون 🌿»، أو «شكراً لك 👍» بعد اختيار المحافظة","When assigned ({name} = employee, {سيرد} = he/she will reply)","Zugewiesen"], t_queue:["بانتظار التوزيع","While waiting","Wartend"], t_wait:["موظفه متوقف","Their employee is stopped","Gestoppt"],
   preview:["معاينة ما يصل للعميل","Preview","Vorschau"], incL:["سجل الحوادث","Incidents","Vorfälle"], incNone:["لا حوادث.","None.","Keine."],
   incH:["أشخاص أُضيفوا للمجموعات، كتابة موظف متوقف، رسائل لم تُنقل. العميل لا يرى أي رسالة منهم.","Extra people in groups, stopped employees writing, failed deliveries.","—"],
   numL:["حالة رقم بلكون على واتساب","Balkoun's WhatsApp number","Nummernstatus"], numOk:["متصل ويعمل","Connected","Verbunden"], numDown:["منقطع","Down","Getrennt"],
@@ -7052,8 +7052,8 @@ var SUP_T={
   planNone:["لا رموز معلّقة الآن.","No codes waiting.","Keine."], sendMine:["أرسل من واتسابي","Send from my WhatsApp","Von meinem WhatsApp"],
   codeMsg:["رمز التحقق في بلكون: {c}","Your Balkoun code: {c}","Balkoun-Code: {c}"], p_signup:["تسجيل","Sign-up","Registrierung"], p_reset:["استرجاع","Recovery","Wiederherstellung"],
   howL:["كيف يعمل عند الموظف","How it works for the employee","So funktioniert es"],
-  how1:["يصلها من «بلكون»: «🆕 عميل جديد #K12345 · الاسم».","She gets «🆕 New client #K12345» from Balkoun.","—"],
-  how2:["تنشئ مجموعة واتساب فيها رقم «بلكون» فقط، وتكتب فيها: #K12345","She makes a group with only «Balkoun» and writes #K12345","—"],
+  how1:["يصلها من «بلكون»: «🆕 عميل جديد #482 · الاسم».","She gets «🆕 New client #482» from Balkoun.","—"],
+  how2:["تنشئ مجموعة واتساب فيها رقم «بلكون» فقط، وتكتب فيها: #482","She makes a group with only «Balkoun» and writes #482","—"],
   how3:["كل ما يرسله العميل (نص، صور، فيديو، صوت) يظهر في المجموعة، وكل ما تكتبه يصل للعميل من رقم بلكون.","Everything flows both ways through the Balkoun number.","—"],
   how4:["للإنهاء تكتب: #انهاء — وإن عاد العميل يرجع لها.","To close she writes #انهاء.","—"],
   errBig:["الملف أكبر من 45 ميغا فلم يُنسخ؛ أُبلغت الموظفة.","File over 45 MB, not copied; the employee was told.","Datei über 45 MB."], errNet:["تعذّر الوصول لخادم واتساب لحظتها.","The WhatsApp server could not be reached.","Server nicht erreichbar."],
@@ -7061,7 +7061,7 @@ var SUP_T={
 };
 function supT(k){ var v=SUP_T[k]; return v?(L==="en"?v[1]:L==="de"?v[2]:v[0]):k }
 var SUP_PROV=["دمشق","ريف دمشق","حلب","حمص","حماة","اللاذقية","طرطوس","إدلب","درعا","السويداء","القنيطرة","دير الزور","الرقة","الحسكة","خارج سوريا"];
-var SUP_DEF={ask:"أهلاً بك في بلكون 👋\nحتى نوصلك بالموظف المسؤول، من أي محافظة؟ اكتب الرقم فقط:",soon:"{name} سيكون معك قريباً 🌿",queue:"أهلاً بك في بلكون 👋 وصلت رسالتك، وسيرد عليك أحد موظفينا قريباً.",wait:"وصلت رسالتك 🌿 سيرد عليك أحد موظفينا قريباً."};
+var SUP_DEF={ask:"أهلاً وسهلاً بك في بلكون 🌿\nلنوصلك بالموظف المسؤول عن منطقتك، من أي محافظة أنت؟ أرسل الرقم فقط:",soon:"معك {name} من فريق بلكون، و{سيرد} عليك بعد قليل.",queue:"أهلاً وسهلاً بك في بلكون 🌿\nوصلتنا رسالتك، وسيردّ عليك أحد أعضاء فريقنا بعد قليل.",wait:"وصلتنا رسالتك 🌿 وسيردّ عليك أحد أعضاء فريقنا بعد قليل."};
 if(typeof AICO!=="undefined" && !AICO.chat) AICO.chat='<svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.4 8.4 0 0 1-9 8.4 8.6 8.6 0 0 1-3.8-.9L3 20l1.1-4.6A8.4 8.4 0 0 1 12 3a8.4 8.4 0 0 1 9 8.5z"/><path d="M8 10h8M8 14h5"/></svg>';
 function supCfg(){ var c=(ADM.sup&&ADM.sup.cfg)||{}; return {on:c.on===true, mode:c.mode||"rr", hide:c.hide_phones===true,
     alertOn:c.alert_on===true, alertMin:Math.min(240,Math.max(5,Math.round(+c.alert_min||15))), alertAgain:c.alert_again===true, complaintOn:c.complaint_on!==false,
@@ -7195,7 +7195,8 @@ function supCfgBody(){ supCss(); supLoad(false);
     '<div style="padding-inline-start:48px">'+sw("supAlAgain",c.alertAgain,supT("alertAgainL"),"").replace('id="supAlAgain"','id="supAlAgain"'+(c.alertOn?'':' disabled'))+'</div>'+
     sw("supCompl",c.complaintOn,supT("complaintL"),supT("complaintH"))+'</div></div>';
   var ta=function(k,rows){ return '<div class="fl"><label>'+supT("t_"+k)+'</label><textarea id="supT_'+k+'" rows="'+rows+'"'+dis+'>'+escOnce(c.texts[k]||"")+'</textarea></div>' };
-  var prev=(c.mode==="province"?c.texts.ask+"\n"+c.provinces.map(function(p,i){ return (i+1)+". "+p }).join("\n")+"\n\n":"")+c.texts.soon.replace("{name}","سارة");
+  var soonX=c.texts.soon.replace(/\{name\}/g,"سارة").replace(/\{سيرد\}/g,"ستردّ");
+  var prev=c.mode==="province"?c.texts.ask+"\n"+c.provinces.map(function(p,i){ return (i+1)+". "+p }).join("\n")+"\n\nشكراً لك 👍 "+soonX:"أهلاً وسهلاً بك في بلكون 🌿\n"+soonX;
   var texts='<div class="blk"><h3>'+supT("textsL")+'</h3><div class="in">'+ta("ask",3)+ta("soon",1)+ta("queue",2)+ta("wait",2)+
     (canEdit?'<div style="display:flex;gap:8px;align-items:center;margin-bottom:12px"><button type="button" class="ab ok" data-suptexts>'+supT("save")+'</button><span class="xmsg" id="supTxMsg"></span></div>':'')+
     '<b style="font-size:13px">'+supT("preview")+'</b><div class="sup-prev" style="margin-top:6px">'+escOnce(prev)+'</div></div></div>';

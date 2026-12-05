@@ -18,16 +18,21 @@ type Deps = {
 
 export const PROVINCES = ["دمشق", "ريف دمشق", "حلب", "حمص", "حماة", "اللاذقية", "طرطوس", "إدلب", "درعا", "السويداء", "القنيطرة", "دير الزور", "الرقة", "الحسكة", "خارج سوريا"];
 const MAX_RELAY_BYTES = 45 * 1024 * 1024;   // a bigger file is announced in the group, not copied (Edge Function memory)
-const CODE_RE = /^#\s*(K\d{4,6})\s*$/i;
+// the client's code: 3 digits (owner 2026-12-05: «#482», no letter; Arabic digits too). Old «K12345» codes still work.
+const CODE_RE = /^#\s*(K\d{4,6}|[0-9٠-٩۰-۹]{3,4})\s*$/i;
 const CLOSE_RE = /^#\s*(انهاء|إنهاء|انتهى|close|end)\s*$/i;
 const PAIR_RE = /^(?:\/start|ربط|link|pair)\s+([A-Za-z0-9-]{4,40})$/i;   // the bot's own pairing words: never support
 
 export const DEFAULT_TEXTS = {
-  ask: "أهلاً بك في بلكون 👋\nحتى نوصلك بالموظف المسؤول، من أي محافظة؟ اكتب الرقم فقط:",
-  soon: "{name} سيكون معك قريباً 🌿",
-  queue: "أهلاً بك في بلكون 👋 وصلت رسالتك، وسيرد عليك أحد موظفينا قريباً.",
-  wait: "وصلت رسالتك 🌿 سيرد عليك أحد موظفينا قريباً.",
-  bye: "انتهت المحادثة مع {name} 🌿\nصار فيك تنشر إعلاناتك من هون مباشرة: ابعت تفاصيل عقارك وصوره.",
+  hello: "أهلاً وسهلاً بك في بلكون 🌿",
+  back: "أهلاً بك من جديد في بلكون 🌿",
+  ask: "أهلاً وسهلاً بك في بلكون 🌿\nلنوصلك بالموظف المسؤول عن منطقتك، من أي محافظة أنت؟ أرسل الرقم فقط:",
+  thanks: "شكراً لك 👍",
+  soon: "معك {name} من فريق بلكون، و{سيرد} عليك بعد قليل.",
+  moved: "معك الآن {name} من فريق بلكون، و{سيرد} عليك بعد قليل.",
+  queue: "أهلاً وسهلاً بك في بلكون 🌿\nوصلتنا رسالتك، وسيردّ عليك أحد أعضاء فريقنا بعد قليل.",
+  wait: "وصلتنا رسالتك 🌿 وسيردّ عليك أحد أعضاء فريقنا بعد قليل.",
+  bye: "انتهت المحادثة مع {name} 🌿\nيمكنك الآن نشر إعلاناتك من هنا مباشرة: أرسل تفاصيل عقارك وصوره.",
 };
 // the employee's own words: «اكتبي» to a woman, «اكتب» to a man (owner 2026-12-05: both, chosen per employee)
 const fm = (ag: any, f: string, m: string) => (ag?.gender === "m" ? m : f);
@@ -109,18 +114,23 @@ export function makeSupport(d: Deps) {
   }
 
   // the note the employee gets when a client becomes hers (from Balkoun's number, in her own chat with «بلكون»)
-  function agentNotice(c: any, ag: any, cl: any, why: "new" | "transfer" | "take" | "reopen", history: boolean) {
+  function agentNotice(c: any, ag: any, cl: any, why: "new" | "transfer" | "take" | "reopen", history: boolean, oldCode: string | null = null) {
     const head = why === "new" ? "🆕 عميل جديد" : why === "take" ? "📥 استلمت هذا العميل" : why === "reopen" ? "🔄 عاد العميل وكتب من جديد"
       : "🔁 تم تحويل عميل إليك" + (history ? " (مع المحادثة السابقة)" : " (بدون المحادثة السابقة)");
     const who = (cl.name ? cl.name + " · " : "") + (c.hide_phones ? "" : fmtPhone(cl.phone));
-    return `${head}\n#${cl.code} · ${who}${cl.province ? "\n📍 " + cl.province : ""}\n\n${fm(ag, "أنشئي", "أنشئ")} مجموعة واتساب فيها رقم «بلكون» فقط، ${fm(ag, "واكتبي", "واكتب")} فيها:\n#${cl.code}\nبعدها كل ما ${fm(ag, "تكتبينه", "تكتبه")} في المجموعة يصل للعميل من رقم بلكون.`;
+    return `${head}\n#${cl.code} · ${who}${cl.province ? "\n📍 " + cl.province : ""}${oldCode ? "\n↩️ زبون سابق (رمزه القديم #" + oldCode + ")" : ""}\n\n${fm(ag, "أنشئي", "أنشئ")} مجموعة واتساب فيها رقم «بلكون» فقط، ${fm(ag, "واكتبي", "واكتب")} فيها:\n#${cl.code}\nبعدها كل ما ${fm(ag, "تكتبينه", "تكتبه")} في المجموعة يصل للعميل من رقم بلكون.`;
   }
   async function noticeAgent(c: any, ag: any, cl: any, why: "new" | "transfer" | "take" | "reopen", history: boolean) {
-    try { await sendText(cid(ag.phone), agentNotice(c, ag, cl, why, history)); } catch (e) { await event("relay_failed", cl.id, ag.id, { to: "agent", error: d.errStr(e) }); }
+    let oldCode: string | null = null;
+    if (why === "new") { const { data } = await d.sb.from("support_events").select("detail").eq("client_id", cl.id).eq("kind", "new_conversation").order("created_at", { ascending: false }).limit(1); oldCode = data?.[0]?.detail?.old_code || null; }
+    try { await sendText(cid(ag.phone), agentNotice(c, ag, cl, why, history, oldCode)); } catch (e) { await event("relay_failed", cl.id, ag.id, { to: "agent", error: d.errStr(e) }); }
   }
-  // the client reads «(name) سيكون معك قريباً»
-  async function saySoon(c: any, cl: any, ag: any) {
-    try { const t = c.texts.soon.replace("{name}", ag.shown_name || ag.name); const mid = await sendText(cid(cl.phone), t); await store(cl.id, "sys", "text", t, { wa_id: mid, relayed: true, agent_id: ag.id }); }
+  // the client reads who is with them: a first message gets the welcome, a returning client «من جديد», after the province
+  // question «شكراً لك», after a transfer «معك الآن …». The verb follows the employee: «سيردّ» / «ستردّ».
+  async function saySoon(c: any, cl: any, ag: any, why: "new" | "back" | "province" | "moved" = "new") {
+    const T = c.texts, body = String(why === "moved" ? T.moved || DEFAULT_TEXTS.moved : T.soon).replace(/\{name\}/g, ag.shown_name || ag.name).replace(/\{سيرد\}/g, ag.gender === "m" ? "سيردّ" : "ستردّ");
+    const t = why === "new" ? (T.hello || DEFAULT_TEXTS.hello) + "\n" + body : why === "back" ? (T.back || DEFAULT_TEXTS.back) + "\n" + body : why === "province" ? (T.thanks || DEFAULT_TEXTS.thanks) + " " + body : body;
+    try { const mid = await sendText(cid(cl.phone), t); await store(cl.id, "sys", "text", t, { wa_id: mid, relayed: true, agent_id: ag.id }); }
     catch (e) { await event("relay_failed", cl.id, ag.id, { to: "client", error: d.errStr(e) }); }
   }
 
@@ -139,13 +149,13 @@ export function makeSupport(d: Deps) {
   }
   // a waiting or returning client → an employee, exactly once even when two messages arrive together (locked in SQL).
   // null = nobody can take it now; fresh false = another message already did it.
-  async function autoGive(c: any, cl: any, province: string | null, prefer: number | null): Promise<{ cl: any; fresh: boolean } | null> {
+  async function autoGive(c: any, cl: any, province: string | null, prefer: number | null, why: "new" | "back" | "province" = "new"): Promise<{ cl: any; fresh: boolean } | null> {
     const r = await d.rpc<any>("bk_support_autoassign", { p_client: cl.id, p_province: province, p_prefer: prefer });
     if (!r || r.none) return null;
     if (r.already) return { cl: r.client, fresh: false };
     const ag = r.agent, nc = r.client, reopen = prefer != null && ag.id === prefer;
     if (!(reopen && nc.group_id)) await noticeAgent(c, ag, nc, reopen ? "reopen" : "new", true);   // a linked group just gets the message itself
-    if (!reopen) await saySoon(c, nc, ag);
+    if (!reopen) await saySoon(c, nc, ag, why);
     return { cl: nc, fresh: true };
   }
 
@@ -189,12 +199,17 @@ export function makeSupport(d: Deps) {
   async function route(c: any, cl: any, before: any, p: any, kind: string, voice: boolean, text: string, msgId: number | null) {
     await d.sb.from("support_clients").update({ last_in_at: new Date().toISOString() }).eq("id", cl.id);
     if (text && isComplaint(text)) { try { await complaintAlert(c, cl, text); } catch (e) { await d.log(null, null, "error", "support_alert_failed", { error: d.errStr(e) }).catch(() => {}); } }
-    // a closed conversation opens again: back to the same employee if she still works, otherwise routed like a new one
+    // writes again after the chat was closed: a NEW conversation (owner 2026-12-05) — new code, no group, routed like a new
+    // client (may land on another employee), who sees only what came after the closing. A known province is not asked again.
+    let returning = false;
     if (cl.status === "closed") {
-      const old = await agentById(cl.agent_id);
-      const r = old?.active ? await autoGive(c, cl, null, old.id) : null;
-      if (r) cl = r.cl;
-      else { await d.sb.from("support_clients").update({ status: c.mode === "province" ? "province" : "queue", agent_id: null, group_id: null, asks: 0 }).eq("id", cl.id).eq("status", "closed"); cl = await clientBy("id", cl.id); }
+      returning = true;
+      const oldCode = cl.code, oldAgent = cl.agent_id;
+      const code = await d.rpc<string>("bk_support_new_code", {});
+      const { data: upd } = await d.sb.from("support_clients").update({ code, status: c.mode === "province" && !cl.province ? "province" : "queue", agent_id: null, group_id: null, asks: 0, history_from: cl.closed_at || new Date().toISOString() })
+        .eq("id", cl.id).eq("status", "closed").select("id");
+      if (upd?.length) await event("new_conversation", cl.id, null, { old_code: oldCode, old_agent: oldAgent });
+      cl = await clientBy("id", cl.id);
     }
     if (cl.status === "province") {
       const n = parseInt(latin(text).trim(), 10), list: string[] = c.provinces;
@@ -207,7 +222,7 @@ export function makeSupport(d: Deps) {
         return;
       }
       await d.sb.from("support_clients").update({ province: pick, status: "queue" }).eq("id", cl.id).eq("status", "province"); cl.province = pick; cl.status = "queue";
-      const r = await autoGive(c, cl, pick, null);
+      const r = await autoGive(c, cl, pick, null, "province");
       if (r?.fresh) { await forwardBacklog(r.cl, before, msgId); return; }   // the province answer itself is not passed on
       if (r) return;
       await onceNote(c, cl, c.texts.queue);
@@ -215,7 +230,8 @@ export function makeSupport(d: Deps) {
     }
     if (cl.status === "queue") {
       if (c.mode === "rr" || (c.mode === "province" && cl.province)) {
-        const r = await autoGive(c, cl, cl.province || null, null);
+        const back = returning || !!cl.history_from && new Date(cl.history_from).getTime() > new Date(cl.created_at).getTime() + 1000;   // a new conversation after a closed one
+        const r = await autoGive(c, cl, cl.province || null, null, back ? "back" : "new");
         if (r?.fresh) await forwardBacklog(r.cl, before, msgId);           // earlier messages as a list, then this one as it is (photo stays a photo)
         if (r) cl = r.cl;
       }
@@ -278,6 +294,7 @@ export function makeSupport(d: Deps) {
     const text = bodyOf(p).trim();
     const m = text.match(CODE_RE);
     let cl = await clientBy("group_id", gid);
+    if (cl && cl.status === "closed" && m) cl = null;                       // an old group whose chat ended may be linked to a new code
     if (!cl && !m) return;                                                  // not a support group: nothing at all
     const c = await cfg(); if (c.on !== true || c.failed) return;
     const sender = await phoneOf(String(p.participant || p.author || ""), String(p._data?.key?.participantPn || p._data?.author || ""));
@@ -286,13 +303,16 @@ export function makeSupport(d: Deps) {
 
     if (!cl) {
       if (!ag) { await event("unknown_group", null, null, { group: gid, sender, text: text.slice(0, 40) }); return; }
-      if (!ag.active) { await event("stopped_writes", null, ag.id, { group: gid, code: m![1] }); return; }
-      let target = await clientBy("code", m![1].toUpperCase());
+      if (!ag.active) { await event("stopped_writes", null, ag.id, { group: gid, code: latin(m![1]).toUpperCase() }); return; }
+      // a code belongs to one open conversation at a time (a closed one may carry the same digits in the history)
+      const { data: tgt } = await d.sb.from("support_clients").select("*").eq("code", latin(m![1]).toUpperCase()).neq("status", "closed").limit(1);
+      let target = tgt?.[0] || null;
       if (!target) { try { await sendText(gid, `⚠️ لا يوجد عميل بهذا الرمز. ${fm(ag, "تأكدي", "تأكد")} من الرمز في رسالة «عميل جديد».`); } catch { /* */ } return; }
       if (target.agent_id !== ag.id) {
         if (!ag.is_owner) { try { await sendText(gid, "⚠️ هذا العميل ليس من عملائك."); } catch { /* */ } await event("foreign_msg", target.id, ag.id, { group: gid, why: "not_hers" }); return; }
         target = await giveTo(c, target, ag.id, "take", true);               // the owner's number may take any client
       }
+      await d.sb.from("support_clients").update({ group_id: null }).eq("group_id", gid).eq("status", "closed").neq("id", target.id);
       await d.sb.from("support_clients").update({ group_id: gid, status: "open" }).eq("id", target.id);
       await event("link_group", target.id, ag.id, { group: gid });
       try { await sendText(gid, `✅ تم ربط هذه المجموعة بالعميل #${target.code}${target.name ? " · " + target.name : ""}${c.hide_phones ? "" : " · " + fmtPhone(target.phone)}\n${fm(ag, "اكتبي", "اكتب")} هنا وسيصل للعميل من رقم بلكون. للإنهاء: #انهاء`); } catch { /* */ }
@@ -331,15 +351,22 @@ export function makeSupport(d: Deps) {
       return;
     }
     if (!ag.active || cl.status === "held") { await event("stopped_writes", cl.id, ag.id, { group: gid }); return; }
+    if (cl.status === "closed") {
+      if (!(await seenToday(cl.id, "closed_writes", null))) {
+        await event("closed_writes", cl.id, ag.id, { group: gid });
+        try { await sendText(gid, `☑️ هذه المحادثة منتهية، ورسالتك لم تصل للعميل. إن كتب من جديد تصلك كمحادثة جديدة برمز جديد.`); } catch { /* */ }
+      }
+      return;
+    }
     if (m) {                                                                // a code in a linked group is never sent to the client
-      const same = m[1].toUpperCase() === cl.code;
+      const same = latin(m[1]).toUpperCase() === cl.code;
       try { await sendText(gid, same ? `✅ هذه المجموعة مربوطة بالعميل #${cl.code}.` : `⚠️ هذه المجموعة مربوطة بالعميل #${cl.code}. لعميل آخر ${fm(ag, "أنشئي", "أنشئ")} مجموعة جديدة.`); } catch { /* */ }
       return;
     }
     if (CLOSE_RE.test(text)) {
       await d.sb.from("support_clients").update({ status: "closed", closed_at: new Date().toISOString() }).eq("id", cl.id);
       await event("closed", cl.id, ag.id, { by: "agent" });
-      try { await sendText(gid, "☑️ أُنهيت المحادثة. إن كتب العميل من جديد تصلك رسائله هنا."); } catch { /* */ }
+      try { await sendText(gid, "☑️ أُنهيت المحادثة. إن كتب العميل من جديد تصلك كمحادثة جديدة برمز جديد."); } catch { /* */ }
       await byeIfMember(c, cl, ag);
       return;
     }
@@ -348,7 +375,6 @@ export function makeSupport(d: Deps) {
     // stored first (once per WAHA event), then sent: a retried webhook never reaches the client twice
     const rowId = await store(cl.id, "out", kind, body || null, { agent_id: ag.id, src_id: p.id ? String(p.id) : null, wa_id: String(p.id || ""), media_mime: p.media?.mimetype || null, relayed: false });
     if (rowId === null && p.id) return;
-    if (cl.status === "closed") await d.sb.from("support_clients").update({ status: "open", closed_at: null }).eq("id", cl.id);
     let mid = "", ok = true;
     try {
       if (kind === "text" || kind === "location") mid = await sendText(cid(cl.phone), body);
@@ -373,7 +399,7 @@ export function makeSupport(d: Deps) {
       const ag = r.agent, cl = r.client;
       await noticeAgent(c, ag, cl, take ? "take" : "transfer", take ? true : !!b.history);
       await tellOldGroup(r);
-      if (!take) await saySoon(c, cl, ag);
+      if (!take) await saySoon(c, cl, ag, "moved");
       return { ok: true, client: cl };
     }
     if (a === "support_media") {
@@ -443,7 +469,9 @@ export function makeSupport(d: Deps) {
     for (const cl of list || []) {
       if (cl.last_out_at && new Date(cl.last_out_at).getTime() >= new Date(cl.last_in_at).getTime()) continue;    // answered
       // waiting since the first message after the last answer (a client who keeps writing does not push it later)
-      const { data: first } = await d.sb.from("support_messages").select("created_at,body,kind").eq("client_id", cl.id).eq("dir", "in").gt("created_at", cl.last_out_at || "1970-01-01").order("created_at", { ascending: true }).limit(1);
+      const { data: shut } = await d.sb.from("support_events").select("created_at").eq("client_id", cl.id).eq("kind", "closed").order("created_at", { ascending: false }).limit(1);
+      const floor = [cl.last_out_at, shut?.[0]?.created_at].filter(Boolean).sort().pop() || "1970-01-01";
+      const { data: first } = await d.sb.from("support_messages").select("created_at,body,kind").eq("client_id", cl.id).eq("dir", "in").gt("created_at", floor).order("created_at", { ascending: true }).limit(1);
       const since = first?.[0]?.created_at; if (!since) continue;
       const waited = (now - new Date(since).getTime()) / 60_000; if (waited < min) continue;
       // alerts already sent for this wait (since its first unanswered message)
