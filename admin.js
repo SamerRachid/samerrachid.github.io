@@ -392,6 +392,10 @@ function admAddMember(opt){
     '<label class="xcheck"><input type="checkbox" id="amBotOff"><span>'+GX("botOffL")+'</span></label><div class="hintx" style="margin:-4px 0 8px">'+GX("botOffHint")+'</div>'+
     '<div class="xactions"><button type="button" class="ab ok" id="amCreate">'+GX("amCreate")+'</button><span class="xmsg" id="amMsg"></span></div><div id="amDone"></div></div></div>';
   document.body.appendChild(ov);
+  if(!document.getElementById("amDoneCss")){ var st=document.createElement("style"); st.id="amDoneCss";
+    st.textContent='.am-sent{margin:10px 0 0;font-size:14px;font-weight:700;padding:8px 10px;border-radius:8px}.am-sent.ok{background:rgba(22,163,74,.10);color:#15803D}.am-sent.no{background:rgba(217,119,6,.12);color:#B45309}'+
+      'html.adm-dark .am-sent.ok{color:#4ADE80}html.adm-dark .am-sent.no{color:#FBBF24}.am-acts{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}.am-acts .ab{min-height:44px;padding:0 18px}';
+    document.head.appendChild(st) }
   if(typeof wireOneCCPicker==="function") wireOneCCPicker("amCC");
   // the country of the account and the dial code move together (the admin may still pick another code afterwards)
   if($("#amCountry")) $("#amCountry").onchange=function(){ var c=typeof countryOf==="function"?countryOf(this.value):null; var code=c&&c.phone_code?String(c.phone_code).replace(/\D/g,""):""; var h=$("#amCC"); if(code && h){ h.value=code; if(typeof updateCCPickerZone==="function") updateCCPickerZone("amCC") } };
@@ -419,8 +423,14 @@ function admAddMember(opt){
       m.textContent="";
       $("#amDone").innerHTML='<div class="done2" style="margin-top:12px;text-align:start"><b>'+GX("amDone")+'</b><p style="margin:8px 0 0;font-size:14px">'+GX("amMemberNo")+' <b class="ltr">'+esc(d.member_no||"")+'</b> · <span class="ltr">'+esc(d.phone||"")+'</span>'+(d.agency_id?' · '+GX("amAgencyMade"):'')+'</p>'+
         '<p style="margin:8px 0 0;font-size:14px">'+GX("amPw")+' <b class="ltr" style="user-select:all;font-size:16px;letter-spacing:1px">'+esc(pw)+'</b> <button type="button" class="ab" data-ecopy="'+esc(pw)+'">'+GX("engCopy")+'</button></p>'+
-        '<div class="hintx" style="margin-top:6px">'+(send?GX("amPwSent"):GX("amPwKeep"))+'</div></div>';
+        '<p class="am-sent '+(send?'ok':'no')+'">'+(send?'✅ '+aaL({ar:"كلمة المرور أُرسلت له على واتساب.",en:"The password was sent to them on WhatsApp.",de:"Das Passwort wurde per WhatsApp gesendet."}):'⚠️ '+aaL({ar:"كلمة المرور لم تُرسل له. انسخها وأعطه إياها بنفسك.",en:"The password was NOT sent. Copy it and give it to them yourself.",de:"Das Passwort wurde NICHT gesendet. Kopieren und selbst weitergeben."}))+'</p>'+
+        '<div class="hintx" style="margin-top:4px">'+aaL({ar:"تظهر كلمة المرور هنا مرة واحدة فقط.",en:"The password is shown here once only.",de:"Das Passwort wird nur einmal angezeigt."})+'</div>'+
+        '<div class="am-acts">'+(d.id&&typeof can==="function"&&can("login_as")?'<button type="button" class="ab ok" id="amLoginAs">🔑 '+esc(ownT("loginas"))+'</button>':'')+
+        '<button type="button" class="ab" id="amClose">'+aaL({ar:"إغلاق",en:"Close",de:"Schließen"})+'</button></div></div>';
       ov.querySelectorAll("[data-ecopy]").forEach(function(b){ b.onclick=function(){ try{ navigator.clipboard.writeText(b.dataset.ecopy) }catch(e){} b.textContent="✓" } });
+      $("#amClose").onclick=close;
+      if($("#amLoginAs")) $("#amLoginAs").onclick=function(){ admLoginAs(this, d.id, (name+" "+fam).trim()) };
+      try{ $("#amDone").scrollIntoView({behavior:"smooth",block:"end"}) }catch(e5){ $("#amDone").scrollIntoView(false) }
       ["amName","amFam","amPhone","amEmail","amAgency"].forEach(function(id){ $("#"+id).value="" }); btn.disabled=false;
       ADM._uactLoaded=false; adminLoad();
     }catch(e){ btn.disabled=false; m.style.color="var(--danger)"; m.textContent=e.message||"error" } };
@@ -1761,20 +1771,7 @@ function wireAdmin(){
   if($("#agmNew")) $("#agmNew").onclick=function(){ admAgencyEdit({}) };
   if($("#agQ")) $("#agQ").oninput=function(){ var v=this.value; clearTimeout(ADM._agQT); ADM._agQT=setTimeout(function(){ ADM.agQ=v; render(); var el=$("#agQ"); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length,el.value.length) }catch(e){} } },160) };
   // open the site in a new tab signed in as this member (their listings are then posted under their own account)
-  $$("[data-uloginas]").forEach(function(e){ e.onclick=async function(){
-    if(!aaTwice(e)) return;
-    e.disabled=true;
-    // (2026-12-04) phones block a tab opened after the server answers (no longer «a tap»), and the Android app has no tabs at all:
-    // open the tab now, inside the tap, and fill it in after; when there is no tab (app / blocked) the site opens in this same page
-    var app=/BalkounApp/.test(navigator.userAgent||""), w=null;
-    if(!app){ try{ w=window.open("","_blank") }catch(x){ w=null } }
-    try{ var r=await DB.rpc("bk_admin_login_as",{p_token:ADM.token,p_user:e.dataset.uloginas}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="isadmin"?GX("delUserIsAdmin"):d.error);
-      // keep the admin's own site account aside so «إنهاء والعودة» can put it back (not when already browsing as someone)
-      try{ if(localStorage.getItem("balkoun_as_admin")!=="1"){ var mine=localStorage.getItem("balkoun_user"); if(mine) localStorage.setItem("balkoun_user_before_as",mine); else localStorage.removeItem("balkoun_user_before_as") } }catch(x){}
-      saveSession(d); try{ localStorage.setItem("balkoun_as_admin","1") }catch(x){}
-      if(w&&!w.closed){ w.location.href="/mine"; admToast(GX("uLoginAsOk").replace("{n}",e.dataset.name||"")) }
-      else { location.assign("/mine"); return } }
-    catch(err){ if(w&&!w.closed){ try{ w.close() }catch(x){} } admToast(err.message||"error","bad") } e.disabled=false } });
+  $$("[data-uloginas]").forEach(function(e){ e.onclick=function(){ admLoginAs(e, e.dataset.uloginas, e.dataset.name||"") } });
   $$("[data-udm],[data-cdm]").forEach(function(e){ e.onclick=function(){ admDirectMsg({user_id:e.dataset.udm||null, contact_id:e.dataset.cdm||null, name:e.dataset.name||""}) }});
   $$("[data-arate]").forEach(function(e){ e.onclick=function(){
     ADM.rateTarget=e.dataset.arate; ADM.rateStars=0; ADM.rateMsg=""; ADM.pwTarget=null; render() }});
@@ -4241,9 +4238,30 @@ function aaImpBar(){ var home=aaImpHome(), main=$(".acontent"); if(!home || !mai
   var w=function(tok){ ADM.mustChange=false; ADM.mustTemp=null; var home=aaImpHome(); if(home && tok!==home){ aaImpReturn(); return } return orig.apply(this,arguments) }; w._aa=true; window.admSessionEnded=w })();
 try{ if(!localStorage.getItem("balkoun_adm") && localStorage.getItem("balkoun_adm_home")){ localStorage.setItem("balkoun_adm",localStorage.getItem("balkoun_adm_home")); localStorage.removeItem("balkoun_adm_home"); localStorage.removeItem("balkoun_adm_as"); ADM.token=localStorage.getItem("balkoun_adm") } }catch(e){}
 // confirm on the button itself: the first click turns it into «اكبس مرة تانية للتأكيد» for 5 seconds
-function aaTwice(btn){ if(btn._aaSure){ clearTimeout(btn._aaT); btn._aaSure=false; if(btn._aaTxt!=null) btn.textContent=btn._aaTxt; return true }
-  btn._aaSure=true; btn._aaTxt=btn.textContent; btn.textContent=aaL({ar:"اكبس مرة تانية للتأكيد",en:"Click again to confirm",de:"Zum Bestätigen erneut klicken"});
-  btn._aaT=setTimeout(function(){ btn._aaSure=false; btn.textContent=btn._aaTxt },5000); return false }
+// open the site signed in as this member (their listings are then posted under their own account). Tap twice to confirm.
+// Used by the member list, the advertiser card's ⋯ menu and the «member added» card.
+async function admLoginAs(e, uid, name){
+  if(!uid || !aaTwice(e)) return;
+  e.disabled=true;
+  // (2026-12-04) phones block a tab opened after the server answers (no longer «a tap»), and the Android app has no tabs at all:
+  // open the tab now, inside the tap, and fill it in after; when there is no tab (app / blocked) the site opens in this same page
+  var app=/BalkounApp/.test(navigator.userAgent||""), w=null;
+  if(!app){ try{ w=window.open("","_blank") }catch(x){ w=null } }
+  try{ var r=await DB.rpc("bk_admin_login_as",{p_token:ADM.token,p_user:uid}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="isadmin"?GX("delUserIsAdmin"):d.error);
+    // keep the admin's own site account aside so «إنهاء والعودة» can put it back (not when already browsing as someone)
+    try{ if(localStorage.getItem("balkoun_as_admin")!=="1"){ var mine=localStorage.getItem("balkoun_user"); if(mine) localStorage.setItem("balkoun_user_before_as",mine); else localStorage.removeItem("balkoun_user_before_as") } }catch(x){}
+    saveSession(d); try{ localStorage.setItem("balkoun_as_admin","1") }catch(x){}
+    if(w&&!w.closed){ w.location.href="/mine"; admToast(GX("uLoginAsOk").replace("{n}",name||"")) }
+    else { location.assign("/mine"); return } }
+  catch(err){ if(w&&!w.closed){ try{ w.close() }catch(x){} } admToast(err.message||"error","bad") }
+  e.disabled=false;
+  var m=e.closest&&e.closest(".own-menu"); if(m) m.hidden=true;
+}
+// «tap twice»: the first tap asks, the second does it. In a menu item only the words change (the icon stays)
+function aaTwice(btn){ var lb=(btn.classList&&btn.classList.contains("own-mi")&&btn.lastElementChild)||btn;
+  if(btn._aaSure){ clearTimeout(btn._aaT); btn._aaSure=false; if(btn._aaTxt!=null) lb.textContent=btn._aaTxt; return true }
+  btn._aaSure=true; btn._aaTxt=lb.textContent; lb.textContent=aaL({ar:"اكبس مرة تانية للتأكيد",en:"Click again to confirm",de:"Zum Bestätigen erneut klicken"});
+  btn._aaT=setTimeout(function(){ btn._aaSure=false; lb.textContent=btn._aaTxt },5000); return false }
 function auditActLabel(a){ var k=AUDIT_ACT[a]; return k?GX(k):String(a||"").replace(/^bk_admin_/,"").replace(/_/g," ") }
 function adminAuditBody(){
   var A=ADM.audit; if(A===undefined) return '<div class="blk"><div class="in adashempty">'+t("loading")+'</div></div>';
@@ -5734,7 +5752,7 @@ function ownWire(){
     $$(".own-menu").forEach(function(x){ x.hidden=true }); $$("[data-ownmore]").forEach(function(x){ x.setAttribute("aria-expanded","false") });
     m.hidden=!open; b.setAttribute("aria-expanded",open?"true":"false"); if(open){ var f=m.querySelector(".own-mi"); if(f) f.focus() } } });
   // «ادخل بحسابه» asks «اكبس مرة تانية» on the first tap, so the list must stay open for that second tap (2026-12-04: it closed, nothing happened)
-  $$(".own-menu .own-mi").forEach(function(x){ x.addEventListener("click",function(){ if(x.hasAttribute("data-uloginas")&&x._aaSure) return; var m=x.closest(".own-menu"); if(m) m.hidden=true }) });
+  $$(".own-menu .own-mi").forEach(function(x){ x.addEventListener("click",function(){ setTimeout(function(){ if(x._aaSure || x.disabled) return; var m=x.closest(".own-menu"); if(m) m.hidden=true },0) }) });
   $$("[data-uown]").forEach(function(b){ b.onclick=function(){ ownOpenMember(b.dataset.uown,b.dataset.uact||"open") } });
   $$("[data-owncopy]").forEach(function(b){ b.onclick=function(){ admCopy(b.dataset.owncopy,ownT("copied")) } });
   $$("[data-ownlink]").forEach(function(b){ b.onclick=function(){ var p=document.querySelector('[data-ownpick="'+b.dataset.ownlink+'"]'); if(!p) return; p.hidden=!p.hidden; if(!p.hidden){ var q=p.querySelector("input"); if(q){ q.focus(); q.dispatchEvent(new Event("input")) } } } });
@@ -5749,7 +5767,7 @@ function ownWire(){
   $$("[data-ownmk]").forEach(function(b){ b.onclick=function(){ var lid=b.dataset.ownmk;
     admAddMember({phone:b.dataset.phone||"",onCreated:function(id){ if(id) ownLink(lid,id) }}) } });
   if(!window._ownDocWired){ window._ownDocWired=true;   // tap outside or Escape closes an open «⋯» list
-    document.addEventListener("click",function(e){ if(e.target.closest&&e.target.closest(".own-menu,[data-ownmore]")) return; $$(".own-menu").forEach(function(x){ if(!x.hidden){ x.hidden=true; var b=x.closest(".own").querySelector("[data-ownmore]"); if(b) b.setAttribute("aria-expanded","false") } }) });
+    document.addEventListener("click",function(e){ if(e.target && e.target.isConnected===false) return; if(e.target.closest&&e.target.closest(".own-menu,[data-ownmore]")) return; $$(".own-menu").forEach(function(x){ if(!x.hidden){ x.hidden=true; var b=x.closest(".own").querySelector("[data-ownmore]"); if(b) b.setAttribute("aria-expanded","false") } }) });
     document.addEventListener("keydown",function(e){ if(e.key!=="Escape") return; $$(".own-menu").forEach(function(x){ if(!x.hidden){ x.hidden=true; var b=x.closest(".own").querySelector("[data-ownmore]"); if(b){ b.setAttribute("aria-expanded","false"); b.focus() } } }) }) }
 }
 function ownCss(){ return '<style>'+
