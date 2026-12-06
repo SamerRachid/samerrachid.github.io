@@ -70,7 +70,14 @@ export function makeSupport(d: Deps) {
     const path = voice ? "/api/sendVoice" : /^image\/(jpeg|png|webp)/.test(mime) ? "/api/sendImage" : /^video\//.test(mime) ? "/api/sendVideo" : "/api/sendFile";
     const body: any = { session: "default", chatId, file }; if (caption && !voice) body.caption = caption.slice(0, 1000);
     if (voice) body.convert = false;
-    const j = await waha(path, { method: "POST", body: JSON.stringify(body) }, 90_000);
+    let j: any;
+    try { j = await waha(path, { method: "POST", body: JSON.stringify(body) }, 90_000); }
+    catch (e) {
+      // the plain WEBJS image cannot send a video («use devlikeapro/waha:chrome»): it still arrives, as a file to tap
+      if (path !== "/api/sendVideo" || !/chrome|422/i.test(d.errStr(e))) throw e;
+      if (!/\.\w{2,4}$/.test(file.filename)) file.filename = "video." + (mime.split("/")[1] || "mp4").replace(/[^a-z0-9]/gi, "").slice(0, 4);
+      j = await waha("/api/sendFile", { method: "POST", body: JSON.stringify(body) }, 90_000);
+    }
     return String(j?.id?._serialized || j?.id || "");
   }
   // failed = the settings could not be read: support stays out of the way and phones are never shown (hide_phones unknown)
