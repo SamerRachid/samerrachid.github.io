@@ -5804,8 +5804,8 @@ function admListingDrawer(l,ls){
   var cc=String(l.country_code||"SY").toLowerCase(), pub=(cc==="sy"?"":"/"+cc)+"/listing/"+l.id;
   var deed=D.TABU[l.tabu]?D.TABU[l.tabu][li()]:(l.tabu||"—"), cond=(D.COND&&D.COND[l.condition])?D.COND[l.condition][li()]:((D.LANDC&&D.LANDC[l.condition])?D.LANDC[l.condition][li()]:"");
   var acts='<button class="ab" data-adopen="'+l.id+'">✏️ '+t("edit")+'</button>'+
-    (l.status==="live"?'<button class="ab" data-pmopen="'+l.id+'">⭐ '+GX("pmBtn")+'</button>':'')+
-    (l.status==="live"?'<button class="ab" data-apromo="'+l.id+'">📣 '+GX("promoBtn")+'</button>':'')+
+    (l.status==="live"?'<button class="ab" data-pmopen="'+l.id+'">⭐ '+aaL({ar:"تمييز",en:"Feature",de:"Hervorheben"})+'</button>':'')+
+    (l.status==="live"?'<button class="ab" data-apromo="'+l.id+'">📣 '+aaL({ar:"ترويج",en:"Promote",de:"Bewerben"})+'</button>':'')+
     (l.status==="pending"?'<button class="ab ok" data-alive="'+l.id+'">'+t("approve")+'</button><button class="ab bad" data-areject="'+l.id+'">'+GX("rejectBtn")+'</button>':'')+
     (l.status==="rejected"?'<button class="ab ok" data-alive="'+l.id+'">'+t("approve")+'</button>':'')+
     (l.status==="hidden"?'<button class="ab ok" data-alive="'+l.id+'">'+GX("unhide")+'</button>':'')+
@@ -6055,7 +6055,7 @@ function adminSocialBody(){
   else if(s.src==="tg") destBtn='<a class="ab ok" target="_blank" rel="noopener" href="https://t.me/share/url?url='+encodeURIComponent(promoLink(l))+'&text='+encodeURIComponent(text)+'">✈️ '+GX("socialOpenTg")+'</a>';
   else destBtn='<button type="button" class="ab ok" id="socialCopyOpen">📋 '+(groupUrl?GX("socialCopyOpen"):GX("promoCopy"))+'</button>'+(groupUrl?'':'<div class="hintx">'+GX("socialNoGroupUrl")+'</div>');
   var tabBody;
-  if(s.tab==="image") tabBody=seg([["45",GX("promoFmt45")],["11",GX("promoFmt11")]],"promofmt",s.fmt)+(s.img?'<img src="'+s.img+'" class="pout"><div class="ld-acts"><a class="ab ok" download="balkoun-'+esc(l.ref||l.id)+'.png" href="'+s.img+'">⬇ '+GX("promoDownload")+'</a></div>':'<div class="hintx" id="promoBusy">'+esc(s.busy||GX("promoWorking"))+'</div>');
+  if(s.tab==="image") tabBody=seg([["45",GX("promoFmt45")],["11",GX("promoFmt11")],["916",aaL({ar:"9:16 (ستوري/ريلز)",en:"9:16 (Story/Reels)",de:"9:16 (Story/Reels)"})]],"promofmt",s.fmt)+(s.img?'<img src="'+s.img+'" class="pout"'+(s.fmt==="916"?' style="width:auto;max-width:100%;max-height:78vh;margin:0 auto"':'')+'><div class="ld-acts"><a class="ab ok" download="balkoun-'+esc(l.ref||l.id)+'.png" href="'+s.img+'">⬇ '+GX("promoDownload")+'</a></div>':'<div class="hintx" id="promoBusy">'+esc(s.busy||GX("promoWorking"))+'</div>');
   else if(s.tab==="reel") tabBody=(s.reel?'<video src="'+s.reel+'" controls playsinline class="pout"></video><div class="ld-acts"><a class="ab ok" download="balkoun-'+esc(l.ref||l.id)+'-reel.mp4" href="'+s.reel+'">⬇ '+GX("promoDownloadReel")+'</a></div>':'<div class="ld-acts"><button class="ab ok" id="promoReel">🎬 '+GX("promoReel")+'</button></div>')+(s.busy?'<div class="hintx" id="promoBusy">'+esc(s.busy)+'</div>':'');
   else tabBody='<textarea id="promoText" readonly>'+esc(text)+'</textarea>';
   return '<div class="social-page">'+
@@ -6197,25 +6197,27 @@ async function promoAssets(){ if(promoAssets._c) return promoAssets._c; try{ awa
    names the place). Returns the text block's top and the logo's bottom so the reel can place its photo counter. */
 function promoPaint(ctx,W,H,l,x,photo,opt){
   opt=opt||{}; var navy="#14213D", gold="#E6B655", sand="#CFC4AE";
+  // safe margins (9:16 story image): the app's own bars cover the top and bottom, so the logo, badge and text stay inside
+  var sT=opt.safeT||0, sB=opt.safeB||0;
   ctx.fillStyle=navy; ctx.fillRect(0,0,W,H);
   if(photo) promoCoverDraw(ctx,photo,0,0,W,H,opt.zoom||1,opt.dx||0,opt.dy||0); else { ctx.fillStyle="#0D1729"; ctx.fillRect(0,0,W,H) }
   // reel crossfade: the next photo blended over the current one, under the scrim and text
   if(opt.photo2&&opt.fade>0){ ctx.globalAlpha=Math.min(1,opt.fade); promoCoverDraw(ctx,opt.photo2,0,0,W,H,1.04,0,0); ctx.globalAlpha=1 }
   // top scrim so the logo stays legible over light/busy photos too
-  var gt=ctx.createLinearGradient(0,0,0,220); gt.addColorStop(0,"rgba(20,33,61,.6)"); gt.addColorStop(1,"rgba(20,33,61,0)"); ctx.fillStyle=gt; ctx.fillRect(0,0,W,220);
+  var gt=ctx.createLinearGradient(0,0,0,220+sT); gt.addColorStop(0,"rgba(20,33,61,.6)"); gt.addColorStop(1,"rgba(20,33,61,0)"); ctx.fillStyle=gt; ctx.fillRect(0,0,W,220+sT);
   // measure the text block first so it can sit on the footer; the bottom scrim starts just above it
   ctx.direction="rtl"; ctx.textAlign="right"; ctx.textBaseline="middle";
   var pad=Math.round(W*0.055), maxW=W-2*pad, lhgt=Math.round(W*0.075), ch=Math.round(W*0.052);
   var titleFont="800 "+Math.round(W*0.056)+"px 'Noto Kufi Arabic'"; ctx.font=titleFont; var title=promoTitle(l,x); var tl=promoWrap(ctx,title,maxW);
-  var fy=H-Math.round(W*0.06), ruleY=fy-Math.round(W*0.045), chipsY=ruleY-Math.round(W*0.03)-ch;
+  var fy=H-sB-Math.round(W*0.06), ruleY=fy-Math.round(W*0.045), chipsY=ruleY-Math.round(W*0.03)-ch;
   var priceH=opt.hidePrice?Math.round(W*0.025):Math.round(W*0.105);
   var top=chipsY-priceH-tl.length*lhgt-Math.round(W*0.012);
   var g0=top-Math.round(W*0.16), g=ctx.createLinearGradient(0,g0,0,H); g.addColorStop(0,"rgba(20,33,61,0)"); g.addColorStop((top-g0)/(H-g0),"rgba(20,33,61,.62)"); g.addColorStop(1,"rgba(20,33,61,.92)"); ctx.fillStyle=g; ctx.fillRect(0,g0,W,H-g0);
   // deal badge top-right
   var badge=l.deal==="rent"?"للإيجار":"للبيع"; ctx.font="800 "+Math.round(W*0.034)+"px 'Noto Kufi Arabic'"; var bw=ctx.measureText(badge).width+Math.round(W*0.05);
-  promoRound(ctx,W-40-bw,40,bw,Math.round(W*0.062),Math.round(W*0.031)); ctx.fillStyle=gold; ctx.fill(); ctx.fillStyle=navy; ctx.fillText(badge,W-40-Math.round(W*0.025),40+Math.round(W*0.031));
+  promoRound(ctx,W-40-bw,40+sT,bw,Math.round(W*0.062),Math.round(W*0.031)); ctx.fillStyle=gold; ctx.fill(); ctx.fillStyle=navy; ctx.fillText(badge,W-40-Math.round(W*0.025),40+sT+Math.round(W*0.031));
   // logo top-left
-  var lh=0; if(opt.logo){ var lw=Math.round(W*0.26); lh=Math.round(lw*opt.logo.height/opt.logo.width); ctx.globalAlpha=.95; ctx.drawImage(opt.logo,36,34,lw,lh); ctx.globalAlpha=1 }
+  var lh=0; if(opt.logo){ var lw=Math.round(W*0.26); lh=Math.round(lw*opt.logo.height/opt.logo.width); ctx.globalAlpha=.95; ctx.drawImage(opt.logo,36,34+sT,lw,lh); ctx.globalAlpha=1 }
   // text block
   var y=top; ctx.fillStyle="#fff"; ctx.font=titleFont;
   tl.forEach(function(ln,i){ ctx.fillText(ln,W-pad,y+lhgt/2+i*lhgt) }); y+=tl.length*lhgt+Math.round(W*0.012);
@@ -6232,16 +6234,16 @@ function promoPaint(ctx,W,H,l,x,photo,opt){
   ctx.font="700 "+Math.round(W*0.027)+"px 'Noto Kufi Arabic'"; var cx=W-pad, ch=Math.round(W*0.052);
   chips.forEach(function(c){ var w=ctx.measureText(c).width+Math.round(W*0.04); if(cx-w<pad) return; promoRound(ctx,cx-w,y,w,ch,ch/2); ctx.fillStyle=(c===deed&&/أخضر/.test(deed))?"#1f8f5f":"rgba(255,255,255,.12)"; ctx.fill(); ctx.fillStyle="#fff"; ctx.fillText(c,cx-Math.round(W*0.02),y+ch/2); cx-=w+Math.round(W*0.012) });
   // footer
-  var fy=H-Math.round(W*0.06); ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(pad,fy-Math.round(W*0.045),W-2*pad,2);
+  var fy=H-sB-Math.round(W*0.06); ctx.fillStyle="rgba(255,255,255,.14)"; ctx.fillRect(pad,fy-Math.round(W*0.045),W-2*pad,2);
   ctx.fillStyle=gold; ctx.font="800 "+Math.round(W*0.03)+"px 'Noto Kufi Arabic'"; ctx.fillText("ببلاش · بلا عمولة",W-pad,fy);
   ctx.fillStyle="#fff"; ctx.font="700 "+Math.round(W*0.03)+"px Lato, 'Noto Kufi Arabic'"; ctx.direction="ltr"; ctx.textAlign="left"; ctx.fillText("balkoun.com",pad,fy); ctx.direction="rtl"; ctx.textAlign="right";
-  return {top:top, logoBottom:34+lh};
+  return {top:top, logoBottom:34+sT+lh};
 }
 async function promoImage(l,fmt,opt){
-  opt=opt||{}; var x=promoRow(l)||{}; var W=1080, H=fmt==="11"?1080:1350; var photos=promoPhotos(l); var src0=opt.photoUrl||photos[0]; var photo=null; if(src0){ try{ photo=await promoLoadImg(src0) }catch(e){} }
+  opt=opt||{}; var x=promoRow(l)||{}; var W=1080, H=fmt==="11"?1080:fmt==="916"?1920:1350; var photos=promoPhotos(l); var src0=opt.photoUrl||photos[0]; var photo=null; if(src0){ try{ photo=await promoLoadImg(src0) }catch(e){} }
   if(src0 && !photo) throw new Error(GX("promoPhotoFail"));   // say so, rather than hand back a black card with the text on it
   var A=await promoAssets(); var c=document.createElement("canvas"); c.width=W; c.height=H; var ctx=c.getContext("2d");
-  promoPaint(ctx,W,H,l,x,photo,{logo:A.logo,hidePrice:opt.hidePrice});
+  promoPaint(ctx,W,H,l,x,photo,{logo:A.logo,hidePrice:opt.hidePrice,safeT:fmt==="916"?200:0,safeB:fmt==="916"?300:0});
   return c.toDataURL("image/png");
 }
 /* 12-second silent reel: each photo with a slow push-in, the card's text panel at the bottom, end card with the logo */
