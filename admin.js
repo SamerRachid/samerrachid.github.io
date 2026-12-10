@@ -6254,7 +6254,7 @@ async function promoReel(l,opt,onPct){
   for(var i=0;i<photos.length;i++){ try{ imgs.push(await promoLoadImg(photos[i])) }catch(e){ try{ imgs.push(await promoLoadImg(photos[i]+(photos[i].indexOf("?")>-1?"&":"?")+"r=1")) }catch(e2){} } }
   if(!imgs.length) throw new Error(GX("lfNoPhotos"));
   var A=await promoAssets();
-  var M=await import("https://cdn.jsdelivr.net/npm/mp4-muxer@5.1.3/build/mp4-muxer.min.mjs");
+  var M=await import("/vendor/mp4-muxer-5.1.3/mp4-muxer.esm.js");
   var muxer=new M.Muxer({ target:new M.ArrayBufferTarget(), video:{ codec:"avc", width:W, height:H }, fastStart:"in-memory" });
   var enc=new VideoEncoder({ output:function(chunk,meta){ muxer.addVideoChunk(chunk,meta) }, error:function(e){ throw e } });
   enc.configure({ codec:"avc1.4d0032", width:W, height:H, bitrate:7_000_000, framerate:FPS });

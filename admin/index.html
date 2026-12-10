@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-Wyxb2TcfHQ2S05sszTMYf+GPZaM+epGAS19IKKA4w8Q=' https://unpkg.com https://cdnjs.cloudflare.com https://cdn.jsdelivr.net; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com https://unpkg.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-1NVq60P+2D23iu8YD2gxH7wjJk7s91lwgrm44Noc5Wg=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -6428,7 +6428,7 @@ var ESC_EXEMPT_FNS={bk_admin_backup:1,bk_login:1,bk_register:1,bk_set_password:1
 
 /* ── Leaflet on demand ───────────────────────────────────────────────
    Most visits never open a map, so the 160KB library (plus a blocking
-   request to unpkg) is fetched only when a map container is about to
+   request) is fetched only when a map container is about to
    be initialised. Leaflet claims the global "L", which this app already
    uses for the current language, so noConflict() hands the library
    back under LeafletLib and restores our L. ── */
@@ -6449,11 +6449,11 @@ function ensureLeaflet(){
   if(_leafletPromise) return _leafletPromise;
   _leafletPromise = new Promise(function(resolve, reject){
     var css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    css.rel = "stylesheet"; css.href = "/vendor/leaflet-1.9.4/leaflet.css";
     css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="; css.crossOrigin = "";
     document.head.appendChild(css);
     var s = document.createElement("script");
-    s.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    s.src = "/vendor/leaflet-1.9.4/leaflet.js";
     s.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="; s.crossOrigin = "";
     s.onload = function(){
       var lib = window.L && window.L.noConflict ? window.L.noConflict() : window.L;
@@ -8261,8 +8261,8 @@ function isBlk(uid){ return !!uid && BLK.ids.indexOf(String(uid))>-1 }
 // the two buttons for a member who is not oneself: report, and block / unblock
 function blkButtons(uid,name,cls){ if(!uid||(USER&&String(uid)===String(USER.id))) return "";
   var I=LICON, on=isBlk(uid);
-  return '<button type="button" class="'+(cls||"")+' danger" data-rptuser="'+esc(String(uid))+'" data-name="'+esc(name||"")+'">'+I.flag+'<span>'+GX("ruBtn")+'</span></button>'+
-    '<button type="button" class="'+(cls||"")+(on?'':' danger')+'" data-blk="'+esc(String(uid))+'" data-name="'+esc(name||"")+'" data-on="'+(on?1:0)+'">'+I.ban+'<span>'+(on?GX("blkUndo"):GX("blkBtn"))+'</span></button>' }
+  return '<button type="button" class="'+(cls||"")+' danger" data-rptuser="'+esc(String(uid))+'" data-name="'+escOnce(name||"")+'">'+I.flag+'<span>'+GX("ruBtn")+'</span></button>'+
+    '<button type="button" class="'+(cls||"")+(on?'':' danger')+'" data-blk="'+esc(String(uid))+'" data-name="'+escOnce(name||"")+'" data-on="'+(on?1:0)+'">'+I.ban+'<span>'+(on?GX("blkUndo"):GX("blkBtn"))+'</span></button>' }
 async function blkToggle(uid,name,on){
   if(!USER) return needLogin("needLoginBlk",function(){ if(String(uid)!==String(USER.id)) blkToggle(uid,name,on) });
   if(on && !confirm(GX("blkQ").replace("{n}",name||t("owner")))) return;
@@ -12346,7 +12346,7 @@ function wire(){
  if($("#ownBack")) $("#ownBack").onclick=function(ev){ ev.preventDefault(); delete OWNPREV[VIEW.split(":")[1]]; render(); var p=$("#ownPanel"); if(p) p.scrollIntoView({block:"center"}) };
 
  $$("[data-byuser]").forEach(function(e){e.onclick=async function(){
-   BYUSER={id:e.dataset.byuser,name:e.dataset.name||"",rows:[]};
+   BYUSER={id:e.dataset.byuser,name:escOnce(e.dataset.name||""),rows:[]};   // dataset hands back the DECODED text (a name «<img onerror…>» comes out live): escape it again before byUserView puts it in the page (2026-12-10 XSS fix)
    VIEW="by:"+e.dataset.byuser; scrollTo(0,0); render();
    await loadByUser(e.dataset.byuser); render() }});
 
@@ -15389,7 +15389,7 @@ var SCENE3D_BUILDERS={LB:function(THREE){ return raouche3d(THREE) }};
 function ensureThree(){
   if(window.THREE) return Promise.resolve(window.THREE);
   if(_threePromise) return _threePromise;
-  _threePromise=new Promise(function(res,rej){ var sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; sc.async=true; sc.onload=function(){ window.THREE?res(window.THREE):rej(new Error("three")) }; sc.onerror=function(){ _threePromise=null; rej(new Error("three")) }; document.head.appendChild(sc) });
+  _threePromise=new Promise(function(res,rej){ var sc=document.createElement("script"); sc.src="/vendor/three-r128/three.min.js"; sc.async=true; sc.onload=function(){ window.THREE?res(window.THREE):rej(new Error("three")) }; sc.onerror=function(){ _threePromise=null; rej(new Error("three")) }; document.head.appendChild(sc) });
   return _threePromise;
 }
 function scene3dMount(){
