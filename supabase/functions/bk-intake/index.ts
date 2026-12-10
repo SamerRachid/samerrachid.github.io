@@ -1386,6 +1386,13 @@ function searchSummary(f: Record<string, any>, tax: any, lang: string): string {
   if (f.keyword) parts.push(f.keyword);
   return parts.join(ar ? " · " : " · ");
 }
+// the caller's real address: Cloudflare's cf-connecting-ip (a client cannot set it — Cloudflare refuses the request), else the
+// gateway's own sb-forwarded-for, else the LAST x-forwarded-for entry (the one the gateway appended; the first is client-written)
+function clientIp(req: Request): string | null {
+  const h = req.headers;
+  const v = (h.get("cf-connecting-ip") || h.get("sb-forwarded-for") || (h.get("x-forwarded-for") || "").split(",").map((x) => x.trim()).filter(Boolean).pop() || "").trim();
+  return v ? v.slice(0, 64) : null;
+}
 async function routeSearch(req: Request): Promise<Response> {
   const b = await req.json().catch(() => null);
   if (!b || typeof b.vid !== "string" || b.vid.length < 6) return json({ error: "bad request" }, 400);
@@ -1396,7 +1403,7 @@ async function routeSearch(req: Request): Promise<Response> {
   // vid is caller-chosen (index.html generates it client-side), so rotating it bypasses a per-vid cap alone —
   // the only limit this endpoint had before. Two more layers that a client can't rotate as freely: the
   // connecting IP, and a hard site-wide ceiling on paid Claude calls regardless of identity.
-  const ip = (req.headers.get("x-forwarded-for") || "").split(",")[0].trim() || null;
+  const ip = clientIp(req);   // security 2026-12-10: was the FIRST x-forwarded-for entry, which the caller writes himself
   const since = new Date(Date.now() - 86400_000).toISOString();
   const { count } = await sb.from("intake_log").select("id", { count: "exact", head: true }).eq("chat_id", chatId).eq("event", "search_read").gt("created_at", since);
   if ((count || 0) >= 60) return json({ error: "limit" }, 429);
@@ -2099,12 +2106,17 @@ function coordsFromUrl(u: string): { lat: number; lng: number } | null {
   }
   return null;
 }
+const MAP_FETCH_HOST = /^(?:maps\.app\.goo\.gl|goo\.gl|(?:www\.|maps\.)?google\.(?:com|[a-z]{2}|com?\.[a-z]{2}))$/i;
+function mapFetchOk(u: string): boolean {
+  try { const x = new URL(u); return x.protocol === "https:" && !x.username && !x.password && !x.port && MAP_FETCH_HOST.test(x.hostname); } catch { return false; }
+}
 async function mapLinkCoords(text: string): Promise<{ lat: number; lng: number } | null> {
   for (const raw of (text.match(MAP_URL_RE) || []).slice(0, 2)) {
     let u = raw.replace(/[)\].,،؛!]+$/, "");
     let c = coordsFromUrl(safeDecode(u)); if (c) return c;
-    if (!/maps\.app\.goo\.gl|goo\.gl\/maps/i.test(u)) continue;
+    if (!mapFetchOk(u) || !/^(maps\.app\.)?goo\.gl$/i.test(new URL(u).hostname)) continue;
     for (let i = 0; i < 5; i++) {   // the short link only says where it goes: follow the redirects (no page is loaded)
+      if (!mapFetchOk(u)) break;   // security 2026-12-10: every hop must be https on a real Google host (no «maps.app.goo.gl.evil.com», no user@host, no ports)
       let r: Response; try { r = await fetch(u, { redirect: "manual", signal: AbortSignal.timeout(5000) }); } catch { break; }
       const loc = r.headers.get("location"); try { await r.body?.cancel(); } catch { /* nothing to read */ }
       if (!loc) break;
@@ -2748,6 +2760,14 @@ async function routeVerify(req: Request): Promise<Response> {
   const b = await req.json().catch(() => null);
   if (!b || typeof b.ticket !== "string" || typeof b.secret !== "string") return json({ error: "bad request" }, 400);
   const channel = b.channel === "email" ? "email" : "wa_code";
+  // security 2026-12-10: one address may ask for at most 6 codes an hour and 20 a day (the SQL side also caps each phone),
+  // so nobody can flood a stranger's WhatsApp with codes or get Balkoun's number banned
+  const ip = clientIp(req);
+  if (ip) {
+    const cnt = async (ms: number) => (await sb.from("intake_log").select("id", { count: "exact", head: true }).eq("event", "verify_try").contains("detail", { ip }).gt("created_at", new Date(Date.now() - ms).toISOString())).count || 0;
+    if (await cnt(3600_000) >= 6 || await cnt(86400_000) >= 20) { await log(null, "verify:ip", "warn", "verify_ip_throttled", { ip }); return json({ error: "throttled" }, 429); }
+    await log(null, "verify:ip", "info", "verify_try", { ip });
+  }
   const c = await rpc<any>("bk_verify_send_claim", { p_ticket: b.ticket, p_secret: b.secret, p_channel: channel, p_email: channel === "email" ? (b.email ?? null) : null });
   if (!c?.ok) return json({ error: c?.error || "refused" }, c?.error === "badticket" ? 401 : 400);
   const logKey = c.via === "email" ? "verify:email" : "verify:" + c.phone.slice(-4);
@@ -2789,7 +2809,7 @@ async function routeAdmin(req: Request): Promise<Response> {
   const uid = await adminUid(b?.token); if (!uid) return json({ error: "unauthorised" }, 401);
   const a = String(b.action || "");
   // each action needs the admin permission that owns it (2026-10-18); read/publish check the draft through bk_admin_intake_can
-  const NEED: Record<string, string[]> = { status: ["intake", "bot_cfg"], tick: ["intake", "bot_cfg"], setup_telegram: ["bot_cfg"], waha_setup_webhook: ["bot_cfg"], test_claude: ["bot_cfg", "intake"], test_photo: ["bot_cfg", "intake"], admin_code: ["bot_cfg"], chats: ["intake"], chat: ["intake"], chat_media: ["intake"], chat_send: ["intake"], chat_hold: ["intake"], video_poster: ["listings_edit", "ads", "homepage", "projects", "storage"] };
+  const NEED: Record<string, string[]> = { status: ["intake", "bot_cfg"], tick: ["intake", "bot_cfg"], setup_telegram: ["bot_cfg"], waha_setup_webhook: ["bot_cfg"], test_claude: ["bot_cfg", "intake"], test_photo: ["bot_cfg", "intake"], admin_code: ["bot_cfg"], chats: ["intake"], chat: ["intake"], chat_media: ["intake"], chat_send: ["intake"], chat_hold: ["intake"], wa_message: ["intake"], notify_test: ["intake", "bot_cfg"], test_triage: ["bot_cfg", "intake"], video_poster: ["listings_edit", "ads", "homepage", "projects", "storage"] };
   if (NEED[a]) { let ok = false; try { ok = !!(await rpc<boolean>("bk_admin_can", { p_token: b.token, p_perms: NEED[a] })); } catch { ok = false; } if (!ok) return json({ error: "forbidden: missing permission " + NEED[a].join("|") }, 403); }
   if (a === "status") {
     const out: any = { urls: { telegram: FN_URL + "/telegram", whatsapp: FN_URL + "/whatsapp" }, telegram: { configured: !!ENV.tg }, whatsapp: { configured: !!(ENV.waToken && ENV.waPhone && ENV.waSecret), verify_set: !!ENV.waVerify }, anthropic: { configured: !!ENV.anthropic }, tick_secret: !!ENV.tick };

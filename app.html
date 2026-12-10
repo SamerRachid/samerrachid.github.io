@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-1NVq60P+2D23iu8YD2gxH7wjJk7s91lwgrm44Noc5Wg=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-mwk9ZcuckHUSa2tlmdDD8b7z3Iw6KfB03vk7NUVUcm8=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -6754,8 +6754,18 @@ function bannersConfig(){
   while(arr.length<3) arr.push({enabled:false, items:[], size:"728x90", customW:728, customH:90, gap:14, hPosition:50,
     rotationSeconds:5, transition:"fade", textEnabled:false, textSize:14, textColor:"#ffffff",
     text_ar:"", text_en:"", text_de:"", link:""});
-  return arr;
+  return arr.map(bannerNorm);
 }
+// security 2026-12-10: banners_config skips the boundary escaper and its numbers/transition go straight into style and data
+// attributes, so each one is forced to a real number (or a known transition name) before anything renders it
+function bannerNorm(c){ c=(c&&typeof c==="object")?c:{}; var o=Object.assign({},c);
+  var num=function(k,d,lo,hi,keepNull){ if(keepNull&&c[k]==null) return; var n=parseFloat(c[k]); if(!isFinite(n)) n=d; o[k]=Math.min(hi,Math.max(lo,n)) };
+  num("customW",728,10,4000); num("customH",90,10,4000); num("customWM",300,10,4000,1); num("customHM",100,10,4000,1);
+  num("gap",14,0,400); num("hPosition",50,0,100); num("hPositionM",50,0,100,1); num("vOffset",0,-3000,3000,1); num("vOffsetM",0,-3000,3000,1);
+  num("rotationSeconds",5,1,120); num("textSize",14,6,120);
+  o.transition=["fade","slide-left","slide-right","slide-up","slide-down"].indexOf(c.transition)>-1?c.transition:"fade";
+  o.items=Array.isArray(c.items)?c.items.filter(function(it){ return it&&typeof it==="object" }):[];
+  return o }
 // the banners as visitors see them: the Studio's settings, with any banner that has bookings running showing those bookings
 // (kept apart from bannersConfig(), which the Studio edits and saves — booked items must never be written into it)
 function bannersLive(){ var arr=bannersConfig().map(function(c){ return Object.assign({},c) }), paid={};
@@ -12608,7 +12618,8 @@ function wireAuth(){
      loadNotifications().then(render);
      startNotifPolling();
    }catch(e){ btn.disabled=false; btn.textContent=t("login");
-     err(e.message==="nouser"?"noUser":e.message==="badpass"?"wrongPass":e.message==="locked"?lockedMsg(e):e.message) }};
+     // security 2026-12-10: the server no longer says whether the number has an account (nouser and badpass read the same)
+     err(e.message==="nouser"||e.message==="badpass"?pickL({ar:"رقم الهاتف أو كلمة المرور غير صحيحة",en:"Wrong phone number or password",de:"Telefonnummer oder Passwort falsch",fr:"Numéro ou mot de passe incorrect"}):e.message==="locked"?lockedMsg(e):e.message) }};
  // wrapping the fields in a real <form> is what lets the browser
  // reliably offer to save the username/password, but that also means
  // its default submit behavior (a full page reload) has to be
@@ -12669,7 +12680,7 @@ function wireAuth(){
    try{
      var res=await fetch(CONFIG.supabaseUrl+"/functions/v1/bk-intake/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ticket:AU.ticket,secret:AU.secret,channel:AU.vch,email:AU.vch==="email"?AU.email:undefined})});
      var j=await res.json().catch(function(){ return {} });
-     if(!res.ok||!j.ok){ var k=j.error||"send_failed"; err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):k==="wait"?GX("vWait"):k==="limit"?GX("vSendLimit"):k==="expired"?GX("vExpired"):GX("vSendFailed")); if(!AU.wsent){ AU.vch=null; render(); err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):GX("vSendFailed")) } return }
+     if(!res.ok||!j.ok){ var k=j.error||"send_failed"; err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):k==="wait"?GX("vWait"):k==="limit"?GX("vSendLimit"):k==="throttled"?GX("vThrottled"):k==="expired"?GX("vExpired"):GX("vSendFailed")); if(!AU.wsent){ AU.vch=null; render(); err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):k==="throttled"?GX("vThrottled"):GX("vSendFailed")) } return }
      AU.wsent=true; AU.wsentAt=Date.now(); render(); var f=$('[data-otp="0"]'); if(f) f.focus();
    }catch(e){ AU.vch=null; render(); err(GX("vSendFailed")) } };
  var verifyCheck=async function(code){

@@ -1259,7 +1259,7 @@ var ESC_EXEMPT_FNS={bk_admin_backup:1,bk_login:1,bk_register:1,bk_set_password:1
 
 /* ── Leaflet on demand ───────────────────────────────────────────────
    Most visits never open a map, so the 160KB library (plus a blocking
-   request to unpkg) is fetched only when a map container is about to
+   request) is fetched only when a map container is about to
    be initialised. Leaflet claims the global "L", which this app already
    uses for the current language, so noConflict() hands the library
    back under LeafletLib and restores our L. ── */
@@ -1280,11 +1280,11 @@ function ensureLeaflet(){
   if(_leafletPromise) return _leafletPromise;
   _leafletPromise = new Promise(function(resolve, reject){
     var css = document.createElement("link");
-    css.rel = "stylesheet"; css.href = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.css";
+    css.rel = "stylesheet"; css.href = "/vendor/leaflet-1.9.4/leaflet.css";
     css.integrity = "sha256-p4NxAoJBhIIN+hmNHrzRCf9tD/miZyoHS5obTRR9BMY="; css.crossOrigin = "";
     document.head.appendChild(css);
     var s = document.createElement("script");
-    s.src = "https://unpkg.com/leaflet@1.9.4/dist/leaflet.js";
+    s.src = "/vendor/leaflet-1.9.4/leaflet.js";
     s.integrity = "sha256-20nQCchB9co0qIjJZRGuk2/Z9VM+kNiyxNV1lvTlZBo="; s.crossOrigin = "";
     s.onload = function(){
       var lib = window.L && window.L.noConflict ? window.L.noConflict() : window.L;
@@ -1329,7 +1329,10 @@ async function trashListingFiles(id){
 // admin) and that the path is the caller's own (their listing folders / their avatar; admins: any known folder), then
 // hands out a one-time upload URL. The bucket itself no longer accepts direct uploads, so nobody can fill it anonymously.
 async function storageSignedUploadUrl(path){
-  var adm = (typeof ADM!=="undefined" && ADM && ADM.token) ? ADM.token : null, tok = adm || (USER && USER.token) || null;
+  // (2026-12-06) an admin browsing the site as a member («ادخل بحسابه») uploads as that member: the files go into the member's own
+  // listing folders, which the member token may fill. With the admin token an admin without «مكتبة الوسائط» was refused (401).
+  var asMember=false; try{ asMember = !!(USER && USER.token) && localStorage.getItem("balkoun_as_admin")==="1" && !(typeof VIEW!=="undefined" && VIEW==="admin") }catch(e){}
+  var adm = (!asMember && typeof ADM!=="undefined" && ADM && ADM.token) ? ADM.token : null, tok = adm || (USER && USER.token) || null;
   if(!tok) throw new Error("unauthorised");
   var r = await fetch(CONFIG.supabaseUrl+"/functions/v1/bk-storage",{method:"POST",headers:{"Content-Type":"application/json","apikey":CONFIG.supabaseKey,"Authorization":"Bearer "+CONFIG.supabaseKey},
     body:JSON.stringify({token:tok, role:adm?"admin":"member", action:"sign-upload", path:path})});
@@ -1578,8 +1581,18 @@ function bannersConfig(){
   while(arr.length<3) arr.push({enabled:false, items:[], size:"728x90", customW:728, customH:90, gap:14, hPosition:50,
     rotationSeconds:5, transition:"fade", textEnabled:false, textSize:14, textColor:"#ffffff",
     text_ar:"", text_en:"", text_de:"", link:""});
-  return arr;
+  return arr.map(bannerNorm);
 }
+// security 2026-12-10: banners_config skips the boundary escaper and its numbers/transition go straight into style and data
+// attributes, so each one is forced to a real number (or a known transition name) before anything renders it
+function bannerNorm(c){ c=(c&&typeof c==="object")?c:{}; var o=Object.assign({},c);
+  var num=function(k,d,lo,hi,keepNull){ if(keepNull&&c[k]==null) return; var n=parseFloat(c[k]); if(!isFinite(n)) n=d; o[k]=Math.min(hi,Math.max(lo,n)) };
+  num("customW",728,10,4000); num("customH",90,10,4000); num("customWM",300,10,4000,1); num("customHM",100,10,4000,1);
+  num("gap",14,0,400); num("hPosition",50,0,100); num("hPositionM",50,0,100,1); num("vOffset",0,-3000,3000,1); num("vOffsetM",0,-3000,3000,1);
+  num("rotationSeconds",5,1,120); num("textSize",14,6,120);
+  o.transition=["fade","slide-left","slide-right","slide-up","slide-down"].indexOf(c.transition)>-1?c.transition:"fade";
+  o.items=Array.isArray(c.items)?c.items.filter(function(it){ return it&&typeof it==="object" }):[];
+  return o }
 // the banners as visitors see them: the Studio's settings, with any banner that has bookings running showing those bookings
 // (kept apart from bannersConfig(), which the Studio edits and saves — booked items must never be written into it)
 function bannersLive(){ var arr=bannersConfig().map(function(c){ return Object.assign({},c) }), paid={};
@@ -3089,8 +3102,8 @@ function isBlk(uid){ return !!uid && BLK.ids.indexOf(String(uid))>-1 }
 // the two buttons for a member who is not oneself: report, and block / unblock
 function blkButtons(uid,name,cls){ if(!uid||(USER&&String(uid)===String(USER.id))) return "";
   var I=LICON, on=isBlk(uid);
-  return '<button type="button" class="'+(cls||"")+' danger" data-rptuser="'+esc(String(uid))+'" data-name="'+esc(name||"")+'">'+I.flag+'<span>'+GX("ruBtn")+'</span></button>'+
-    '<button type="button" class="'+(cls||"")+(on?'':' danger')+'" data-blk="'+esc(String(uid))+'" data-name="'+esc(name||"")+'" data-on="'+(on?1:0)+'">'+I.ban+'<span>'+(on?GX("blkUndo"):GX("blkBtn"))+'</span></button>' }
+  return '<button type="button" class="'+(cls||"")+' danger" data-rptuser="'+esc(String(uid))+'" data-name="'+escOnce(name||"")+'">'+I.flag+'<span>'+GX("ruBtn")+'</span></button>'+
+    '<button type="button" class="'+(cls||"")+(on?'':' danger')+'" data-blk="'+esc(String(uid))+'" data-name="'+escOnce(name||"")+'" data-on="'+(on?1:0)+'">'+I.ban+'<span>'+(on?GX("blkUndo"):GX("blkBtn"))+'</span></button>' }
 async function blkToggle(uid,name,on){
   if(!USER) return needLogin("needLoginBlk",function(){ if(String(uid)!==String(USER.id)) blkToggle(uid,name,on) });
   if(on && !confirm(GX("blkQ").replace("{n}",name||t("owner")))) return;
@@ -7174,7 +7187,7 @@ function wire(){
  if($("#ownBack")) $("#ownBack").onclick=function(ev){ ev.preventDefault(); delete OWNPREV[VIEW.split(":")[1]]; render(); var p=$("#ownPanel"); if(p) p.scrollIntoView({block:"center"}) };
 
  $$("[data-byuser]").forEach(function(e){e.onclick=async function(){
-   BYUSER={id:e.dataset.byuser,name:e.dataset.name||"",rows:[]};
+   BYUSER={id:e.dataset.byuser,name:escOnce(e.dataset.name||""),rows:[]};   // dataset hands back the DECODED text (a name «<img onerror…>» comes out live): escape it again before byUserView puts it in the page (2026-12-10 XSS fix)
    VIEW="by:"+e.dataset.byuser; scrollTo(0,0); render();
    await loadByUser(e.dataset.byuser); render() }});
 
@@ -7432,7 +7445,8 @@ function wireAuth(){
      loadNotifications().then(render);
      startNotifPolling();
    }catch(e){ btn.disabled=false; btn.textContent=t("login");
-     err(e.message==="nouser"?"noUser":e.message==="badpass"?"wrongPass":e.message==="locked"?lockedMsg(e):e.message) }};
+     // security 2026-12-10: the server no longer says whether the number has an account (nouser and badpass read the same)
+     err(e.message==="nouser"||e.message==="badpass"?pickL({ar:"رقم الهاتف أو كلمة المرور غير صحيحة",en:"Wrong phone number or password",de:"Telefonnummer oder Passwort falsch",fr:"Numéro ou mot de passe incorrect"}):e.message==="locked"?lockedMsg(e):e.message) }};
  // wrapping the fields in a real <form> is what lets the browser
  // reliably offer to save the username/password, but that also means
  // its default submit behavior (a full page reload) has to be
@@ -7493,7 +7507,7 @@ function wireAuth(){
    try{
      var res=await fetch(CONFIG.supabaseUrl+"/functions/v1/bk-intake/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ticket:AU.ticket,secret:AU.secret,channel:AU.vch,email:AU.vch==="email"?AU.email:undefined})});
      var j=await res.json().catch(function(){ return {} });
-     if(!res.ok||!j.ok){ var k=j.error||"send_failed"; err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):k==="wait"?GX("vWait"):k==="limit"?GX("vSendLimit"):k==="expired"?GX("vExpired"):GX("vSendFailed")); if(!AU.wsent){ AU.vch=null; render(); err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):GX("vSendFailed")) } return }
+     if(!res.ok||!j.ok){ var k=j.error||"send_failed"; err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):k==="wait"?GX("vWait"):k==="limit"?GX("vSendLimit"):k==="throttled"?GX("vThrottled"):k==="expired"?GX("vExpired"):GX("vSendFailed")); if(!AU.wsent){ AU.vch=null; render(); err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):k==="throttled"?GX("vThrottled"):GX("vSendFailed")) } return }
      AU.wsent=true; AU.wsentAt=Date.now(); render(); var f=$('[data-otp="0"]'); if(f) f.focus();
    }catch(e){ AU.vch=null; render(); err(GX("vSendFailed")) } };
  var verifyCheck=async function(code){
@@ -10188,7 +10202,7 @@ var SCENE3D_BUILDERS={LB:function(THREE){ return raouche3d(THREE) }};
 function ensureThree(){
   if(window.THREE) return Promise.resolve(window.THREE);
   if(_threePromise) return _threePromise;
-  _threePromise=new Promise(function(res,rej){ var sc=document.createElement("script"); sc.src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"; sc.async=true; sc.onload=function(){ window.THREE?res(window.THREE):rej(new Error("three")) }; sc.onerror=function(){ _threePromise=null; rej(new Error("three")) }; document.head.appendChild(sc) });
+  _threePromise=new Promise(function(res,rej){ var sc=document.createElement("script"); sc.src="/vendor/three-r128/three.min.js"; sc.async=true; sc.onload=function(){ window.THREE?res(window.THREE):rej(new Error("three")) }; sc.onerror=function(){ _threePromise=null; rej(new Error("three")) }; document.head.appendChild(sc) });
   return _threePromise;
 }
 function scene3dMount(){
