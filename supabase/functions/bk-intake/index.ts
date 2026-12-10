@@ -224,13 +224,20 @@ async function wahaSend(phone: string, text: string, line: "main" | "notify" = "
   const url = useNotify ? ENV.wahaNotifyUrl : ENV.wahaUrl, key = useNotify ? ENV.wahaNotifyKey : ENV.wahaKey;
   if (!url || !key) throw new Error("waha not configured");
   const chatId = phone.replace(/^\+/, "") + "@c.us";
-  let r: Response;
-  try {
-    r = await fetch(url.replace(/\/$/, "") + "/api/sendText", {
-      method: "POST", headers: { "X-Api-Key": key, "Content-Type": "application/json" },
-      body: JSON.stringify({ session: useNotify ? ENV.wahaNotifySession : "default", chatId, text }),
-    });
-  } catch { throw new Error("waha send: network"); }
+  // the gateway is a small VM: while it is busy (a burst of photos) a send can fail to connect. Two more tries, a few
+  // seconds apart, before the reply counts as failed (2026-12-09: two replies to an agency were lost this way)
+  let r: Response | null = null;
+  for (let i = 0; i < 3 && !r; i++) {
+    if (i) await delay(i === 1 ? 2500 : 6000);
+    try {
+      r = await fetch(url.replace(/\/$/, "") + "/api/sendText", {
+        method: "POST", headers: { "X-Api-Key": key, "Content-Type": "application/json" },
+        body: JSON.stringify({ session: useNotify ? ENV.wahaNotifySession : "default", chatId, text }),
+        signal: AbortSignal.timeout(20_000),
+      });
+    } catch { r = null; }
+  }
+  if (!r) throw new Error("waha send: network");
   if (!r.ok) throw new Error("waha send " + r.status + " " + (await r.text()).slice(0, 300));
 }
 async function wahaStatus(): Promise<{ configured: boolean; ok?: boolean; status?: string; error?: string }> {
@@ -635,7 +642,15 @@ function dHash(img: any): string {
   let hex = ""; for (let i = 0; i < 64; i += 4) hex += parseInt(bits.slice(i, i + 4), 2).toString(16);
   return hex;
 }
-async function processPhoto(bytes: Uint8Array, wm: Wm): Promise<{ full: Uint8Array; thumb: Uint8Array; w: number; h: number; dh: string | null }> {
+// photos are decoded one at a time (2026-12-09): an agency sent 8 photos in the same half second, the 8 decodes ran together in
+// one worker, it ran out of memory (546) and every photo was lost without a log line. Waiting in line costs a few seconds.
+let _photoLine: Promise<unknown> = Promise.resolve();
+function processPhoto(bytes: Uint8Array, wm: Wm): Promise<{ full: Uint8Array; thumb: Uint8Array; w: number; h: number; dh: string | null }> {
+  const run = _photoLine.then(() => processPhotoNow(bytes, wm));
+  _photoLine = run.catch(() => null);
+  return run;
+}
+async function processPhotoNow(bytes: Uint8Array, wm: Wm): Promise<{ full: Uint8Array; thumb: Uint8Array; w: number; h: number; dh: string | null }> {
   const { Image } = await imgLib();
   const img = await Image.decode(bytes);
   if (img.width > 1200) img.resize(1200, Image.RESIZE_AUTO);
@@ -1463,6 +1478,7 @@ async function readDraft(draftId: number, opts: { quiet?: boolean } = {}) {
     const homeGovs = (Array.isArray(d.agency_govs) && d.agency_govs.length ? d.agency_govs : Array.isArray(d.user_agency_govs) ? d.user_agency_govs : []) as string[];
     const r = await readListing(c, tax, memberNo ? rawText.replace(MEMBER_NO, " ") : rawText, () => taxonomyText(tax, govSet), user, homeGovs);
     if (r.via !== "ai") await log(draftId, d.chat_id, "info", "read_" + r.via, {});
+    if (r.via !== "ai") await applyDraftFixes(draftId, d.chat_id, tax, r.fields);
     usage = r.usage; raw = r.fields; const s = settle(r.fields, tax, rawText); fields = s.fields; missing = s.missing; cost = costOf(usage, c);
     // the sender already said «تخطي»: only what cannot be skipped is still asked for
     if ((d.fields || {}).skip_ok === "1") { fields.skip_ok = "1"; missing = missing.filter((k) => hardMissing().includes(k)); }
@@ -1913,6 +1929,33 @@ async function skipMissing(m: Incoming, r: any, tt: any) {
 }
 // the sender corrected a listing published within the hour («السعر 75 ألف», «الطابق الثالث»): the original text plus the
 // correction is read again, only the facts that changed are written over the draft and the live listing; the photos stay
+// a «تصحيح …» sent while the summary was on the table joins the draft text and the whole text is read again — but the free
+// reader takes the EARLIEST type word, so «تصحيح شقة للبيع» at the end lost to «بناية من 8 طوابق» earlier in the message
+// (draft 959, 2026-12-09: the sender corrected twice and still got «بناء كامل»). Now each correction is also read on its own,
+// in order, and what it states wins; the place stays with the full read (a lone line has no governorate to place it)
+const DRAFT_FIX_RE = /^(تصحيح|تعديل|صحح|صحّح|عدل|عدّل|correction|correct|edit|fix)[\s:،,.\-]+/i;
+const DRAFT_FIX_KEYS = ["deal", "property_type", "price", "currency", "negotiable", "area_m2", "rooms", "baths", "living_rooms", "floor", "floors_total", "tabu", "condition", "furnished", "rental_period"];
+async function applyDraftFixes(draftId: number, chat: string, tax: any, f: Record<string, any>) {
+  try {
+    const { data } = await sb.from("intake_messages").select("id,text").eq("draft_id", draftId).eq("kind", "text").order("id", { ascending: true }).limit(60);
+    const won: Record<string, any> = {};
+    for (const row of data || []) {
+      const tx = latinDigits(String(row.text || "")).trim();
+      if (!DRAFT_FIX_RE.test(tx)) continue;
+      const body = tx.replace(DRAFT_FIX_RE, "").trim(); if (body.length < 3) continue;
+      const fx = freeRead(tax, body).fields;
+      for (const k of DRAFT_FIX_KEYS) if (fx[k] != null && fx[k] !== "") won[k] = fx[k];
+      if (won.price != null && !fx.currency) delete won.currency;
+    }
+    if (!Object.keys(won).length) return;
+    Object.assign(f, won);
+    // the reader's own rule, kept after a correction: a «منزل» on an upper floor or with a lift is a flat
+    if (f.property_type === "house" && +f.floor >= 1) f.property_type = "apartment";
+    const ty = (tax.types || []).find((x: any) => x.code === f.property_type);
+    if (ty) f.title = ty.ar + (f.area_m2 ? ` ${f.area_m2} م²` : "") + (f.area ? ` في ${f.area}` : f.governorate ? ` في ${f.governorate}` : "");
+    await log(draftId, chat, "info", "draft_fix_applied", { keys: Object.keys(won) });
+  } catch (e) { await log(draftId, chat, "warn", "draft_fix_failed", { error: errStr(e) }); }
+}
 const FIX_KEYS = ["deal", "property_type", "price", "currency", "negotiable", "area_m2", "rooms", "baths", "living_rooms", "floor", "floors_total", "tabu", "condition", "furnished", "rental_period", "area", "area_id", "landmark"];
 async function fixPublished(m: Incoming, r: any, tt: any) {
   const d = await rpc<any>("bk_intake_get", { p_draft: r.draft_id }); if (!d || !d.listing_id) { await reply(m.source, m.chat, tt.fixNone(r.ref || "")); return; }
@@ -2026,7 +2069,11 @@ async function verifyContact(chat: string, contact: any, from: any, lang: string
   const c = await cfg(); const t = vLang({ lang }, c);
   const remove = { reply_markup: { remove_keyboard: true } };
   const say = async (text: string) => { try { await tg("sendMessage", { chat_id: chat, text, ...remove }); } catch (e) { await log(null, chat, "warn", "reply_failed", { error: errStr(e) }); } };
-  if (contact?.user_id && from?.id && String(contact.user_id) !== String(from.id)) { await say(t.verifyOwnOnly); return; }
+  // only the sender's OWN number counts: Telegram puts user_id on a contact shared with the «share my number» button
+  // (it equals from.id). A contact typed in by hand, or someone else's card, has no user_id or another one — before
+  // 2026-12-10 a contact with no user_id was accepted, so anyone could "verify" a number that is not on Telegram
+  // (reset a member's or an admin's password, or tie their chat to someone else's account)
+  if (!contact?.user_id || !from?.id || String(contact.user_id) !== String(from.id)) { await log(null, chat, "warn", "tg_contact_not_own", { has_uid: !!contact?.user_id }); await say(t.verifyOwnOnly); return; }
   const r = await rpc<any>("bk_verify_tg_contact", { p_chat_id: chat, p_phone: String(contact?.phone_number || ""), p_tg_user_id: from?.id ? String(from.id) : null });
   if (r?.ok) await say(t.verifyOk(r.purpose));
   else if (r?.error === "mismatch") await say(t.verifyMismatch(r.tail || ""));
