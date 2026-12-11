@@ -1381,7 +1381,7 @@ function adminAgenciesBody(){
       '<tbody>'+(rows||'<tr><td colspan="6" class="lnone">'+GX("lfNone")+'</td></tr>')+'</tbody></table></div>'+drawer+'</div>' }
 async function adminLoad(){
   ADM._lpgRev=(ADM._lpgRev||0)+1; ADM._inqLoaded=false;   // «كل الإعلانات» re-reads its page after any change (2026-11-24)
-  ADM._reviewsLoaded=false; ADM._cardLogosLoaded=false; ADM._storageReportLoaded=false; ADM._anLoaded=false; ADM._uactLoaded=false; ADM._delUsersLoaded=false; ADM.delUsers=null; ADM._ldelLoaded=false; ADM.ldel=null; ADM._ldupLoaded=false; ADM.ldup=null; ADM.ldupN=null; ADM._lstatsLoaded=false; ADM._statsLoaded=false; ADM._settingsLoaded=false; ADM._alertsLoaded=false; ADM._adSlotsLoaded=false; ADM._promosLoaded=false;
+  ADM._reviewsLoaded=false; ADM._lcLoaded=false; ADM._cardLogosLoaded=false; ADM._storageReportLoaded=false; ADM._anLoaded=false; ADM._uactLoaded=false; ADM._delUsersLoaded=false; ADM.delUsers=null; ADM._ldelLoaded=false; ADM.ldel=null; ADM._ldupLoaded=false; ADM.ldup=null; ADM.ldupN=null; ADM._lstatsLoaded=false; ADM._statsLoaded=false; ADM._settingsLoaded=false; ADM._alertsLoaded=false; ADM._adSlotsLoaded=false; ADM._promosLoaded=false;
   ADM._storageUsageLoaded=false;
   ["_adminsLoaded","_agLoaded","_geoLoaded","_ikLoaded","_meLoaded","_mediaUsedLoaded","_photosLoaded","_pjLoaded","_ticketsLoaded","_vfLoaded","_wLoaded"].forEach(function(k){ ADM[k]=false }); ADM._mediaLoadedCats={};   // every page re-fetches on refresh, not only the shared data
   ADM.dangerUnlocked=false; delete ADM._setIdx; ADM._setWarm=false;
@@ -1872,6 +1872,7 @@ function wireAdmin(){
     rpcScoped("bk_admin_reviews",{p_token:ADM.token,p_country:admScope()}).then(function(r){
       if(ADM.data){ ADM.data.reviews=r||[]; render() } }).catch(function(){});
   }
+  if(ADM.tab==="dashboard") syncOwnerListings();
   if((ADM.tab==="stats"||ADM.tab==="dashboard") && !ADM._statsLoaded){
     ADM._statsLoaded=true;
     rpcScoped("bk_admin_stats",{p_token:ADM.token,p_country:admScope()}).then(function(r){
@@ -3515,6 +3516,30 @@ function kpiCard(label,cur,prev,color,sparkKey,go){
   var spark = sparkKey && ADM.an && ADM.an.series ? svgSpark(ADM.an.series, sparkKey, color||"var(--navy)") : "";
   var g=go?kpiGoOf(go):""; return '<div class="kpi'+(g?' kgo':'')+'"'+(g?' data-kgo="'+esc(g)+'" role="link" tabindex="0" title="'+esc(label)+'"':'')+'><div class="kpi-l">'+label+(g?'<span class="kgo-ar" aria-hidden="true">‹</span>':'')+'</div><div class="kpi-v ltr" '+(color?'style="color:'+color+'"':'')+'>'+fmtN(c)+'</div>'+
     (prev!==undefined && prev!==null ? '<div class="kpi-d '+(up?"up":"down")+'"><span class="ltr">'+(up?"▲":"▼")+' '+Math.abs(pct)+'%</span> <small>'+GX("vsPrev")+'</small></div>' : '')+spark+'</div>' }
+// owner-only card (2026-12-11, Samer: "only for me"): listings on the site by state. The server answers only a super admin.
+function ownerListingsCard(){
+  if(!ADM.isSuper) return "";
+  var T=function(o){ return o[L]||o.en }, c=ADM._lc;
+  var H=T({ar:"إعلانات الموقع",en:"Listings on the site",de:"Inserate auf der Seite"}), me=T({ar:"لك وحدك",en:"Only you",de:"Nur für Sie"});
+  var body;
+  if(ADM._lcErr) body='<div class="adashempty">'+esc(ADM._lcErr)+'</div>';
+  else if(!c) body='<div class="adashempty">'+t("loading")+'</div>';
+  else body='<div class="kpis olc-kpis">'+
+      kpiCard(T({ar:"منشور الآن",en:"Live now",de:"Jetzt online"}),c.live,null,"var(--navy)",null,"listings")+
+      kpiCard(T({ar:"للبيع",en:"For sale",de:"Zu verkaufen"}),c.sale,null,"var(--gold)")+
+      kpiCard(T({ar:"للإيجار",en:"For rent",de:"Zu vermieten"}),c.rent,null,"#2563EB")+
+      kpiCard(T({ar:"جديد آخر 7 أيام",en:"New, last 7 days",de:"Neu, letzte 7 Tage"}),c.new7,null,"var(--ok)")+
+      kpiCard(T({ar:"مخفي",en:"Hidden",de:"Versteckt"}),c.hidden,null,"var(--grey)")+
+      kpiCard(T({ar:"مبيوع",en:"Sold",de:"Verkauft"}),c.sold,null,"#7C3AED")+
+      kpiCard(T({ar:"موقّف مؤقتاً",en:"Paused",de:"Pausiert"}),c.paused,null,"#D97706")+
+      kpiCard(T({ar:"المجموع بقاعدة البيانات",en:"Total in the database",de:"Gesamt in der Datenbank"}),c.total,null,"var(--navy)")+
+    '</div>';
+  return '<div class="blk" id="olcBlk" style="margin-top:16px"><h3>'+esc(H)+' <span class="chip gold" style="font-size:11px;margin-inline-start:6px">🔒 '+esc(me)+'</span></h3><div class="in">'+body+'</div></div>' }
+function syncOwnerListings(force){
+  if(!ADM.isSuper || !ADM.token || (ADM._lcLoaded && !force)) return; ADM._lcLoaded=true;
+  rpcScoped("bk_admin_listing_counts",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM._lc=r||null; ADM._lcErr=""; var b=document.getElementById("olcBlk"); if(b) b.outerHTML=ownerListingsCard(); else render() })
+    .catch(function(e){ ADM._lc=null; ADM._lcErr=(e&&e.message)||"error"; var b=document.getElementById("olcBlk"); if(b) b.outerHTML=ownerListingsCard() });
+}
 function kpiGrid(an,full){
   var k=an.kpi||{};
   return '<div class="kpis">'+
@@ -3557,7 +3582,7 @@ function adminDashboardBody(s){
   var due=ADM._promoDue||[];
   var dueBlock=due.length?'<div class="blk" style="margin-top:16px"><h3>📣 '+GX("socialDueH")+' <span class="n">'+due.length+'</span></h3><div class="in"><div class="onlinelist">'+
     due.slice(0,8).map(function(p){ return '<a class="onlinerow" data-socialduegoto="'+p.listing_id+'">'+(p.cover?'<img src="'+esc(p.cover)+'" style="width:28px;height:28px;object-fit:cover;border-radius:6px;margin-inline-end:6px">':'')+'<span style="font-size:13px">'+esc(p.ref||p.listing_id)+(p.gov?' · '+esc(p.gov):'')+'</span><span class="ltr" style="margin-inline-start:auto;color:var(--light);font-size:11px">'+when(p.due_at)+'</span></a>' }).join("")+'</div></div></div>':'';
-  return head+kpiGrid(an,false)+scopeCountriesBlocks(an)+dueBlock+
+  return head+kpiGrid(an,false)+ownerListingsCard()+scopeCountriesBlocks(an)+dueBlock+
     '<div class="blk" style="margin-top:16px"><h3>'+GX("chVisits")+'</h3><div class="in">'+svgLine(an.series,["views","visitors"],["#14213D","#2563EB"],[GX("kViews"),GX("kVisitors")])+'</div></div>'+
     '<div class="agrid2" style="margin-top:16px">'+
       '<div class="blk"><h3>'+GX("topListingsH")+'<button class="ab" data-atab="stats" style="margin-inline-start:auto">'+t("openFullAnalytics")+'</button></h3><div class="in" style="padding:0">'+topListingsTable(an,6)+'</div></div>'+
@@ -3583,7 +3608,7 @@ function adminDashboardLite(s){
   var alerts=(ADM.alerts&&ADM.alerts.length)?'<div class="blk" style="margin-top:16px"><h3>'+t("recentAlertsH")+'</h3><div class="in"><div class="onlinelist">'+ADM.alerts.slice(0,8).map(function(n){
       var lbl=n.title==="new_feedback"?t("newFeedbackAlert"):n.title==="new_report"?t("newReportAlert"):n.title;
       return '<a class="onlinerow" data-goto="'+esc((n.link||"").replace("/#/admin:",""))+'"><span class="onlinedot" style="background:'+(n.is_read?"var(--light)":"var(--danger)")+'"></span><span style="font-size:13px">'+esc(lbl)+'</span><span class="ltr" style="margin-inline-start:auto;color:var(--light);font-size:11px">'+when(n.created_at)+'</span></a>' }).join("")+'</div></div></div>':'';
-  return admScopeNote()+'<div class="blk"><h3>'+(W[L]||W.en)+'</h3><div class="in">'+list+'</div></div>'+alerts }
+  return admScopeNote()+ownerListingsCard()+'<div class="blk"><h3>'+(W[L]||W.en)+'</h3><div class="in">'+list+'</div></div>'+alerts }
 // "on the site now": members + guests whose tab pinged within 5 minutes (visitor_presence); polled with the alerts
 function visitorsNowBlock(){
   var v=ADM.vis;
@@ -4541,7 +4566,7 @@ function admResetScope(){   // everything that was loaded for one country scope 
   ADM.mapsPick=null; ADM._areasMap=null; ADM._areasMapLoaded=false; ADM.mapsQ=""; ADM.mapsView="areas"; ADM.mapsPage=1; ADM._listingsMapStatus=null; ADM._listingsMapStatusLoading=false; ADM.mapsFallbackOn=null;
   ADM._ikLoaded=false; ADM.ik=null; ADM._ticketsLoaded=false; ADM.tickets=null; ADM._vfLoaded=false; ADM.vf=undefined; ADM._reviewsLoaded=false; ADM._uactLoaded=false; ADM.uact=null; ADM._delUsersLoaded=false; ADM.delUsers=null; ADM._ldelLoaded=false; ADM.ldel=null; ADM._ldupLoaded=false; ADM.ldup=null; ADM.ldupN=null; ADM._lstatsRange=null;
   ADM._photosLoaded=false; ADM.photosList=null;
-  ADM._statsLoaded=false; ADM.stats=null; ADM._anLoaded=false; ADM.an=null; ADM.anErr=null; ADM._lstatsLoaded=false; ADM.lstats=null;
+  ADM._statsLoaded=false; ADM.stats=null; ADM._lcLoaded=false; ADM._lc=null; ADM._anLoaded=false; ADM.an=null; ADM.anErr=null; ADM._lstatsLoaded=false; ADM.lstats=null;
   ADM._promosLoaded=false; ADM.promos=null; ADM._wLoaded=false; ADM_W=null; ADM._pjLoaded=false; ADM_PJ=null; ADM._agLoaded=false; ADM_AG=null; ADM._engDays=null; ADM.eng=null; ADM.todo=null;
   ADM._geoLoaded=false; ADM.adSlots=null; ADM._adSlotsLoaded=false;
   ADM._cpgContactsLoaded=false; ADM.cpgContacts=null; ADM._cpgCampaignsLoaded=false; ADM.cpgCampaigns=null;

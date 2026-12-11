@@ -3042,7 +3042,9 @@ Deno.serve(async (req: Request) => {
     if (route === "whatsapp") return await routeWhatsApp(req);
     if (route === "waha" && req.method === "POST") return await routeWahaIncoming(req);
     if (route === "web" && req.method === "POST") return await routeWeb(req);
-    if (route === "search" && req.method === "POST") return await routeSearch(req);
+    // closed 2026-12-11 (owner): the site's search box reads queries for free in the browser (qfSearchRead) since 2026-11-09;
+    // this paid AI route had no caller left and only cost money if someone hit it directly. routeSearch() is kept for a revert.
+    if (route === "search") return json({ error: "gone" }, 410);
     if (route === "verify" && req.method === "POST") return await routeVerify(req);
     if (route === "tick" && req.method === "POST") return await routeTick(req);
     if (route === "admin" && req.method === "POST") return await routeAdmin(req);
