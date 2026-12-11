@@ -2730,6 +2730,9 @@ async function routeWeb(req: Request): Promise<Response> {
   if (!b || typeof b.token !== "string" || b.token.length < 20) return json({ error: "unauthorised" }, 401);
   const uid = await rpc<string | null>("bk_member_uid", { p_token: b.token }); if (!uid) return json({ error: "unauthorised" }, 401);
   const c = await cfg(); if (c.intake_enabled === false) return json({ error: "off" }, 403);
+  // 2026-12-11 (owner: "no more AI"): the post page reads pasted text for free in the browser; this paid read answers only
+  // while the panel's paste-box mode is really set to AI (the site calls it only then), so nobody can run up the bill directly
+  if (c.intake_qf_mode !== "ai") return json({ error: "off" }, 403);
   const text = String(b.text || "").trim().slice(0, 6000); if (text.length < 10) return json({ error: "short" }, 400);
   const { count } = await sb.from("intake_log").select("id", { count: "exact", head: true }).eq("chat_id", "web:" + uid).eq("event", "web_read").gt("created_at", new Date(Date.now() - 86400_000).toISOString());
   if ((count || 0) >= 40) return json({ error: "limit" }, 429);
