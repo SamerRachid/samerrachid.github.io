@@ -1179,7 +1179,7 @@ function areaGuards(fields: Record<string, any>, missing: string[], raw: Record<
   const g = (tax.governorates || []).find((x: any) => x.id === fields.governorate_id);
   const a = g ? (g.areas || []).find((x: any) => x[0] === fields.area_id) : null;
   const said = norm(rawText), names = [fields.area, a ? a[2] : ""].filter(Boolean).map(norm);
-  const drop = () => { delete fields.area; delete fields.area_id; if (g && (g.areas || []).length && !fields.landmark && !missing.includes("area")) missing.push("area"); };
+  const drop = () => { delete fields.area; delete fields.area_id; };   // the area is optional (owner 2026-12-15)
   if (areaIsNoun(fields.area, rawText, g ? [g.ar] : [])) { out.push({ event: "area_is_noun", detail: { picked: fields.area } }); drop(); return out; }
   // a short name (≤ 4 letters without ال) must be written as a word of its own — «البلد» does not vouch for «البل», «كفر
   // سوسة» not for «كفر» — with ال / و / ب / ل / عال glued on and anything but a letter after it («الامين100الف»). Longer
@@ -1277,9 +1277,8 @@ function settle(f: Record<string, any>, tax: any, rawText?: string) {
   if (!["sale", "rent"].includes(out.deal)) missing.push("deal");
   if (!out.property_type) missing.push("property_type");
   if (!out.governorate_id) missing.push("governorate");
-  // the neighbourhood: asked for only when the message names no place at all; an unknown place rides along as the
-  // landmark (owner's rule: a missing area must never block the sender — the admin adds it from the suggestions list)
-  else if (!out.area_id && (g.areas || []).length && !out.landmark) missing.push("area");
+  // the neighbourhood and the landmark are both optional (owner 2026-12-15, same as the site's post form): a message
+  // with only the governorate publishes; an unknown place still rides along as the landmark
   // price and deed are optional (owner's rule, 2026-10-02): no price → "السعر عند التواصل", no deed word → nothing shown
   // the size is required for a sale only: never for any rental (owner, 2026-11-01 — it was farms and chalets before)
   if (!out.area_m2 && out.deal !== "rent") missing.push("area_m2");
@@ -1585,7 +1584,7 @@ async function readDraft(draftId: number, opts: { quiet?: boolean } = {}) {
         fields.governorate = g.ar; fields.governorate_id = g.id; missing = missing.filter((m) => m !== "governorate");
         const want = raw.area || fields.landmark || ""; const a = want ? findArea(g, want) : null;
         if (a) { fields.area = a[1]; fields.area_id = a[0]; if (fields.landmark && norm(fields.landmark) === norm(a[1])) delete fields.landmark; missing = missing.filter((m) => m !== "area"); }
-        else { if (!fields.landmark && want) fields.landmark = want; if ((g.areas || []).length && !fields.landmark && !missing.includes("area")) missing.push("area"); }
+        else { if (!fields.landmark && want) fields.landmark = want; }
         await log(draftId, d.chat_id, "info", "gov_defaulted", { governorate: g.ar, from: govs.length === 1 ? "agency_single_gov" : "area_match", area: fields.area || null });
       }
     }
