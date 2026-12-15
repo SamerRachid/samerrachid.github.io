@@ -956,6 +956,7 @@ window.__BK_LANG={lang:"de",t:{"D":[[["I18N"],"de",{"buy": "Kaufen","rent": "Mie
 [["secTop"],"de","Nach oben",0],
 [["priceOnRequest"],"de","Preis auf Anfrage",0],
 [["areaSearchPH"],"de","🔍 Anfangsbuchstaben des Gebiets…",0],
+[["fieldReq"],"de","Pflichtfeld",0],
 [["areaFreeHint"],"de","Optional. Gebiet unbekannt oder nicht gefunden? Leer lassen und Straße oder nächsten Orientierungspunkt ins nächste Feld schreiben.",0],
 [["areaMoved"],"de","«{x}» steht nicht in unserer Liste — ins Feld «Straße / Orientierungspunkt» verschoben; es erscheint im Titel Ihrer Anzeige.",0],
 [["lmFreePH"],"de","z. B. hinter der Al-Rahman-Moschee",0],

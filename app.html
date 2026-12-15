@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-mpkQaByq6lGnKCdrjMk+79OryniKy3RstAgR7srhtgE=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-23m4n3nZGepQMkeL590KSOyfRfYDER8fwVRh6XrFqgc=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -642,6 +642,14 @@ html.js .rv.in{opacity:1;transform:none}
 .bar2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 18px;position:sticky;bottom:12px;box-shadow:0 -2px 14px rgba(20,33,61,.09)}
 .bar2 .msg{flex:1 1 160px}.bar2 .gh{width:auto;padding:10px 18px;margin:0;border-radius:6px}   /* cancel sits beside save, not on its own full-width row */
 .bar2 .msg{font-size:13px;color:var(--grey);margin-inline-end:auto}
+.bar2 .msg .msgjump{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html body .bar2 #pub.pubmiss{opacity:.62}
+html body .fl.fmiss>label{color:#FF8A80!important}
+html body .fl input.fmissel:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),html body .fl select.fmissel,html body .fl textarea.fmissel{border-color:#FF8A80!important;box-shadow:0 0 0 3px rgba(255,138,128,.25)!important;outline-color:#FF8A80!important}
+html body .fl .pick.fmissel{outline:2px solid #FF8A80;outline-offset:5px;border-radius:10px;box-shadow:none!important}
+.fmiss-t{color:#FF8A80;font-size:12.5px;font-weight:700;margin-top:6px}
+.fl.fmiss-pulse{animation:fmisspulse .7s ease-out 1}@keyframes fmisspulse{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@media (prefers-reduced-motion:reduce){.fl.fmiss-pulse{animation:none}}
 .btn-n{background:var(--navy);color:#fff;border:none;padding:11px 26px;border-radius:6px;font-weight:600;font-size:15px;cursor:pointer}
 footer{background:var(--navy);color:rgba(255,255,255,.72);padding:36px 0 42px;font-size:13px;margin-top:26px}
 footer a{cursor:pointer}footer a:hover{color:var(--gold)}
@@ -8956,43 +8964,67 @@ function areaCombo(as){
 }
 
 function checkPost(){
- var need=[],v=function(id){return ($("#"+id)||{}).value||""};
+ var need=[],needAt=[],v=function(id){return ($("#"+id)||{}).value||""};
+ var add=function(lbl,id){ need.push(lbl); needAt.push(id) };   // each missing field with the element to colour red and jump to
  var telPrev=$("#telPreview");
  if(telPrev){
    var dRaw=v("ptel").replace(/\D/g,"");
    var ccRaw=v("pcc")||(USER&&USER.phone?ccOf(USER.phone):phoneCC());
    telPrev.textContent = dRaw ? ("→ +"+ccRaw+" "+dRaw) : "";
  }
- if((!v("pa") || v("pa")==="__other__") && v("plm").trim().length<3) need.push(GX("needPlace"));   // 2026-12-14: the area or, without one, the street / nearest landmark
+ // the area and the street / nearest landmark are both optional (owner 2026-12-15); only the governorate is required
  var isLand = secOf(v("ptype"))==="land", isHomes = secOf(v("ptype"))==="homes";
  var isRent = ($('input[name=dl]:checked')||{}).value==="rent";
  // the size is required for a sale only (owner 2026-11-01: never for any rental)
- if(!isRent && !(+v("pm2")>0)) need.push(t("areaM"));
+ if(!isRent && !(+v("pm2")>0)) add(t("areaM"),"pm2");
  var m2Lbl=$("#pm2")&&$("#pm2").closest(".fl")&&$("#pm2").closest(".fl").querySelector("label"); if(m2Lbl) m2Lbl.classList.toggle("req",!isRent);
  // rooms, baths and condition are optional on the site (owner, 2026-10-15); a missing condition is published as the
  // bot does it: «سليم» for a home or shop, «فارغة» for land
  // the deed and the price are optional (2026-10-02): a listing without them publishes with "السعر عند التواصل" and no deed pill
  // the description is optional too (owner, 2026-10-15): an empty or short one is completed from the listing's own facts
  // at publish (the database keeps its 30-character minimum)
- if(priceReq() && !(+v("pp")>0)) need.push(t("price"));
+ if(priceReq() && !(+v("pp")>0)) add(t("price"),"pp");
  // a typed price must be a real one: at least PRICE_MIN after a per-metre / per-dunam price is multiplied out
  if(+v("pp")>0 && $("#ppm")){ var totUsd=toUsdFrom(priceTotal(v("pp"), perOf("pper"), (parseFloat(v("pm2"))||0)*(parseInt(v("pUnit"),10)||1)), v("pcur"));
-   if(perOf("pper")==="whole" || (parseFloat(v("pm2"))||0)>0){ if(priceMinBad(totUsd, isRent)){ need.push(t("price")); var pmEl=$("#ppm"); pmEl.textContent=GX("priceMinMsg").replace("{min}",PRICE_MIN[isRent?"rent":"sale"]); pmEl.style.color="var(--danger)" } } }
- if(tabuReq() && !isRent && !$('input[name=tb2]:checked')) need.push(t("deed"));   // owner 2026-11-01: no sale without its deed (rent has none)
+   if(perOf("pper")==="whole" || (parseFloat(v("pm2"))||0)>0){ if(priceMinBad(totUsd, isRent)){ add(t("price"),"pp"); var pmEl=$("#ppm"); pmEl.textContent=GX("priceMinMsg").replace("{min}",PRICE_MIN[isRent?"rent":"sale"]); pmEl.style.color="var(--danger)" } } }
+ if(tabuReq() && !isRent && !$('input[name=tb2]:checked')) add(t("deed"),"ptabu");   // owner 2026-11-01: no sale without its deed (rent has none)
  var needPh = 0;   // photos and videos are optional (listings with photos get more views; the hint says so)
- if(NEW.photos.length<needPh)need.push(t("photos"));
+ if(NEW.photos.length<needPh) add(t("photos"),"drop");
  // the number after the country code: 9 digits for Syria (+963 9xx…), 7–8 elsewhere (Lebanon +961 70 123456 / 3 123456);
  // a leading 0 typed out of habit does not count (owner, 2026-10-22: a Lebanese number was refused as «missing»)
  var telCC=v("pcc")||(USER&&USER.phone?ccOf(USER.phone):phoneCC()), telD=phoneNat(telCC,v("ptel")), telBad=phoneLenMsg(telCC,telD);
- if(telBad) need.push(t("tel"));
+ if(telBad) add(t("tel"),"ptel");
  if(telPrev && v("ptel").replace(/\D/g,"")){ telPrev.style.color=telBad?"var(--danger)":""; if(telBad) telPrev.textContent=telBad }
  [["k1",true],["k2",!!v("pg")||true],["k3",!!v("pm2")||isRent],
   ["k4",isRent||!!$('input[name=tb2]:checked')],["k5",NEW.photos.length>=needPh],["k6",!!v("pp")]]
   .forEach(function(p){var e=$("#"+p[0]); if(e)e.classList.toggle("done",p[1])});
+ window._postNeed=needAt.slice(); postMarkMiss(needAt);
  var m=$("#msg"),b=$("#pub"); if(!m)return;
- if(need.length){m.className="msg bad";m.textContent=t("missing")+" "+need.slice(0,3).join("، ")+(need.length>3?" …":"");
-   b.disabled=true;b.style.opacity=".45"}
- else{m.className="msg";m.textContent=t("ready");b.disabled=false;b.style.opacity="1"}}
+ // owner 2026-12-15: the button stays pressable; pressing it with a required field missing colours that field red and
+ // takes the visitor straight to it, and every name in the «ناقص:» line jumps to its field too
+ if(need.length){m.className="msg bad";var mh=esc(t("missing"))+" "+need.slice(0,3).map(function(l,i){ return '<button type="button" class="msgjump" data-pj="'+needAt[i]+'">'+esc(l)+'</button>' }).join("، ")+(need.length>3?" …":"");
+   if(m.innerHTML!==mh) m.innerHTML=mh;   // same line → leave it: a field losing focus re-checks mid-click, and a redrawn link would swallow that click
+   b.disabled=false;b.classList.add("pubmiss");b.style.opacity=""}
+ else{m.className="msg";m.textContent=t("ready");b.disabled=false;b.classList.remove("pubmiss");b.style.opacity="1"}}
+// red frame + «هذا الحقل مطلوب» on each required field still missing — only after the first try to publish, so a half-filled
+// form is not all red while the visitor is still typing
+function postMarkMiss(ids){
+ $$(".fl.fmiss").forEach(function(f){ f.classList.remove("fmiss"); $$(".fmiss-t",f).forEach(function(x){ x.parentNode.removeChild(x) }) }); $$(".fmissel").forEach(function(e){ e.classList.remove("fmissel") });
+ if(!NEW.tried) return;
+ (ids||[]).forEach(function(id){ var el=$("#"+id), fl=el&&(el.closest(".fl")||el.closest(".blk")); if(!fl||fl.classList.contains("fmiss")) return;
+   fl.classList.add("fmiss"); el.classList.add("fmissel");   // only the missing control itself goes red (not the currency or the phone code next to it)
+   if(id==="pp" && +(el.value)>0) return;   // a price under the minimum: the line under the price already says why
+   var d=document.createElement("div"); d.className="fmiss-t"; d.textContent=GX("fieldReq");
+   var w=el; while(w.parentNode && w.parentNode!==fl) w=w.parentNode; fl.insertBefore(d, w.nextSibling) }) }   // right under the field, above its hints
+function postJump(id){
+ var el=$("#"+id); if(!el) return; var fl=el.closest(".fl")||el;
+ var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ fl.scrollIntoView({behavior:still?"auto":"smooth", block:"center"});
+ setTimeout(function(){ var f=el.matches("input,select,textarea")?el:el.querySelector("input,select,textarea,button");
+   try{ if(f) f.focus({preventScroll:true}) }catch(e){}
+   fl.classList.remove("fmiss-pulse"); void fl.offsetWidth; fl.classList.add("fmiss-pulse") }, still?0:380) }
+if(!window._pjWired){ window._pjWired=true; document.addEventListener("click",function(e){ var j=e.target.closest&&e.target.closest("[data-pj]"); if(!j) return;
+  e.preventDefault(); NEW.tried=true; checkPost(); postJump(j.dataset.pj) }) }
 
 // the order bar under photo i of n: move earlier / later and «make it the cover»; the first photo shows «cover»
 function shotOrd(i, n){
@@ -14006,6 +14038,7 @@ async function loadMyListings(){
 }
 
 async function savePost(){
+  checkPost(); if(window._postNeed && window._postNeed.length){ NEW.tried=true; checkPost(); postJump(window._postNeed[0]); return }   // a press with a required field missing goes to it
   var val=function(id){var e=$("#"+id);return e?e.value:""};
   var btn=$("#pub"); btn.disabled=true; btn.textContent=t("saving");
   NEW.photoErr=""; NEW.okPhotos=0; NEW.tryPhotos=NEW.photos.length;
@@ -16341,6 +16374,7 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   secTop:{ar:"إلى الأعلى",en:"Back to top",de:"Nach oben"},
   priceOnRequest:{ar:"السعر عند التواصل",en:"Price on request",de:"Preis auf Anfrage",fr:"Prix sur demande"},
   areaSearchPH:{ar:"🔍 اكتب أول حروف الحي أو القرية…",en:"🔍 Type the first letters of the area…",de:"🔍 Anfangsbuchstaben des Gebiets…",fr:"🔍 Premières lettres du quartier…"},
+  fieldReq:{ar:"هذا الحقل مطلوب",en:"This field is required",de:"Pflichtfeld",fr:"Champ obligatoire"},
   areaFreeHint:{ar:"اختياري. لا تعرف اسم الحي أو لم تجده؟ اتركه فارغاً واكتب الشارع أو أقرب معلم في الحقل التالي.",en:"Optional. Don't know the area or can't find it? Leave it empty and write the street or nearest landmark in the next field.",de:"Optional. Gebiet unbekannt oder nicht gefunden? Leer lassen und Straße oder nächsten Orientierungspunkt ins nächste Feld schreiben.",fr:"Facultatif. Quartier inconnu ou introuvable ? Laissez vide et écrivez la rue ou le repère le plus proche dans le champ suivant."},
   areaMoved:{ar:"«{x}» غير موجودة في قائمتنا — نقلناها إلى حقل «أقرب معلم أو شارع» وستظهر في عنوان إعلانك.",en:"«{x}» is not in our list — we moved it to the landmark / street field and it will show in your listing's title.",de:"«{x}» steht nicht in unserer Liste — ins Feld «Straße / Orientierungspunkt» verschoben; es erscheint im Titel Ihrer Anzeige.",fr:"«{x}» n'est pas dans notre liste — déplacé dans le champ « rue / repère » ; il apparaîtra dans le titre de l'annonce."},
   lmFreePH:{ar:"مثال: خلف جامع الرحمن، شارع النيل",en:"e.g. behind Al-Rahman mosque, Nile St.",de:"z. B. hinter der Al-Rahman-Moschee",fr:"ex. derrière la mosquée Al-Rahman"},

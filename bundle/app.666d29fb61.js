@@ -3776,43 +3776,67 @@ function areaCombo(as){
 }
 
 function checkPost(){
- var need=[],v=function(id){return ($("#"+id)||{}).value||""};
+ var need=[],needAt=[],v=function(id){return ($("#"+id)||{}).value||""};
+ var add=function(lbl,id){ need.push(lbl); needAt.push(id) };   // each missing field with the element to colour red and jump to
  var telPrev=$("#telPreview");
  if(telPrev){
    var dRaw=v("ptel").replace(/\D/g,"");
    var ccRaw=v("pcc")||(USER&&USER.phone?ccOf(USER.phone):phoneCC());
    telPrev.textContent = dRaw ? ("→ +"+ccRaw+" "+dRaw) : "";
  }
- if((!v("pa") || v("pa")==="__other__") && v("plm").trim().length<3) need.push(GX("needPlace"));   // 2026-12-14: the area or, without one, the street / nearest landmark
+ // the area and the street / nearest landmark are both optional (owner 2026-12-15); only the governorate is required
  var isLand = secOf(v("ptype"))==="land", isHomes = secOf(v("ptype"))==="homes";
  var isRent = ($('input[name=dl]:checked')||{}).value==="rent";
  // the size is required for a sale only (owner 2026-11-01: never for any rental)
- if(!isRent && !(+v("pm2")>0)) need.push(t("areaM"));
+ if(!isRent && !(+v("pm2")>0)) add(t("areaM"),"pm2");
  var m2Lbl=$("#pm2")&&$("#pm2").closest(".fl")&&$("#pm2").closest(".fl").querySelector("label"); if(m2Lbl) m2Lbl.classList.toggle("req",!isRent);
  // rooms, baths and condition are optional on the site (owner, 2026-10-15); a missing condition is published as the
  // bot does it: «سليم» for a home or shop, «فارغة» for land
  // the deed and the price are optional (2026-10-02): a listing without them publishes with "السعر عند التواصل" and no deed pill
  // the description is optional too (owner, 2026-10-15): an empty or short one is completed from the listing's own facts
  // at publish (the database keeps its 30-character minimum)
- if(priceReq() && !(+v("pp")>0)) need.push(t("price"));
+ if(priceReq() && !(+v("pp")>0)) add(t("price"),"pp");
  // a typed price must be a real one: at least PRICE_MIN after a per-metre / per-dunam price is multiplied out
  if(+v("pp")>0 && $("#ppm")){ var totUsd=toUsdFrom(priceTotal(v("pp"), perOf("pper"), (parseFloat(v("pm2"))||0)*(parseInt(v("pUnit"),10)||1)), v("pcur"));
-   if(perOf("pper")==="whole" || (parseFloat(v("pm2"))||0)>0){ if(priceMinBad(totUsd, isRent)){ need.push(t("price")); var pmEl=$("#ppm"); pmEl.textContent=GX("priceMinMsg").replace("{min}",PRICE_MIN[isRent?"rent":"sale"]); pmEl.style.color="var(--danger)" } } }
- if(tabuReq() && !isRent && !$('input[name=tb2]:checked')) need.push(t("deed"));   // owner 2026-11-01: no sale without its deed (rent has none)
+   if(perOf("pper")==="whole" || (parseFloat(v("pm2"))||0)>0){ if(priceMinBad(totUsd, isRent)){ add(t("price"),"pp"); var pmEl=$("#ppm"); pmEl.textContent=GX("priceMinMsg").replace("{min}",PRICE_MIN[isRent?"rent":"sale"]); pmEl.style.color="var(--danger)" } } }
+ if(tabuReq() && !isRent && !$('input[name=tb2]:checked')) add(t("deed"),"ptabu");   // owner 2026-11-01: no sale without its deed (rent has none)
  var needPh = 0;   // photos and videos are optional (listings with photos get more views; the hint says so)
- if(NEW.photos.length<needPh)need.push(t("photos"));
+ if(NEW.photos.length<needPh) add(t("photos"),"drop");
  // the number after the country code: 9 digits for Syria (+963 9xx…), 7–8 elsewhere (Lebanon +961 70 123456 / 3 123456);
  // a leading 0 typed out of habit does not count (owner, 2026-10-22: a Lebanese number was refused as «missing»)
  var telCC=v("pcc")||(USER&&USER.phone?ccOf(USER.phone):phoneCC()), telD=phoneNat(telCC,v("ptel")), telBad=phoneLenMsg(telCC,telD);
- if(telBad) need.push(t("tel"));
+ if(telBad) add(t("tel"),"ptel");
  if(telPrev && v("ptel").replace(/\D/g,"")){ telPrev.style.color=telBad?"var(--danger)":""; if(telBad) telPrev.textContent=telBad }
  [["k1",true],["k2",!!v("pg")||true],["k3",!!v("pm2")||isRent],
   ["k4",isRent||!!$('input[name=tb2]:checked')],["k5",NEW.photos.length>=needPh],["k6",!!v("pp")]]
   .forEach(function(p){var e=$("#"+p[0]); if(e)e.classList.toggle("done",p[1])});
+ window._postNeed=needAt.slice(); postMarkMiss(needAt);
  var m=$("#msg"),b=$("#pub"); if(!m)return;
- if(need.length){m.className="msg bad";m.textContent=t("missing")+" "+need.slice(0,3).join("، ")+(need.length>3?" …":"");
-   b.disabled=true;b.style.opacity=".45"}
- else{m.className="msg";m.textContent=t("ready");b.disabled=false;b.style.opacity="1"}}
+ // owner 2026-12-15: the button stays pressable; pressing it with a required field missing colours that field red and
+ // takes the visitor straight to it, and every name in the «ناقص:» line jumps to its field too
+ if(need.length){m.className="msg bad";var mh=esc(t("missing"))+" "+need.slice(0,3).map(function(l,i){ return '<button type="button" class="msgjump" data-pj="'+needAt[i]+'">'+esc(l)+'</button>' }).join("، ")+(need.length>3?" …":"");
+   if(m.innerHTML!==mh) m.innerHTML=mh;   // same line → leave it: a field losing focus re-checks mid-click, and a redrawn link would swallow that click
+   b.disabled=false;b.classList.add("pubmiss");b.style.opacity=""}
+ else{m.className="msg";m.textContent=t("ready");b.disabled=false;b.classList.remove("pubmiss");b.style.opacity="1"}}
+// red frame + «هذا الحقل مطلوب» on each required field still missing — only after the first try to publish, so a half-filled
+// form is not all red while the visitor is still typing
+function postMarkMiss(ids){
+ $$(".fl.fmiss").forEach(function(f){ f.classList.remove("fmiss"); $$(".fmiss-t",f).forEach(function(x){ x.parentNode.removeChild(x) }) }); $$(".fmissel").forEach(function(e){ e.classList.remove("fmissel") });
+ if(!NEW.tried) return;
+ (ids||[]).forEach(function(id){ var el=$("#"+id), fl=el&&(el.closest(".fl")||el.closest(".blk")); if(!fl||fl.classList.contains("fmiss")) return;
+   fl.classList.add("fmiss"); el.classList.add("fmissel");   // only the missing control itself goes red (not the currency or the phone code next to it)
+   if(id==="pp" && +(el.value)>0) return;   // a price under the minimum: the line under the price already says why
+   var d=document.createElement("div"); d.className="fmiss-t"; d.textContent=GX("fieldReq");
+   var w=el; while(w.parentNode && w.parentNode!==fl) w=w.parentNode; fl.insertBefore(d, w.nextSibling) }) }   // right under the field, above its hints
+function postJump(id){
+ var el=$("#"+id); if(!el) return; var fl=el.closest(".fl")||el;
+ var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ fl.scrollIntoView({behavior:still?"auto":"smooth", block:"center"});
+ setTimeout(function(){ var f=el.matches("input,select,textarea")?el:el.querySelector("input,select,textarea,button");
+   try{ if(f) f.focus({preventScroll:true}) }catch(e){}
+   fl.classList.remove("fmiss-pulse"); void fl.offsetWidth; fl.classList.add("fmiss-pulse") }, still?0:380) }
+if(!window._pjWired){ window._pjWired=true; document.addEventListener("click",function(e){ var j=e.target.closest&&e.target.closest("[data-pj]"); if(!j) return;
+  e.preventDefault(); NEW.tried=true; checkPost(); postJump(j.dataset.pj) }) }
 
 // the order bar under photo i of n: move earlier / later and «make it the cover»; the first photo shows «cover»
 function shotOrd(i, n){
@@ -5240,7 +5264,7 @@ function qfLocalRead(raw, geo, learned, home){
   if(dm.length) f.deal=dm[0].v;
   // property type: the earliest type word wins (the message names the property before its features)
   var T=[["hotelapt",/ (شقه|شقق) (مفروشه )?فندقيه| مفروش(ه)? (لل?ايجار |للاجار )?(ال)?يومي /],["duplex",/ (شقه )?دوبل(ي)?كس/],["terrace",/ (شقه|طابق) (تراس|سطح)| روف |^ تراس |(^ ?| (لل?ايجار|للاجار|للبيع|للبيع او الايجار) )(سطح|سطوح) (?!(مشترك|مستقل|خاص))| (سطح|سطوح) (لل?ايجار|للاجار|للبيع|بناء|مع رخصه|برخصه|بمساحه|مساحته|مساحه) /],
-    ["studio",/ (ا)?ستو?ديو /],["suite",/ سويت /],["floor",/ طابق كامل /],["building",/ (بناء كامل|بنايه|عماره|بناء مؤلف|بناء من|بناء [^ ]+ (طوابق|ادوار|طابق)|بناء (طابقين|طابقي)) /],
+    ["studio",/ (ا)?ستو?ديو /],["suite",/ سويت /],["floor",/ طابق كامل /],["kutla",/ كتله (سكنيه|صناعيه|تجاريه|عقاريه) /],["building",/ (بناء كامل|بنايه|عماره|بناء مؤلف|بناء من|بناء [^ ]+ (طوابق|ادوار|طابق)|بناء (طابقين|طابقي)) /],
     ["villa",/ (فيلا|فيله|فيلل|فلل|فله|قصر|القصر) (?!(المؤتمرات|العدل|الشعب|الضيافه|الرئاسي|البلديه|الثقافه|العظم|الحير|النبلاء) )/],   /* «قصر» = a villa (2026-11-22) */["arab",/ (بيت|منزل|دار) (عربي|شامي)| حوش | ارض ديار /],["chalet",/ شاليه /],["clinic",/ عياده /],
     ["mall",/ (مول|مولات|مجمع تجاري|مركز تجاري|سنتر تجاري|كومبلكس تجاري) /],["restaurant",/ مطعم /],["showroom",/(^ ?| (لل?ايجار|للاجار|للبيع|للبيع او الايجار) )صاله (?!(افراح|مناسبات|احتفالات|وغرف|و ?غرفه|و ?غرفتين|ومطبخ))| صاله (لل?ايجار|للاجار|للبيع|تجاريه|صناعيه|بمساحه|مساحتها|مساحه) /],   /* bare «صالة» naming the property (owner 2026-12-01: it stayed «محل»); «غرفتين وصالة» in a flat is not caught */["hall",/ (صاله|قاعه) (افراح|مناسبات|احتفالات) /],["showroom",/ (صاله عرض|معرض) /],["station",/ (كازيه|محطه وقود|بنزينه) /],
     ["hotel",/ (فندق|منشاه سياحيه) /],["workshop",/ (ورشه|معمل صغير) /],["factory",/ (معمل|مصنع) /],["warehouse",/ (مستودع|هنكار) (?!(خارجي|صغير|ملحق|مونه|للمونه|تخزين) )/],   // «مستودع خارجي 3×6» in a villa is a feature (2026-11-22)
@@ -6663,6 +6687,7 @@ function qfSearchRead(raw, geo){
     for(var i=0;i<en.length;i++) if(en[i][1].test(t)){ types=[en[i][0]]; break } }
   if(types.length===1 && types[0]==="house" && !has(/ عربي /) && has(/ (بيت|بيوت|منزل|منازل|house|houses|home) /) && (!D.TYPES||D.TYPES.arab)) types=["house","arab"];
   if(!types.length && has(/ (محال|محلات) /)) types=["shop"];
+  if(!types.length && has(/ (كتله|كتل) /)) types=["kutla"];   // a search «كتلة للبيع بحمص» (the listing reader wants «كتلة سكنية / صناعية / تجارية»)
   if(!types.length && has(/ (صاله|صالات) /)) types=["hall","showroom"];
   if(!types.length && has(/ (مزرع|مزارع) /)) types=["farm"];
   if(!types.length && has(/ (شقه|شقق|شقة) /)) types=["apartment"];
@@ -6689,6 +6714,13 @@ function qfSearchRead(raw, geo){
   else if(pl && pl.a && pl.a!==f.area && pl.g===f.governorate && pl.loose<2 && pl.n>String(f.area).split(" ").length) f.area=pl.a;
   if(f.area && t.indexOf(" "+qsBare(f.area)+" العظم ")>-1){ delete f.area }   // «بيت على العظم» is not the village «بيت علي»
   if(/ الغوطه (الشرقيه|الغربيه) /.test(t) && geo["ريف دمشق"]){ f.governorate="ريف دمشق"; delete f.area }   // a region, not one village
+  // 2026-12-15 — one name, several places: «السكن الشبابي (الأشرفية)» / «(الحيدرية)» / «(المعصرانية)» / «(الباب)». A search that
+  // writes the name but none of the brackets covers all of them in that governorate (f.areas) instead of the first in the list.
+  if(f.governorate && f.area && /\(/.test(f.area)){
+    var shB=qsBare(String(f.area).replace(/\s*\(.*$/,"")), shT=qsBare((String(f.area).match(/\(([^)]*)\)/)||[])[1]||"");
+    if(shB.length>=4 && t.indexOf(" "+shB+" ")>-1 && !(shT && t.indexOf(" "+shT+" ")>-1)){
+      var shS=(geo[f.governorate]||[]).filter(function(a){ return /\(/.test(a) && qsBare(String(a).replace(/\s*\(.*$/,""))===shB });
+      if(shS.length>1) f.areas=shS } }
   // prices (USD only; a Syrian-pound figure is left out rather than guessed into dollars)
   var syp=has(/ (ليره|ليرات|ل س|لس|سوري|syp|sp) /) || (f.deal==="rent" && /مليون/.test(t) && !has(/ (دولار|\$|usd) /));
   var am=[], re=/(\d+(?:\.\d+)?)\s*(?:(k|الف|آلاف|الاف|الآف|تالاف|مليون|ملايين|مليار)(?:\s*و\s*(\d+|نص|نصف)(?:\s*(الف))?)?)?(\s*(?:\$|دولار|usd|dollars?))?/g, m, tt=t.replace(/(\d),(?=\d{3})/g,"$1");
@@ -6747,7 +6779,8 @@ function qsSummary(f){
   var p=[];
   if(f.deal) p.push(t(f.deal==="rent"?"forrent":"forsale"));
   var ty=(f.property_types||[]).filter(function(c){ return D.TYPES[c] }); if(ty.length) p.push(ty.length>4?pickL({ar:"أرض",en:"Land",de:"Grundstück",fr:"Terrain"}):ty.map(function(c){ return D.TYPES[c][li()] }).join(L==="ar"?"، ":", "));
-  var pl=[f.governorate?gN(f.governorate):"", f.area?aN(f.area):""].filter(Boolean).join(L==="ar"?"، ":", "); if(pl) p.push(pl);
+  var plA=f.areas&&f.areas.length>1 ? pickL({ar:"كل ",en:"all of ",de:"alle ",fr:"tous les "})+aN(f.areas[0]).replace(/\s*\(.*$/,"")+" ("+f.areas.length+")" : (f.area?aN(f.area):"");
+  var pl=[f.governorate?gN(f.governorate):"", plA].filter(Boolean).join(L==="ar"?"، ":", "); if(pl) p.push(pl);
   var $f=function(v){ return "$"+Math.round(v).toLocaleString("en") };
   if(f.price_min&&f.price_max) p.push($f(f.price_min)+" – "+$f(f.price_max)); else if(f.price_max) p.push(pickL({ar:"حتى ",en:"up to ",de:"bis ",fr:"jusqu'à "})+$f(f.price_max)); else if(f.price_min) p.push(pickL({ar:"من ",en:"from ",de:"ab ",fr:"à partir de "})+$f(f.price_min));
   if(f.rooms_min) p.push(f.rooms_min+"+ "+pickL({ar:"غرف",en:"rooms",de:"Zimmer",fr:"pièces"}));
@@ -6805,7 +6838,7 @@ function aiApplyFilters(f){
   if(f.condition) F.cd=f.condition;
   if(f.by_owner) F.ownerOnly=true;
   if(f.keyword) F.kw=String(f.keyword).slice(0,80);
-  if(f.governorate){ F.govs=[f.governorate]; F.g=f.governorate; if(f.area){ F.areas=[f.area]; F.a=f.area } }
+  if(f.governorate){ F.govs=[f.governorate]; F.g=f.governorate; if(f.areas&&f.areas.length>1){ F.areas=f.areas.slice(); F.a="" } else if(f.area){ F.areas=[f.area]; F.a=f.area } }
   if(f.property_types&&f.property_types.length){ F.types=f.property_types.slice(); F.t=f.property_types.length===1?f.property_types[0]:"" }
   if(f.tabu){ F.tbs=[f.tabu]; F.tb=f.tabu }
   if(f.price_min) F.pmin=Math.round(f.price_min);
@@ -7461,7 +7494,9 @@ function wire(){
    $("#files").onchange=async function(){ var el=this;
      await addFiles(el.files); el.value=""; };
    wireVideoPick();
-   $$("#pg,#pa,#pm2,#pr,#pb,#pfl,#py,#pel,#ptel,#pd,#pp,#pname,#pcc").forEach(function(e){
+   // #plm too: with no area picked, the street / nearest landmark is what clears «ناقص: الحي أو أقرب معلم» (owner 2026-12-15:
+   // he typed the landmark and the message stayed, the publish button locked, until another field changed)
+   $$("#pg,#pa,#plm,#pm2,#pr,#pb,#pfl,#py,#pel,#ptel,#pd,#pp,#pname,#pcc").forEach(function(e){
      e.addEventListener("input",checkPost);e.addEventListener("change",checkPost)});
    ["pg","pa"].forEach(function(id){ var el=$("#"+id); if(el) el.addEventListener("change", function(){ if(_postMapInstance && !NEW.lat) recenterPickerMap(_postMapInstance, ($("#pg")||{}).value, ($("#pa")||{}).value) }) });
    $$('input[name=cd2]').forEach(function(r){r.onchange=checkPost});
@@ -8815,6 +8850,7 @@ async function loadMyListings(){
 }
 
 async function savePost(){
+  checkPost(); if(window._postNeed && window._postNeed.length){ NEW.tried=true; checkPost(); postJump(window._postNeed[0]); return }   // a press with a required field missing goes to it
   var val=function(id){var e=$("#"+id);return e?e.value:""};
   var btn=$("#pub"); btn.disabled=true; btn.textContent=t("saving");
   NEW.photoErr=""; NEW.okPhotos=0; NEW.tryPhotos=NEW.photos.length;
@@ -11121,6 +11157,7 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   secTop:{ar:"إلى الأعلى",en:"Back to top"},
   priceOnRequest:{ar:"السعر عند التواصل",en:"Price on request",fr:"Prix sur demande"},
   areaSearchPH:{ar:"🔍 اكتب أول حروف الحي أو القرية…",en:"🔍 Type the first letters of the area…",fr:"🔍 Premières lettres du quartier…"},
+  fieldReq:{ar:"هذا الحقل مطلوب",en:"This field is required",fr:"Champ obligatoire"},
   areaFreeHint:{ar:"اختياري. لا تعرف اسم الحي أو لم تجده؟ اتركه فارغاً واكتب الشارع أو أقرب معلم في الحقل التالي.",en:"Optional. Don't know the area or can't find it? Leave it empty and write the street or nearest landmark in the next field.",fr:"Facultatif. Quartier inconnu ou introuvable ? Laissez vide et écrivez la rue ou le repère le plus proche dans le champ suivant."},
   areaMoved:{ar:"«{x}» غير موجودة في قائمتنا — نقلناها إلى حقل «أقرب معلم أو شارع» وستظهر في عنوان إعلانك.",en:"«{x}» is not in our list — we moved it to the landmark / street field and it will show in your listing's title.",fr:"«{x}» n'est pas dans notre liste — déplacé dans le champ « rue / repère » ; il apparaîtra dans le titre de l'annonce."},
   lmFreePH:{ar:"مثال: خلف جامع الرحمن، شارع النيل",en:"e.g. behind Al-Rahman mosque, Nile St.",fr:"ex. derrière la mosquée Al-Rahman"},
