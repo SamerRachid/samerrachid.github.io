@@ -2045,7 +2045,7 @@ function search(){
  if(srvWait && !pageItems.length && RS.prevItems && RS.prevItems.length) pageItems=RS.prevItems; else if(pageItems.length && !srvWait) RS.prevItems=pageItems;
  var mapOn=rsMapOn(), withLoc=mapWithApproxLoc(r).length, fc=activeFilterCount();
  if(AI_UNDERSTOOD && AI_UNDERSTOOD.key!==aiuKey()) AI_UNDERSTOOD=null;   // the visitor changed the filters
- var aiStrip = AI_UNDERSTOOD ? '<div class="wrap"><div class="ai-understood">'+MI.ai+'<span><b>'+GX("aiUnderstoodLabel")+'</b> '+esc(AI_UNDERSTOOD.text)+'</span><button type="button" class="ai-understood-x" data-aiu-x aria-label="'+esc(GX("mdClose"))+'">×</button></div></div>' : '';
+ var aiStrip = AI_UNDERSTOOD ? '<div class="wrap"><div class="ai-understood">'+MI.ai+'<span><b>'+GX("aiUnderstoodLabel")+'</b> '+esc(AI_UNDERSTOOD.text)+'</span>'+(AI_UNDERSTOOD.ag ? '<a class="ai-understood-ag" role="button" tabindex="0" data-aiu-ag="'+esc(String(AI_UNDERSTOOD.ag.id||""))+'" data-aiu-q="'+esc(AI_UNDERSTOOD.ag.q||"")+'">'+(AI_UNDERSTOOD.ag.id ? esc(GX("aiAgencyOne").replace("{x}",unesc(AI_UNDERSTOOD.ag.name))) : esc(GX("aiAgencyMany").replace("{n}",AI_UNDERSTOOD.ag.n)))+'</a>' : '')+'<button type="button" class="ai-understood-x" data-aiu-x aria-label="'+esc(GX("mdClose"))+'">×</button></div></div>' : '';
  return '<div class="rs">'+aiStrip+
   '<div class="rs-bar"><div class="wrap rs-barin">'+rsFiltersHtml(r.length)+
    '<button type="button" class="rs-save" id="saveSearch">'+LICON.heart+'<span>'+t("saveSearch")+'</span></button></div>'+rsChipsHtml()+'</div>'+
@@ -2168,6 +2168,7 @@ function rsPinOpen(x,m){
 }
 function rsWire(opts){
   wireChipSelects();
+  $$("[data-aiu-ag]").forEach(function(a){ a.onclick=function(){ var id=a.getAttribute("data-aiu-ag"), q=a.getAttribute("data-aiu-q")||""; if(id){ AGENCY=null; VIEW="agency:"+id } else { AGF={g:"",spec:"",q:q}; VIEW="agencies" } scrollTo(0,0); render() }; a.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); a.onclick() } } });
   $$("[data-aiu-x]").forEach(function(b){ b.onclick=function(){ AI_UNDERSTOOD=null; var w=b.closest(".ai-understood"); if(w&&w.parentElement) w.parentElement.remove() } });
   $$("[data-rsdeal]").forEach(function(b){ b.onclick=function(){ F.deal=this.dataset.rsdeal||""; if(F.deal!=="rent"){ F.furn=""; F.rentalPeriod="" } F.page=1; $$("[data-rsdeal]").forEach(function(x){ x.classList.toggle("on",(x.dataset.rsdeal||"")===F.deal) }); render() } });
   if($("#hFurn")) $("#hFurn").onchange=function(){ F.furn=this.value; F.page=1; render() };
@@ -2580,7 +2581,7 @@ function priceContextHtml(x){
 }
 
 function similarListingsSection(x){
-  var simN=(SX("similar_count",12)===0?0:(+SX("similar_count",12)||12));
+  var simN=(SX("similar_count",20)===0?0:(+SX("similar_count",20)||20));
   var sameCity = srvOn() ? (simN ? srvList(SRV.sim, String(x.id), {g:x.g, exclude:String(x.id)}, "recent", simN, /^listing:/) : []) : D.LIST.filter(function(l){
     return String(l.id)!==String(x.id) && l.status==="live" && l.g===x.g;
   }).slice(0,simN);
@@ -3528,8 +3529,7 @@ function agencyFormFields(){
   return '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input data-allow-autofill id="agName" value="'+esc(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input data-allow-autofill id="agPhone" class="ltr" value="'+esc(a.phone||USER.phone||"")+'"></div></div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input data-allow-autofill id="agWa" class="ltr" value="'+esc(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input data-allow-autofill id="agEmail" class="ltr" value="'+esc(a.email||"")+'"></div></div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input data-allow-autofill id="agWeb" class="ltr" value="'+esc(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input data-allow-autofill id="agAddress" value="'+esc(a.address||"")+'"></div></div>'+
-    '<div class="row"><div class="fl"><label for="agFb">'+GX("f_agFb")+'</label><input id="agFb" class="ltr" inputmode="url" autocomplete="off" maxlength="300" value="'+esc(a.facebook_url||"")+'" placeholder="facebook.com/yourpage"></div><div class="fl"><label for="agIg">'+GX("f_agIg")+'</label><input id="agIg" class="ltr" inputmode="url" autocomplete="off" maxlength="300" value="'+esc(a.instagram_url||"")+'" placeholder="instagram.com/yourpage"></div></div>'+
-    '<div class="hintx" style="margin:-6px 0 12px">'+GX("agSocHint")+'</div>'+
+    socFieldsHtml(a)+
     '<div class="fl"><label>'+GX("f_agDesc")+'</label><textarea id="agDesc" maxlength="2000" rows="6">'+esc(a.description||"")+'</textarea><div class="hintx">'+GX("bioLimitHint").replace("{n}","2000")+'</div></div>'+
     '<div class="fl"><label>'+GX("agContactPersonL")+'</label><input data-allow-autofill id="agContact" value="'+esc(a.contact_person||"")+'" placeholder="'+esc(GX("agContactPersonPH"))+'"></div>'+
     '<div class="fl"><label>'+GX("f_agSpecs")+'</label><div class="ag-pills sel" id="agSpecs">'+AG_SPECS.map(function(k){ return '<button type="button" class="'+(specs.indexOf(k)>-1?"on":"")+'" data-agspec="'+k+'">'+agSpecLabel(k)+'</button>' }).join("")+'</div></div>'+
@@ -3627,7 +3627,7 @@ function wireAccountNav(){
   $$("[data-acsec]").forEach(function(a){ a.onclick=function(){ var id=this.dataset.acsec; ACC.sec=id; $$("[data-acsec]").forEach(function(x){ x.classList.toggle("on", x.dataset.acsec===id) });
     var el=$("#acs-"+id); if(el) el.scrollIntoView({behavior:"smooth",block:"start"}) } });
   if($("#agStart")) $("#agStart").onclick=function(){ ACC.agForm=true; ACC.sec="agency"; render(); var el=$("#acs-agency"); if(el) el.scrollIntoView({block:"start"}) };
-  if(VIEW==="agencyform"){ var ag=$("#acs-agency"); if(ag && !window._acScrolled){ window._acScrolled=true; setTimeout(function(){ ag.scrollIntoView({block:"start"}) },50) } }
+  if(VIEW==="agencyform"){ var socF=window._socFocus&&$("#agSoc"), ag=socF||$("#acs-agency"); if(ag && !window._acScrolled){ window._acScrolled=true; if(socF){ window._socFocus=false; window._socFlashTill=Date.now()+1800; socF.classList.add("flash") } setTimeout(function(){ ag.scrollIntoView({block:socF?"center":"start"}) },50) } }
 }
 
 function gate(){
@@ -4812,6 +4812,23 @@ var SOC_ICO={fb:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentCo
 function socBtns(a,cls){ return ["fb","ig"].map(function(k){ var u=socUrl(k,k==="fb"?a.facebook_url:a.instagram_url); if(!u) return "";
   var nm=GX(k==="fb"?"agFb":"agIg");
   return '<a class="'+cls+' soc '+k+'" href="'+esc(u)+'" target="_blank" rel="noopener nofollow" data-stop title="'+esc(nm)+'" aria-label="'+esc(nm+" — "+(a.name||""))+'">'+SOC_ICO[k]+(cls==="gh"?'<span>'+nm+'</span>':'')+'</a>' }).join("") }
+// 2026-12-15 — one clear box for the two links: the agency's own form and the admin panel's agency window draw the same thing.
+// Under each field a live line says what to type, that the link is wrong, or that it is right (with the link to try it).
+function socStatus(k,v){ v=String(v||"").trim(); if(!v) return '<span class="soc-how">'+GX(k==="fb"?"agSocHowFb":"agSocHowIg")+'</span>';
+  var u=socUrl(k,v); if(!u) return '<span class="soc-bad">'+GX(k==="fb"?"agFbBad":"agIgBad")+'</span>';
+  return '<span class="soc-ok">'+GX("agSocOk")+' <a href="'+esc(u)+'" target="_blank" rel="noopener nofollow" dir="ltr">'+esc(u.replace(/^https:\/\/(www\.)?/,""))+'</a></span>' }
+function socFieldsHtml(a){ a=a||{};
+  var row=function(k){ var id=k==="fb"?"agFb":"agIg", v=unesc(k==="fb"?a.facebook_url:a.instagram_url);
+    return '<div class="fl socrow '+k+'"><label for="'+id+'">'+GX(k==="fb"?"f_agFb":"f_agIg")+'</label><div class="socin"><span class="socico '+k+'">'+SOC_ICO[k]+'</span>'+
+      '<input id="'+id+'" class="ltr" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" value="'+esc(v)+'" placeholder="'+(k==="fb"?"facebook.com/…":"instagram.com/…")+'"></div>'+
+      '<div class="socst" id="'+id+'St" aria-live="polite">'+socStatus(k,v)+'</div></div>' };
+  // the gold flash survives the form's redraws for a moment (the agency loads and redraws right after the jump)
+  return '<div class="socbox'+((window._socFlashTill||0)>Date.now()?' flash':'')+'" id="agSoc"><div class="socbox-h"><b>'+GX("agSocT")+'</b><span>'+GX("agSocSub")+'</span></div>'+row("fb")+row("ig")+'</div>' }
+function socWire(){ ["fb","ig"].forEach(function(k){ var i=$(k==="fb"?"#agFb":"#agIg"), s=$(k==="fb"?"#agFbSt":"#agIgSt"); if(!i||!s) return;
+  i.oninput=function(){ s.innerHTML=socStatus(k,this.value) };
+  i.onblur=function(){ var u=socUrl(k,this.value); if(u) this.value=u.replace(/^https:\/\//,""); s.innerHTML=socStatus(k,this.value) } }) }
+// «+ أضف فيسبوك وإنستغرام» on the owner's own agency page opens the form at this box (capture: runs before the data-go handler)
+if(!window._socFocusWired){ window._socFocusWired=true; document.addEventListener("click",function(e){ if(e.target.closest&&e.target.closest("[data-socfocus]")) window._socFocus=true },true) }
 function agCard(a){
   var ar=L==="ar", areas=(a.area_names||[]).slice(0,3).map(aN), more=(a.area_names||[]).length-3;
   return '<div class="agcard" data-agopen="'+a.id+'" role="link" tabindex="0">'+
@@ -4859,6 +4876,7 @@ function agencyPage(id){
      '<div class="profstats"><div><b class="ltr">'+(a.live||0)+'</b><span>'+t("liveAds")+'</span></div><div><b class="ltr">'+(a.closed||0)+'</b><span>'+t("soldAds")+'</span></div><div><b class="ltr">'+((a.area_names||[]).length)+'</b><span>'+GX("f_agAreas")+'</span></div></div></div>'+
     '<div class="agcontact">'+(a.hide_phone?'<a class="btn-n" id="agInq" style="cursor:pointer">'+MI.msgs+GX("hpMessageAg")+'</a>':'')+(a.phone?'<a class="btn-n" href="tel:'+esc(a.phone)+'">'+MI.phone+GX("agCall")+'</a>':'')+(wa?'<a class="btn-n wa" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">'+MI.msgs+GX("agWa")+'</a>':'')+
       (a.email?'<a class="gh" href="mailto:'+esc(a.email)+'">'+MI.mail+GX("agEmail")+'</a>':'')+(a.website&&safeUrl(a.website)?'<a class="gh" href="'+esc(safeUrl(a.website))+'" target="_blank" rel="noopener">'+MI.about+GX("agWeb")+'</a>':'')+socBtns(a,"gh")+
+      (isSelf&&!socUrl("fb",unesc(a.facebook_url))&&!socUrl("ig",unesc(a.instagram_url))?'<a class="gh agsocadd" data-go="agencyform" data-socfocus>'+SOC_ICO.fb+SOC_ICO.ig+'<span>'+GX("agSocAdd")+'</span></a>':'')+
       '<a class="gh" href="/agency/'+a.id+'/" role="button" data-agshare="'+a.id+'" data-agname="'+esc(a.name||"")+'">'+LICON.share+'<span>'+GX("agShare")+'</span></a>'+
       folGhHtml(a.user_id)+blkButtons(a.user_id,a.name,"gh")+
       (USER&&USER.id===a.user_id?'<a class="gh agown" data-go="agencyform">'+GX("accManage")+'</a>':'')+'</div>'+   // the owner: straight to the edit page (Telegram link card lives there)
@@ -5726,6 +5744,7 @@ function wireAgencies(){
     wireAccountNav();
     if(VIEW==="account") wireAccountChannels();
     if(!$("#agName")) return;
+    socWire();
     var collectAg=function(){ MYAGENCY=Object.assign({},MYAGENCY||{},{name:$("#agName").value,phone:$("#agPhone").value,whatsapp:$("#agWa").value,email:$("#agEmail").value,website:$("#agWeb").value,facebook_url:($("#agFb")||{}).value||"",instagram_url:($("#agIg")||{}).value||"",address:$("#agAddress").value,description:$("#agDesc").value,
       contact_person:($("#agContact")||{}).value||"",
       specialties:$$("#agSpecs .on").map(function(b){ return b.dataset.agspec }),gov_names:$$("#agGovs .on").map(function(b){ return b.dataset.aggov }),area_names:$$("#agAreas .on").map(function(b){ return b.dataset.agarea2 })}) };
@@ -6581,11 +6600,17 @@ function qfSearchRead(raw, geo){
     .replace(/[‎‏‪-‮⁦-⁩]/g,"").trim();
   var f={intent:"listings"};
   // ── a listing code: «SY10850», «sy 10850», «SY-10850», «إعلان رقم 10850»; «SYW1037» is a wanted request
+  // a link copied from the site or from a post: «…/listing/933-…» is that listing, «…/agency/13/» that office
+  var lk=s.match(/\/listing\/(\d{1,7})(?![0-9])/i); if(lk){ f.intent="code"; f.id=+lk[1]; return f }
+  var ak=s.match(/\/agency\/(\d{1,7})(?![0-9])/i); if(ak) return {intent:"agency_id", id:+ak[1]};
   var cm=s.match(/(^|[^a-z0-9])([a-z]{2}) ?-? ?(w)? ?-? ?(\d{4,6})(?![0-9])/i);
   if(cm){ f.intent="code"; f.ref=(cm[2]+(cm[3]||"")).toUpperCase()+cm[4]; if(cm[3]) f.wanted=true; return f }
   var bk=s.match(/^\s*bk ?-? ?(\d{1,6})\s*$/i); if(bk){ f.intent="code"; f.id=+bk[1]; return f }
   var dm=s.match(/^(?:(?:اعلان|إعلان|الاعلان|الإعلان|رقم|كود|ref|code|#)\s*)*(\d{4,6})$/i);
   if(dm){ f.intent="code"; f.digits=dm[1]; return f }
+  // the number inside a sentence: «بدي شوف الإعلان 10896», «اعلان رقم 10896 لو سمحت», «listing 10896»
+  var sm=s.match(/(?:^|\s)(?:ال)?[إاأ]علان(?:\s+رقم)?\s*[:#]?\s*(\d{4,6})(?![0-9])/) || s.match(/(?:^|\s)(?:listing|ad|ref|code|anzeige|annonce)\s*(?:no\.?|nr\.?|number|#)?\s*[:#]?\s*(\d{4,6})(?![0-9])/i);
+  if(sm){ f.intent="code"; f.digits=sm[1]; return f }
   var t=" "+s.replace(/(\d)[.٫](?=\d)/g,"$1•").replace(/(\d)[,٬،](?=\d{3}(?!\d))/g,"$1").toLowerCase().replace(/[ً-ٰٟـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و")
     .replace(/[؟?!.,،؛:"'«»()\[\]{}\/\\|_]+/g," ").replace(/\s+/g," ").replace(/•/g,".")+" ";
   t=t.replace(/ (ب|ل|بـ|لـ|ع) (?=[^ ]{3,})/g," $1").replace(/ (بال|بل|ب|ال|لل|ل)?(ادقيه|لادقيه|اللادقيه|لازقيه|اللازقيه) /g,function(m0,p){ return " "+(/^ب/.test(p||"")?"ب":"")+"اللاذقيه " }).replace(/ ربف /g," ريف ").replace(/ بلتقسيط /g," بالتقسيط ").replace(/ لالايجار | لالاجار /g," للايجار ").replace(/ لالبيع /g," للبيع ");
@@ -6664,6 +6689,13 @@ function qfSearchRead(raw, geo){
   else if(pl && pl.a && pl.a!==f.area && pl.g===f.governorate && pl.loose<2 && pl.n>String(f.area).split(" ").length) f.area=pl.a;
   if(f.area && t.indexOf(" "+qsBare(f.area)+" العظم ")>-1){ delete f.area }   // «بيت على العظم» is not the village «بيت علي»
   if(/ الغوطه (الشرقيه|الغربيه) /.test(t) && geo["ريف دمشق"]){ f.governorate="ريف دمشق"; delete f.area }   // a region, not one village
+  // 2026-12-15 — one name, several places: «السكن الشبابي (الأشرفية)» / «(الحيدرية)» / «(المعصرانية)» / «(الباب)». A search that
+  // writes the name but none of the brackets covers all of them in that governorate (f.areas) instead of the first in the list.
+  if(f.governorate && f.area && /\(/.test(f.area)){
+    var shB=qsBare(String(f.area).replace(/\s*\(.*$/,"")), shT=qsBare((String(f.area).match(/\(([^)]*)\)/)||[])[1]||"");
+    if(shB.length>=4 && t.indexOf(" "+shB+" ")>-1 && !(shT && t.indexOf(" "+shT+" ")>-1)){
+      var shS=(geo[f.governorate]||[]).filter(function(a){ return /\(/.test(a) && qsBare(String(a).replace(/\s*\(.*$/,""))===shB });
+      if(shS.length>1) f.areas=shS } }
   // prices (USD only; a Syrian-pound figure is left out rather than guessed into dollars)
   var syp=has(/ (ليره|ليرات|ل س|لس|سوري|syp|sp) /) || (f.deal==="rent" && /مليون/.test(t) && !has(/ (دولار|\$|usd) /));
   var am=[], re=/(\d+(?:\.\d+)?)\s*(?:(k|الف|آلاف|الاف|الآف|تالاف|مليون|ملايين|مليار)(?:\s*و\s*(\d+|نص|نصف)(?:\s*(الف))?)?)?(\s*(?:\$|دولار|usd|dollars?))?/g, m, tt=t.replace(/(\d),(?=\d{3})/g,"$1");
@@ -6722,7 +6754,8 @@ function qsSummary(f){
   var p=[];
   if(f.deal) p.push(t(f.deal==="rent"?"forrent":"forsale"));
   var ty=(f.property_types||[]).filter(function(c){ return D.TYPES[c] }); if(ty.length) p.push(ty.length>4?pickL({ar:"أرض",en:"Land",de:"Grundstück",fr:"Terrain"}):ty.map(function(c){ return D.TYPES[c][li()] }).join(L==="ar"?"، ":", "));
-  var pl=[f.governorate?gN(f.governorate):"", f.area?aN(f.area):""].filter(Boolean).join(L==="ar"?"، ":", "); if(pl) p.push(pl);
+  var plA=f.areas&&f.areas.length>1 ? pickL({ar:"كل ",en:"all of ",de:"alle ",fr:"tous les "})+aN(f.areas[0]).replace(/\s*\(.*$/,"")+" ("+f.areas.length+")" : (f.area?aN(f.area):"");
+  var pl=[f.governorate?gN(f.governorate):"", plA].filter(Boolean).join(L==="ar"?"، ":", "); if(pl) p.push(pl);
   var $f=function(v){ return "$"+Math.round(v).toLocaleString("en") };
   if(f.price_min&&f.price_max) p.push($f(f.price_min)+" – "+$f(f.price_max)); else if(f.price_max) p.push(pickL({ar:"حتى ",en:"up to ",de:"bis ",fr:"jusqu'à "})+$f(f.price_max)); else if(f.price_min) p.push(pickL({ar:"من ",en:"from ",de:"ab ",fr:"à partir de "})+$f(f.price_min));
   if(f.rooms_min) p.push(f.rooms_min+"+ "+pickL({ar:"غرف",en:"rooms",de:"Zimmer",fr:"pièces"}));
@@ -6780,7 +6813,7 @@ function aiApplyFilters(f){
   if(f.condition) F.cd=f.condition;
   if(f.by_owner) F.ownerOnly=true;
   if(f.keyword) F.kw=String(f.keyword).slice(0,80);
-  if(f.governorate){ F.govs=[f.governorate]; F.g=f.governorate; if(f.area){ F.areas=[f.area]; F.a=f.area } }
+  if(f.governorate){ F.govs=[f.governorate]; F.g=f.governorate; if(f.areas&&f.areas.length>1){ F.areas=f.areas.slice(); F.a="" } else if(f.area){ F.areas=[f.area]; F.a=f.area } }
   if(f.property_types&&f.property_types.length){ F.types=f.property_types.slice(); F.t=f.property_types.length===1?f.property_types[0]:"" }
   if(f.tabu){ F.tbs=[f.tabu]; F.tb=f.tabu }
   if(f.price_min) F.pmin=Math.round(f.price_min);
@@ -6788,6 +6821,19 @@ function aiApplyFilters(f){
   if(f.rooms_min){ var rs=[]; for(var n=Math.max(1,Math.min(f.rooms_min,ROOMS_MAX));n<=ROOMS_MAX;n++) rs.push(String(n)); F.rooms=rs }
   F.sec=(F.types.indexOf("land")>-1&&F.types.length===1)?"land":"";
   F.page=1;
+}
+// the offices whose name holds every word typed (office words and «ال» aside); left = some of those words are not a place
+function qsAgencyHits(raw, f){
+  var OW=/^(مكتب|المكتب|مكاتب|المكاتب|مؤسسه|موسسه|شركه|عقار|عقارات|العقارات|للعقارات|عقاري|العقاري|عقاريه|العقاريه|لتجاره|تجاره|في|من|عن|office|agency|real|estate|immobilien)$/;
+  var cut=function(x){ return kwNorm(x).replace(/[؟?!.,،؛:"'«»()\[\]{}\/\\|_#\-–]+/g," ").split(/\s+/).filter(Boolean) };
+  var bare=function(w){ return w.replace(/^ال(?=.{2,})/,"") };
+  var name=cut(raw).filter(function(w){ return !OW.test(w) && !/^\d+$/.test(w) });
+  if(!name.length || !name.some(function(w){ return bare(w).length>=3 })) return {list:[],left:false,q:""};
+  var placeW={}; [f&&f.governorate, f&&f.area].forEach(function(p){ if(p) cut(unesc(p)).forEach(function(w){ placeW[bare(w)]=1 }) });
+  var list=(AGENCIES||[]).filter(function(a){ var an=cut(unesc(a.name)).map(bare); return name.every(function(w){ return an.indexOf(bare(w))>-1 }) });
+  var left=name.filter(function(w){ return !placeW[bare(w)] });
+  var q=(left.length?left:name).slice().sort(function(a,b){ return b.length-a.length })[0];
+  return {list:list, left:left.length>0, q:q};
 }
 async function aiSearchRun(){
   var inp=$("#aiSearchInput"), btn=$("#aiSearchGo"), box=$("#aiSearchBox"); if(!inp||!btn||btn.disabled) return;
@@ -6823,11 +6869,24 @@ async function aiSearchRun(){
       if(f.page==="guides"){ if(COUNTRY==="SY"){ location.href=(L==="ar"?"":"/"+L)+"/guides/"; return } f.page="search" }   // the buyer's guides are about Syria
       var el=document.querySelector('[data-go="'+goMap[f.page]+'"]'); if(el){ el.click(); return }
       VIEW=goMap[f.page]; scrollTo(0,0); render(); return }
+    if(f.intent==="agency_id"){ AGENCY=null; VIEW="agency:"+f.id; scrollTo(0,0); render(); return }
+    // an office typed by its name alone («الأيهم», «حمص الخير»): no kind of property, no sale / rent, no price was asked
+    // for and the words are an office's name → its page (one office) or the directory narrowed to the name. Words that are
+    // also a place («الأخوة» is a neighbourhood of Aleppo) stay a listing search, with a line that leads to the office.
+    var agHint=null;
+    if(f.intent==="listings" && !["deal","property_types","price_min","price_max","rooms_min","tabu","furnished","rental_period","condition","by_owner"].some(function(k){ return f[k]!==undefined && f[k]!=="" && !(Array.isArray(f[k])&&!f[k].length) })){
+      if(AGENCIES===null) await loadAgencies();
+      var ah=qsAgencyHits(text, f);
+      if(ah.list.length && ah.left){
+        if(ah.list.length===1){ AGENCY=null; VIEW="agency:"+ah.list[0].id; scrollTo(0,0); render(); return }
+        AGF={g:"",spec:"",q:ah.q}; VIEW="agencies"; scrollTo(0,0); render(); return }
+      if(ah.list.length) agHint=ah.list.length===1 ? {id:ah.list[0].id, name:ah.list[0].name} : {q:ah.q, n:ah.list.length};
+    }
     // nothing recognisable (a greeting, a random sentence): say so instead of dumping every listing
     var hasFilter=["deal","property_types","governorate","area","price_min","price_max","rooms_min","tabu","furnished","rental_period","condition","by_owner","keyword"].some(function(k){ return f[k]!==undefined && f[k]!=="" && !(Array.isArray(f[k])&&!f[k].length) });
     if(!hasFilter) throw new Error(GX("aiSearchNoMatch"));
     aiApplyFilters(f);
-    var aiu=qsSummary(f); AI_UNDERSTOOD=aiu?{text:aiu, key:aiuKey()}:null;
+    var aiu=qsSummary(f); AI_UNDERSTOOD=aiu?{text:aiu, key:aiuKey(), ag:agHint}:null;
     VIEW="search"; scrollTo(0,0); render();
     return;   // the bar is gone with the home page; nothing to restore
   }catch(e){ aiSearchMsg(e.message||GX("aiSearchFail"),"danger") }
@@ -6970,12 +7029,15 @@ function wire(){
      _simCarouselTimer=setInterval(function(){
        var track=document.getElementById("simTrack"); if(!track) return;
        var wrap=track.parentElement; if(!wrap) return;
-       var dir = rtlNow() ? -1 : 1;
-       var atEnd = dir>0
-         ? (wrap.scrollLeft + wrap.clientWidth >= track.scrollWidth - 4)
-         : (wrap.scrollLeft <= -(track.scrollWidth - wrap.clientWidth) + 4);
-       wrap.scrollBy({left: atEnd ? -wrap.scrollLeft : dir*234, behavior:"smooth"});
+       // the element that really scrolls: the track in today's theme, its frame in the old look
+       var sc=(track.scrollWidth-track.clientWidth>4) ? track : wrap, max=sc.scrollWidth-sc.clientWidth; if(max<=4) return;
+       // not while the visitor is moving it by hand or pointing at it, and not for someone who asked for less motion
+       if((window._simTouch && Date.now()-window._simTouch<6000) || (track.matches && track.matches(":hover")) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+       var c=track.querySelector(".card"), cs=getComputedStyle(track), gap=parseFloat(cs.columnGap)||parseFloat(cs.gap)||14, step=c ? c.offsetWidth+gap : 234;
+       var dir = rtlNow() ? -1 : 1, pos=Math.abs(sc.scrollLeft), atEnd=pos>=max-4;
+       sc.scrollTo({left: atEnd ? 0 : dir*Math.min(max,pos+step), behavior:"smooth"});
      }, 3500);
+     ["touchstart","pointerdown","wheel"].forEach(function(ev){ simTrack.addEventListener(ev,function(){ window._simTouch=Date.now() },{passive:true}) });
    }
    var IM2=(LI2.photos&&LI2.photos.length)?LI2.photos:[], V2=(LI2.videos&&LI2.videos.length)?1:0, N2=IM2.length+V2, VI2=V2?IM2.length:-1;   // the video is the slide after the photos
    var set=function(n){
@@ -10887,6 +10949,12 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   agFb:{ar:"فيسبوك",en:"Facebook",fr:"Facebook"}, agIg:{ar:"إنستغرام",en:"Instagram",fr:"Instagram"},
   agSocHint:{ar:"اختياري — الصق رابط صفحتكم أو اكتب اسمها فقط، ويظهر زر فيسبوك وزر إنستغرام في صفحة المكتب.",en:"Optional — paste your page link or just its name; a Facebook and an Instagram button appear on the agency page.",fr:"Facultatif — collez le lien de votre page ou son nom ; un bouton Facebook et un bouton Instagram apparaissent sur la page de l'agence."},
   agFbBad:{ar:"رابط فيسبوك غير صحيح — يجب أن يبدأ بـ facebook.com/",en:"That is not a Facebook link — it must start with facebook.com/",fr:"Ce n'est pas un lien Facebook — il doit commencer par facebook.com/"},
+  agSocT:{ar:"حسابات التواصل الاجتماعي",en:"Social media",fr:"Réseaux sociaux"},
+  agSocSub:{ar:"اختياري. يظهر لكل حساب زر في صفحة المكتب وعلى بطاقته في دليل المكاتب.",en:"Optional. Each one shows as a button on the agency page and on its card in the agency directory.",fr:"Facultatif. Chacun apparaît comme un bouton sur la page de l'agence et sur sa carte dans l'annuaire."},
+  agSocHowFb:{ar:"افتح صفحة المكتب على فيسبوك وانسخ الرابط من شريط العنوان والصقه هنا، أو اكتب اسم الصفحة فقط.",en:"Open the agency's Facebook page, copy the link from the address bar and paste it here — or type just the page name.",fr:"Ouvrez la page Facebook de l'agence, copiez le lien dans la barre d'adresse et collez-le ici — ou tapez seulement le nom de la page."},
+  agSocHowIg:{ar:"الصق رابط الحساب، أو اكتب اسم المستخدم فقط مثل ‎@balkoun",en:"Paste the account link, or type just the username, e.g. @balkoun",fr:"Collez le lien du compte, ou tapez seulement le nom d'utilisateur, ex. @balkoun"},
+  agSocOk:{ar:"✓ صحيح — الزر يفتح:",en:"✓ Looks right — the button opens:",fr:"✓ Correct — le bouton ouvre :"},
+  agSocAdd:{ar:"أضف فيسبوك وإنستغرام",en:"Add Facebook & Instagram",fr:"Ajouter Facebook et Instagram"},
   agIgBad:{ar:"رابط إنستغرام غير صحيح — يجب أن يبدأ بـ instagram.com/",en:"That is not an Instagram link — it must start with instagram.com/",fr:"Ce n'est pas un lien Instagram — il doit commencer par instagram.com/"}, f_agAddress:{ar:"العنوان",en:"Address"},
   f_agGovs:{ar:"المحافظات التي تعمل فيها",en:"Governorates you work in"}, f_agAreas:{ar:"المناطق",en:"Areas"}, f_agSpecs:{ar:"التخصص",en:"Specialties"},
   agSaved:{ar:"تم الحفظ. سيراجع فريق بلكون البيانات ويعتمد المكتب قريباً.",en:"Saved. The Balkoun team will review and approve the agency soon."}, agSavedOk:{ar:"تم الحفظ.",en:"Saved."},
@@ -11384,6 +11452,7 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   aiSearchGo:{ar:"بحث",en:"Search"},
   aiSearchBusy:{ar:"لحظة…",en:"One moment…"},
   aiSearchShort:{ar:"اكتب وصف البحث أولاً",en:"Type what you're looking for first"},
+  aiAgencyOne:{ar:"المكتب: {x} ←",en:"Office: {x} →",fr:"Agence : {x} →"}, aiAgencyMany:{ar:"{n} مكاتب بهذا الاسم ←",en:"{n} offices with this name →",fr:"{n} agences portent ce nom →"},
   aiSearchNoCode:{ar:"لا يوجد إعلان منشور بهذا الرقم. تأكد من الرقم، مثل SY10850",en:"No live listing has this number. Check it, e.g. SY10850",fr:"Aucune annonce en ligne ne porte ce numéro. Vérifiez-le, par ex. SY10850"},
   aiSearchLimit:{ar:"وصلت للحد المسموح من عمليات البحث بالذكاء الاصطناعي اليوم، جرّب البحث العادي",en:"You've hit today's AI search limit — try the regular search"},
   aiSearchFail:{ar:"تعذّر فهم طلب البحث، جرّب البحث العادي",en:"Couldn't understand that search — try the regular search"},

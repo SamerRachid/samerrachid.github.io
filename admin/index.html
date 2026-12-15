@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-oCTN17TezvtDZrOYXQexjz1uHpR6CwXr3msZhALWcBo=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-JovXmYzKnN9cI8IGLeDJcX2JvvdE0wuwaeae9RmmTdQ=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -11865,6 +11865,13 @@ function qfSearchRead(raw, geo){
   else if(pl && pl.a && pl.a!==f.area && pl.g===f.governorate && pl.loose<2 && pl.n>String(f.area).split(" ").length) f.area=pl.a;
   if(f.area && t.indexOf(" "+qsBare(f.area)+" العظم ")>-1){ delete f.area }   // «بيت على العظم» is not the village «بيت علي»
   if(/ الغوطه (الشرقيه|الغربيه) /.test(t) && geo["ريف دمشق"]){ f.governorate="ريف دمشق"; delete f.area }   // a region, not one village
+  // 2026-12-15 — one name, several places: «السكن الشبابي (الأشرفية)» / «(الحيدرية)» / «(المعصرانية)» / «(الباب)». A search that
+  // writes the name but none of the brackets covers all of them in that governorate (f.areas) instead of the first in the list.
+  if(f.governorate && f.area && /\(/.test(f.area)){
+    var shB=qsBare(String(f.area).replace(/\s*\(.*$/,"")), shT=qsBare((String(f.area).match(/\(([^)]*)\)/)||[])[1]||"");
+    if(shB.length>=4 && t.indexOf(" "+shB+" ")>-1 && !(shT && t.indexOf(" "+shT+" ")>-1)){
+      var shS=(geo[f.governorate]||[]).filter(function(a){ return /\(/.test(a) && qsBare(String(a).replace(/\s*\(.*$/,""))===shB });
+      if(shS.length>1) f.areas=shS } }
   // prices (USD only; a Syrian-pound figure is left out rather than guessed into dollars)
   var syp=has(/ (ليره|ليرات|ل س|لس|سوري|syp|sp) /) || (f.deal==="rent" && /مليون/.test(t) && !has(/ (دولار|\$|usd) /));
   var am=[], re=/(\d+(?:\.\d+)?)\s*(?:(k|الف|آلاف|الاف|الآف|تالاف|مليون|ملايين|مليار)(?:\s*و\s*(\d+|نص|نصف)(?:\s*(الف))?)?)?(\s*(?:\$|دولار|usd|dollars?))?/g, m, tt=t.replace(/(\d),(?=\d{3})/g,"$1");
@@ -11923,7 +11930,8 @@ function qsSummary(f){
   var p=[];
   if(f.deal) p.push(t(f.deal==="rent"?"forrent":"forsale"));
   var ty=(f.property_types||[]).filter(function(c){ return D.TYPES[c] }); if(ty.length) p.push(ty.length>4?pickL({ar:"أرض",en:"Land",de:"Grundstück",fr:"Terrain"}):ty.map(function(c){ return D.TYPES[c][li()] }).join(L==="ar"?"، ":", "));
-  var pl=[f.governorate?gN(f.governorate):"", f.area?aN(f.area):""].filter(Boolean).join(L==="ar"?"، ":", "); if(pl) p.push(pl);
+  var plA=f.areas&&f.areas.length>1 ? pickL({ar:"كل ",en:"all of ",de:"alle ",fr:"tous les "})+aN(f.areas[0]).replace(/\s*\(.*$/,"")+" ("+f.areas.length+")" : (f.area?aN(f.area):"");
+  var pl=[f.governorate?gN(f.governorate):"", plA].filter(Boolean).join(L==="ar"?"، ":", "); if(pl) p.push(pl);
   var $f=function(v){ return "$"+Math.round(v).toLocaleString("en") };
   if(f.price_min&&f.price_max) p.push($f(f.price_min)+" – "+$f(f.price_max)); else if(f.price_max) p.push(pickL({ar:"حتى ",en:"up to ",de:"bis ",fr:"jusqu'à "})+$f(f.price_max)); else if(f.price_min) p.push(pickL({ar:"من ",en:"from ",de:"ab ",fr:"à partir de "})+$f(f.price_min));
   if(f.rooms_min) p.push(f.rooms_min+"+ "+pickL({ar:"غرف",en:"rooms",de:"Zimmer",fr:"pièces"}));
@@ -11981,7 +11989,7 @@ function aiApplyFilters(f){
   if(f.condition) F.cd=f.condition;
   if(f.by_owner) F.ownerOnly=true;
   if(f.keyword) F.kw=String(f.keyword).slice(0,80);
-  if(f.governorate){ F.govs=[f.governorate]; F.g=f.governorate; if(f.area){ F.areas=[f.area]; F.a=f.area } }
+  if(f.governorate){ F.govs=[f.governorate]; F.g=f.governorate; if(f.areas&&f.areas.length>1){ F.areas=f.areas.slice(); F.a="" } else if(f.area){ F.areas=[f.area]; F.a=f.area } }
   if(f.property_types&&f.property_types.length){ F.types=f.property_types.slice(); F.t=f.property_types.length===1?f.property_types[0]:"" }
   if(f.tabu){ F.tbs=[f.tabu]; F.tb=f.tabu }
   if(f.price_min) F.pmin=Math.round(f.price_min);
