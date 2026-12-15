@@ -157,7 +157,9 @@ var ADM_GROUPS={g_listings:["listings","intake","wanted_adm","reports","photos"]
   g_site:["mainpage","design","contact","guides"],g_settings:["settings","countries","intake_cfg","types","geo","maps"],g_system:["admins","audit","storage","danger","house"],g_stats:["stats","lperf"]};
 var ADM_GROUP_ALIAS={inbox:"g_msgs",promo:"g_mkt",system:"g_system"};   // the old section keys (bell links, saved state)
 function admGroupOf(tab){ if(BKH_TABS.indexOf(tab)>-1) return "g_mkt"; for(var g in ADM_GROUPS){ if(ADM_GROUPS[g].indexOf(tab)>-1) return g } return null }
-function admNavOpen(){ try{ var v=JSON.parse(localStorage.getItem("bk_adm_navopen")||"[]"); return Array.isArray(v)?v:[] }catch(e){ return [] } }
+// one section open at a time (owner 2026-12-15): the section the admin opened by hand, valid on the page it was opened on;
+// moving to another page resets it, so the open page's own section is the one shown open
+function admNavOpen(){ try{ var v=JSON.parse(localStorage.getItem("bk_adm_navopen")||"null"); return v&&!Array.isArray(v)&&v.g&&v.tab===ADM.tab?[v.g]:[] }catch(e){ return [] } }
 // the folding sidebar lines and the found-setting highlight (kept here so the site's CSS bundle is not rebuilt for the panel)
 function admNavCss(){ if(document.getElementById("admNavCss")) return; var st=document.createElement("style"); st.id="admNavCss";
   st.textContent=".adm .asidebar a.agrp{cursor:pointer}.adm .asidebar a.agrp .agrp-chev{margin-inline-start:auto;display:inline-flex;align-items:center;opacity:.55;transform:rotate(90deg);transition:transform .2s}"+
@@ -165,7 +167,15 @@ function admNavCss(){ if(document.getElementById("admNavCss")) return; var st=do
     ".adm .asidebar a.agrp{display:flex;align-items:center;min-width:0}.adm .asidebar a.agrp>span:nth-of-type(2){flex:1 1 auto;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"+
     ".adm .asidebar a.agrp>.aicon,.adm .asidebar a.agrp>.abadge2{flex:none}.adm .asidebar a.agrp>.agrp-chev{flex:none;margin-inline-start:4px}"+
     ".adm .asidebar a.agrp:focus-visible{outline:2px solid #C4881F;outline-offset:-2px}"+
-    ".adm .aset-flash{outline:2px solid #C4881F;outline-offset:4px;border-radius:8px;background:rgba(196,136,31,.10);transition:background .4s}";
+    ".adm .aset-flash{outline:2px solid #C4881F;outline-offset:4px;border-radius:8px;background:rgba(196,136,31,.10);transition:background .4s}"+
+    // 2026-12-15: only the open page is highlighted; its section line stays unfilled (bold, gold icon)
+    "html body .adm nav.asidebar a.atop.agrp.on{background:transparent!important;color:#14213D!important;font-weight:800;box-shadow:none!important}html body .adm nav.asidebar a.atop.agrp.on:hover{background:rgba(20,33,61,.05)!important}"+
+    "html body .adm nav.asidebar a.atop.agrp.on .aicon{color:#C4881F!important}html.adm-dark body .adm nav.asidebar a.atop.agrp.on{color:#fff!important}html.adm-dark body .adm nav.asidebar a.atop.agrp.on:hover{background:rgba(255,255,255,.05)!important}html.adm-dark body .adm nav.asidebar a.atop.agrp.on .aicon{color:#E0B35A!important}"+
+    // the drafts' bulk bar: shown only once a draft is ticked, in the page's own colours (it turned the whole block gold)
+    "html body .adm .ikbulk.on,html.adm-dark body .adm .ikbulk.on{background:var(--page)!important}@media (min-width:701px){html body .adm .ikbulk.on{position:sticky;top:var(--ikbulk-top,0px);z-index:6;box-shadow:0 6px 12px -10px rgba(0,0,0,.35)}}"+
+    ".adm .ikbulk0{display:flex;align-items:center;gap:12px;padding:8px 20px;border-bottom:1px solid var(--line);font-size:13px}.adm .ikbulk0 .xcheck{margin:0}"+
+    ".adm .ikfilters .ab .ikfn{display:inline-block;min-width:18px;margin-inline-start:6px;padding:0 6px;border-radius:999px;background:rgba(127,127,127,.16);font-size:11.5px;line-height:18px;text-align:center}"+
+    ".adm .ikdup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px;color:#B45309;font-weight:700;font-size:12.5px}html.adm-dark .adm .ikdup{color:#F5B454}.adm .ikdup .ab{height:26px;padding:0 10px;font-size:12px}";
   document.head.appendChild(st) }
 // night mode (owner, 2026-10-16): "dark" / "light" / "" = follow the phone or computer
 function admTheme(){ try{ return localStorage.getItem("bk_adm_theme")||"" }catch(e){ return "" } }
@@ -229,7 +239,7 @@ function admDataHits(r){
   (r.requests||[]).forEach(function(w){ out.push({grp:GX("aSrchRequests"), label:(w.ref||"#"+w.id)+(w.title?" · "+w.title:""), where:[(w.deal==="rent"?GX("wRent"):GX("wBuy")), w.gov_name?gN(w.gov_name):"", (GX("w_st_"+w.status)!=="w_st_"+w.status?GX("w_st_"+w.status):w.status)].filter(Boolean).join(" · "),
     go:function(){ admGo("wanted_adm"); var tries=0, find=function(){ var b=document.querySelector('[data-wadedit="'+w.id+'"]'); if(b){ var row=b.closest(".erow"); if(row){ row.scrollIntoView({block:"center"}); row.classList.add("aflash"); setTimeout(function(){ row.classList.remove("aflash") },2200) } } else if(++tries<30) setTimeout(find,100) }; after(find) } }) });
   (r.drafts||[]).forEach(function(d){ out.push({grp:GX("aSrchDrafts"), label:"#"+d.id+(d.sender_name?" · "+d.sender_name:""), where:[d.source, d.status, d.text||""].filter(Boolean).join(" · "),
-    go:function(){ ADM.ikFilter="all"; ADM.ikOpen=String(d.id); admGo("intake") } }) });
+    go:function(){ ADM.ikFilter=d.status==="published"?"published":d.status==="cancelled"?"cancelled":"all"; ADM.ikOpen=String(d.id); admGo("intake") } }) });
   return out;
 }
 // ── forgiving panel search (owner, 2026-11-07: "find settings even if the name is not written exactly") ──
@@ -1194,7 +1204,7 @@ function adminView(){
  TOP.forEach(function(x){ if(x[0]===curGroupKey) curGroup=x[1] });
  var subBar = curGroupKey ? '<div class="asubtabs">'+ADM_GROUPS[curGroupKey].filter(canTab).map(function(k){ return '<button type="button" class="'+(bkhTabOn(k)?'on':'')+'" data-atab="'+k+'">'+LBL[k]+(BADGE[k]?'<span class="abadge2">'+BADGE[k]+'</span>':'')+'</button>' }).join("")+'</div>' : '';
  var sideHtml=TOP.filter(function(x){ return canTab(x[0]) }).map(function(x){ var grp=ADM_GROUPS[x[0]], open=x[0]===ADM.tab||x[0]===curGroupKey, b=secBadge(x[0]);
-   var unf=grp && (open || admNavOpen().indexOf(x[0])>-1);
+   var saved=admNavOpen(), unf=grp && (saved.length ? saved[0]===x[0] : open);
    return (x[0]==="g_settings"?'<div class="asidebar-sp"></div>':'')+
      (grp?'<a class="atop agrp'+(open?' on':'')+(unf?' unf':'')+'" data-agrp="'+x[0]+'" role="button" aria-expanded="'+(unf?'true':'false')+'" tabindex="0"><span class="aicon">'+x[2]+'</span><span>'+x[1]+'</span>'+(b?'<span class="abadge2"'+(unf?' hidden':'')+'>'+b+'</span>':'')+'<span class="agrp-chev" aria-hidden="true"><svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></span></a>'
          :'<a class="atop'+(open?' on':'')+'" data-atab="'+x[0]+'"><span class="aicon">'+x[2]+'</span><span>'+x[1]+'</span>'+(b&&!open?'<span class="abadge2">'+b+'</span>':'')+'</a>')+
@@ -1670,10 +1680,11 @@ function wireAdmin(){
     try{ window.scrollTo({top:0,behavior:"instant"}) }catch(e2){ try{ window.scrollTo(0,0) }catch(e3){} }
   } });
   $$("#aSidebar [data-agrp]").forEach(function(a){ var flip=function(){ var g=a.dataset.agrp, sub=a.nextElementSibling, on=!a.classList.contains("unf");
-      if(a.classList.contains("on") && !on) return;   // the open page's section stays open
-      a.classList.toggle("unf",on); a.setAttribute("aria-expanded",on?"true":"false"); if(sub&&sub.classList.contains("asub")) sub.classList.toggle("open",on);
-      var b=a.querySelector(".abadge2"); if(b) b.hidden=on;
-      var list=admNavOpen().filter(function(x){ return x!==g }); if(on) list.push(g); try{ localStorage.setItem("bk_adm_navopen",JSON.stringify(list)) }catch(e){} };
+      var set=function(el,v){ el.classList.toggle("unf",v); el.setAttribute("aria-expanded",v?"true":"false"); var sb2=el.nextElementSibling; if(sb2&&sb2.classList.contains("asub")) sb2.classList.toggle("open",v); var bd=el.querySelector(".abadge2"); if(bd) bd.hidden=v };
+      // opening a section folds the one open before it (owner 2026-12-15: the menu grew very long)
+      if(on) $$("#aSidebar [data-agrp].unf").forEach(function(o){ if(o!==a) set(o,false) });
+      set(a,on);
+      try{ if(on) localStorage.setItem("bk_adm_navopen",JSON.stringify({g:g,tab:ADM.tab})); else localStorage.setItem("bk_adm_navopen",JSON.stringify({g:"-",tab:ADM.tab})) }catch(e){} };
     a.onclick=function(e){ e.preventDefault(); flip() };
     a.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); flip() } } });
   if($("#aSidebarToggle")) $("#aSidebarToggle").onclick=function(e){
@@ -5024,6 +5035,14 @@ function ikLine(x){
   if(lines.length) return {text:lines.slice(0,3).join(" · "), raw:false};
   var raw=(x.raw_text||"").replace(/\s+/g," ").trim();
   return raw ? {text:raw.slice(0,110), raw:true} : {text:GX("ik_notRead"), raw:true} }
+// a draft that repeats a published one from the same chat (owner 2026-12-15: #964 = #963): same text, or same type,
+// deal, place, size and price — shown as «مكرر؟» with the published listing and a one-tap cancel
+function ikDupOf(x){ if(!x.chat_id||["published","cancelled"].indexOf(x.status)>-1) return null;
+  var nt=function(t0){ return String(t0||"").replace(/[\s\u200f\u200e]+/g," ").trim().slice(0,400) }, f=x.fields||{};
+  var sig=function(g){ return [g.deal,g.property_type,g.governorate,g.area||g.landmark||"",+g.area_m2||0,+g.price||0,+g.rooms||0].join("|") };
+  var mine=sig(f), tx=nt(x.raw_text);
+  return ((ADM.ik||{}).drafts||[]).filter(function(y){ return y.id!==x.id && y.status==="published" && y.listing_id && y.chat_id===x.chat_id &&
+    ((tx.length>20 && nt(y.raw_text)===tx) || (f.property_type && +f.area_m2>0 && sig(y.fields||{})===mine)) })[0]||null }
 function ikRow(x){
   var open=String(ADM.ikOpen)===String(x.id), all=Array.isArray(x.photos)?x.photos:[], photos=all.filter(function(p){ return p&&p.kind!=="video" }), nVid=all.length-photos.length, d=ADM.ik||{};
   var who=x.agency_name||x.sender_name||x.chat_id||"", second=x.sender_name&&x.agency_name?x.sender_name:"";
@@ -5042,7 +5061,9 @@ function ikRow(x){
         // a location pin the sender shared (or a map link): the listing is placed there at publish — one click to check it
         (x.fields&&x.fields.lat!=null&&x.fields.lng!=null&&isFinite(+x.fields.lat)&&isFinite(+x.fields.lng)?' · <a class="elink" href="https://www.google.com/maps?q='+(+x.fields.lat)+','+(+x.fields.lng)+'" target="_blank" rel="noopener">📍 '+GX("ik_hasPin")+'</a>':'')+(x.error&&!open?' · <span style="color:var(--danger)">'+esc(String(x.error)).slice(0,60)+'</span>':'')+'</div>'+
       ikOwnerLine(x,d,selectable)+
-      (miss.length&&selectable?'<span class="ikmiss">'+GX("ik_missing")+': '+esc(miss.join("، "))+'</span>':'')+'</div>'+
+      (miss.length&&selectable?'<span class="ikmiss">'+GX("ik_missing")+': '+esc(miss.join("، "))+'</span>':'')+
+      (function(){ var y=ikDupOf(x); if(!y) return ''; var T={ar:["مكرر؟ نفس الإعلان المنشور","ألغِ هذه المسودّة"],en:["Duplicate? Same as the published listing","Cancel this draft"],de:["Duplikat? Wie die veröffentlichte Anzeige","Entwurf verwerfen"]}[L]||["Duplicate?","Cancel"];
+        return '<span class="ikdup">⚠ '+T[0]+' <a class="elink ltr" data-open="'+y.listing_id+'">'+esc(y.listing_ref||("#"+y.id))+'</a><button type="button" class="ab" data-ikcancel="'+x.id+'">'+T[1]+'</button></span>' })()+'</div>'+
     '<div class="ikst">'+ikPill(x.status)+(x.listing_ref?' <a class="elink" data-open="'+x.listing_id+'">'+esc(x.listing_ref)+'</a>':'')+'</div>'+
     '<div class="ikwhen"><b class="ltr">'+when(x.created_at)+'</b><span class="ltr">$'+(+x.cost_usd||0).toFixed(3)+'</span></div>'+
     '<div class="eacts"><button type="button" class="ab" data-ikopen="'+x.id+'">'+(open?GX("ik_close"):GX("ik_open"))+'</button></div>'+
@@ -5090,7 +5111,7 @@ function admWireMore(){ if(window._moreWired) return; window._moreWired=true;
 function adminIntakeBody(mode){
   var d=ADM.ik; if(!d) return '<div class="blk"><div class="in adashempty">'+(ADM.ikErr?'<span style="color:var(--danger)">'+esc(ADM.ikErr)+'</span>':t("loading"))+'</div></div>';
   var cfg=d.cfg||{}, c=d.counts||{}, st=ADM.ikStatus, f=ADM.ikFilter||"all", fnUrl=CONFIG.supabaseUrl+"/functions/v1/bk-intake";
-  var list=(d.drafts||[]).filter(function(x){ return f==="all" ? x.status!=="cancelled" : f==="attention" ? (x.status==="review"||x.status==="failed") : f==="open" ? ["collecting","reading","ready","needs_info","held"].indexOf(x.status)>-1 : x.status===f });
+  var list=(d.drafts||[]).filter(function(x){ return f==="all" ? ["published","cancelled"].indexOf(x.status)<0 : f==="attention" ? (x.status==="review"||x.status==="failed") : f==="open" ? ["collecting","reading","ready","needs_info","held"].indexOf(x.status)>-1 : x.status===f });
   var stats='<div class="astat ikstats">'+[[GX("ik_st_open"),(+c.collecting||0)+(+c.ready||0)+(+c.held||0)],[GX("ik_st_attention"),(+c.review||0)+(+c.failed||0)],[GX("ik_st_published"),+c.published||0],[GX("ik_st_today"),+c.today||0],[GX("ik_st_cost"),"$"+(+c.cost_month||0).toFixed(2)]].map(function(s){ return '<div class="astat"><b class="ltr">'+s[1]+'</b><span>'+s[0]+'</span></div>' }).join("")+'</div>';
   var row=function(name,state,acts){ return '<div class="ikc"><b>'+name+'</b><div>'+state+'</div><div class="eacts">'+(acts||'')+'</div></div>' };
   var ok=function(s){ return '<span class="ikok">✓ '+s+'</span>' }, warn=function(s){ return '<span class="ikwarn">! '+s+'</span>' }, off=function(s){ return '<span class="ikoff">○ '+s+'</span>' };
@@ -5158,12 +5179,15 @@ function adminIntakeBody(mode){
     '<div class="xactions"><button type="button" class="ab ok" id="ikNtfSave">'+t("save")+'</button><button type="button" class="ab" id="ikNtfTest">'+GX("ik_ntfTest")+'</button><span class="xmsg" id="ikNtfMsg"></span></div>'+
   '</div></div>';
   var filters=[["all",GX("ik_fAll")],["attention",GX("ik_fAttention")],["open",GX("ik_fOpen")],["published",GX("ik_published")],["cancelled",GX("ik_cancelled")]];
+  // the number on each chip (owner 2026-12-15); published comes from the server total, cancelled has none (the list is the latest 200)
+  var dAll=d.drafts||[], fN={all:dAll.filter(function(x){ return ["published","cancelled"].indexOf(x.status)<0 }).length, attention:dAll.filter(function(x){ return x.status==="review"||x.status==="failed" }).length,
+    open:dAll.filter(function(x){ return ["collecting","reading","ready","needs_info","held"].indexOf(x.status)>-1 }).length, published:+c.published||0};
   // bulk bar: tick several drafts, give them all a governorate / an agency, publish or cancel them in one go
   // only ticks on drafts that are visible AND still actionable count (a tick left over from another filter is dropped)
   var visIds={}; list.slice(0,admShown("ikmore")).forEach(function(x){ if(["published","cancelled"].indexOf(x.status)<0) visIds[x.id]=true });   // only drafts on screen can be ticked
   ADM.ikSel=ADM.ikSel||{}; Object.keys(ADM.ikSel).forEach(function(k){ if(!visIds[k]) delete ADM.ikSel[k] });
   var selIds=Object.keys(ADM.ikSel).filter(function(k){ return ADM.ikSel[k] }), nSel=selIds.length, nVis=Object.keys(visIds).length;
-  var bulk='<div class="ikbulk'+(nSel?' on':'')+'">'+
+  var bulk=!nVis ? '' : !nSel ? '<div class="ikbulk0"><label class="xcheck"><input type="checkbox" id="ikSelAll"><span>'+GX("ik_selAll")+'</span></label></div>' : '<div class="ikbulk on">'+
     '<div class="ikb-row"><label class="xcheck"><input type="checkbox" id="ikSelAll"'+(nVis&&nSel===nVis?' checked':'')+'><span>'+GX("ik_selAll")+'</span></label><span><b class="ikb-n ltr">'+nSel+'</b> '+GX("ik_selected")+'</span>'+
       '</div>'+
     '<div class="ikb-row"><span class="ikb-lbl">'+GX("ik_bulkSetL")+'</span>'+
@@ -5173,7 +5197,7 @@ function adminIntakeBody(mode){
     '<div class="hintx" style="margin:0">'+GX("ik_bulkHint")+'</div>'+
     '<div class="ikb-row"><button type="button" class="ab ok" id="ikBulkPubL"'+(nSel?'':' disabled')+'>'+GX("ik_pubLive")+'</button><button type="button" class="ab" id="ikBulkPubP"'+(nSel?'':' disabled')+'>'+GX("ik_pubPending")+'</button><button type="button" class="ab bad" id="ikBulkCancel"'+(nSel?'':' disabled')+'>'+t("cancel")+'</button><span class="xmsg" id="ikBulkMsg"></span></div></div>';
   var drafts='<div class="blk"><h3>'+GX("ik_draftsH")+' <span class="n">'+list.length+'</span></h3><div class="in eng-in">'+
-    '<div class="ikfilters">'+filters.map(function(x){ return '<button type="button" class="ab'+(x[0]===f?' on':'')+'" data-ikf-filter="'+x[0]+'">'+x[1]+'</button>' }).join("")+'<button type="button" class="ab" id="ikReload" style="margin-inline-start:auto">'+AICO.refresh+'</button></div>'+
+    '<div class="ikfilters">'+filters.map(function(x){ return '<button type="button" class="ab'+(x[0]===f?' on':'')+'" data-ikf-filter="'+x[0]+'">'+x[1]+(fN[x[0]]!=null?'<span class="ikfn ltr">'+fN[x[0]]+'</span>':'')+'</button>' }).join("")+'<button type="button" class="ab" id="ikReload" style="margin-inline-start:auto">'+AICO.refresh+'</button></div>'+
     (list.length ? bulk+'<div class="elist">'+list.slice(0,admShown("ikmore")).map(ikRow).join("")+'</div>'+admMoreBtn(list.length,admShown("ikmore"),'ikmore') : '<div class="adashempty">'+GX("ik_none")+'</div>')+'</div></div>';
   var logErr=!!ADM.ikLogErr, logList=(d.log||[]).filter(function(l){ return !logErr || l.level==="error" || l.level==="warn" }).slice(0,60);
   var logs='<div class="blk"><h3>'+GX("ik_logH")+'<label class="xcheck" style="margin-inline-start:auto;font-weight:400"><input type="checkbox" id="ikLogErr"'+(logErr?' checked':'')+'><span>'+GX("ikt_logErr")+'</span></label></h3><div class="in eng-in"><div class="iklog">'+
@@ -5334,7 +5358,14 @@ function wireAdminIntake(){
     try{ await rpc("bk_admin_intake_hold",{p_token:ADM.token,p_chat_id:this.dataset.ikrelease,p_on:false}); admToast(GX("ikt_released")); ADM.ikHoldsLoaded=false; ADM._ikLoaded=false; render() }
     catch(e){ admToast(e.message||"error","bad"); this.disabled=false } } });
   if(!ADM._ikLoaded){ ADM._ikLoaded=true; ADM.ikErr=null;
-    rpcScoped("bk_admin_intake",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM.ik=r||{}; render() }).catch(function(e){ ADM.ik=null; ADM.ikErr=e.message||"error"; render() });
+    rpcScoped("bk_admin_intake",{p_token:ADM.token,p_country:admScope()}).then(async function(r){ r=r||{};
+      // the badge counts every waiting draft; the list holds the latest 200 — fetch the older waiting ones so the two agree
+      try{ var cn=r.counts||{}, ds=r.drafts||[], have={}; ds.forEach(function(x){ have[x.id]=1 });
+        for(var st0 of ["review","failed"]){ if((+cn[st0]||0) > ds.filter(function(x){ return x.status===st0 }).length){
+          var r2=await rpcScoped("bk_admin_intake",{p_token:ADM.token,p_country:admScope(),p_status:st0,p_limit:500});
+          ((r2||{}).drafts||[]).forEach(function(x){ if(!have[x.id]){ have[x.id]=1; ds.push(x) } }) } }
+        r.drafts=ds }catch(e2){}
+      ADM.ik=r; render() }).catch(function(e){ ADM.ik=null; ADM.ikErr=e.message||"error"; render() });
     if(!ADM.ikStatus) intakeAdmin("status").then(function(r){ ADM.ikStatus=r; render() }).catch(function(e){ ADM.ikStatus={error:e.message||"error"}; render() }) }
   var reload=function(){ ADM._ikLoaded=false; render() };
   var busy=function(btn,on){ if(btn){ btn.disabled=on; btn.classList.toggle("busy",on) } };
@@ -5375,6 +5406,8 @@ function wireAdminIntake(){
     try{ await saveDraft(p[0]); var r=await intakeAdmin("publish",{draft_id:+p[0],status:p[1]}); admToast(GX("ik_pubDone").replace("{r}",r.ref||"")); syncAdminTodo(); reload() }catch(e){ if(m){ m.style.color="var(--danger)"; m.textContent=e.message||"error" } busy(this,false) } } });
   // bulk actions over the ticked drafts
   ADM.ikSel=ADM.ikSel||{};
+  // the bar sticks just under the panel's own top bar while the list scrolls
+  try{ var tb0=document.querySelector(".adm-top"); if(tb0) document.documentElement.style.setProperty("--ikbulk-top",Math.round(tb0.getBoundingClientRect().height)+"px") }catch(e){}
   $$("[data-ikchk]").forEach(function(c){ c.onchange=function(){ ADM.ikSel[this.dataset.ikchk]=this.checked; render() } });
   if($("#ikSelAll")) $("#ikSelAll").onchange=function(){ var on=this.checked; $$("[data-ikchk]").forEach(function(c){ ADM.ikSel[c.dataset.ikchk]=on }); render() };
   var selected=function(){ return Object.keys(ADM.ikSel).filter(function(k){ return ADM.ikSel[k] }) };
