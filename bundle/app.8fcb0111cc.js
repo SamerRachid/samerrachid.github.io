@@ -1581,8 +1581,18 @@ function bannersConfig(){
   while(arr.length<3) arr.push({enabled:false, items:[], size:"728x90", customW:728, customH:90, gap:14, hPosition:50,
     rotationSeconds:5, transition:"fade", textEnabled:false, textSize:14, textColor:"#ffffff",
     text_ar:"", text_en:"", text_de:"", link:""});
-  return arr;
+  return arr.map(bannerNorm);
 }
+// security 2026-12-10: banners_config skips the boundary escaper and its numbers/transition go straight into style and data
+// attributes, so each one is forced to a real number (or a known transition name) before anything renders it
+function bannerNorm(c){ c=(c&&typeof c==="object")?c:{}; var o=Object.assign({},c);
+  var num=function(k,d,lo,hi,keepNull){ if(keepNull&&c[k]==null) return; var n=parseFloat(c[k]); if(!isFinite(n)) n=d; o[k]=Math.min(hi,Math.max(lo,n)) };
+  num("customW",728,10,4000); num("customH",90,10,4000); num("customWM",300,10,4000,1); num("customHM",100,10,4000,1);
+  num("gap",14,0,400); num("hPosition",50,0,100); num("hPositionM",50,0,100,1); num("vOffset",0,-3000,3000,1); num("vOffsetM",0,-3000,3000,1);
+  num("rotationSeconds",5,1,120); num("textSize",14,6,120);
+  o.transition=["fade","slide-left","slide-right","slide-up","slide-down"].indexOf(c.transition)>-1?c.transition:"fade";
+  o.items=Array.isArray(c.items)?c.items.filter(function(it){ return it&&typeof it==="object" }):[];
+  return o }
 // the banners as visitors see them: the Studio's settings, with any banner that has bookings running showing those bookings
 // (kept apart from bannersConfig(), which the Studio edits and saves — booked items must never be written into it)
 function bannersLive(){ var arr=bannersConfig().map(function(c){ return Object.assign({},c) }), paid={};
@@ -1826,8 +1836,8 @@ function card(x,i,isListView){
    (isLand&&condName?'<span class="cfc">'+I.cond+condName+'</span>':'')+
   '</div>';
 
- var title = ar ? typeName+' '+m2Txt(x)+' '+GX("lIn")+' '+aN(x.a)
-               : typeName+m2Txt(x,", ")+' '+GX("lIn")+' '+aN(x.a);
+ var title = ar ? typeName+' '+m2Txt(x)+' '+inLoc(x)
+               : typeName+m2Txt(x,", ")+' '+inLoc(x);
  var perm2 = puOn(x) ? '<span class="cpm">'+puTotal(x,1)+'</span>' : (x.d!=="rent" && x.m2 && +x.p>0) ? '<span class="cpm"><span class="ltr">'+moneyShortIn(x.p/x.m2,lcur(x))+'</span>/'+t("sqm")+'</span>' : (x.d==="rent"?'<span class="cpm">'+rentLbl(x.rentalPeriod)+'</span>':'');
  var deedPill = (x.d!=="rent" && D.TABU[x.tb]) ? '<span class="cpill'+(strongDeed(x.tb)?' green':'')+'">'+(strongDeed(x.tb)?'<span class="tabu-green">'+D.TABU[x.tb][li()]+'</span>':D.TABU[x.tb][li()])+'</span>' : '';
  // who posted: an agency shows its name (and logo when allowed) + ✓, a broker shows "broker", everyone else "owner"
@@ -1847,7 +1857,7 @@ function card(x,i,isListView){
   '<div class="cb">'+
    '<div class="cprice"><span class="p">'+priceBlock(x)+'</span>'+perm2+'</div>'+
    '<div class="ctitle">'+title+'</div>'+
-   '<div class="cloc">'+I.pin+'<span>'+[aN(x.a),gN(x.g)].filter(Boolean).join(ar?'، ':', ')+'</span></div>'+
+   '<div class="cloc">'+I.pin+'<span>'+locLine(x)+'</span></div>'+
    facts+desc+
    '<div class="cfoot"><div class="cf1">'+deedPill+poster+'</div><div class="cf2">'+since+'<span class="cref ltr">'+(x.ref||x.id)+'</span></div></div>'+
    cacts+
@@ -1863,7 +1873,7 @@ if(!window._cardActBound){ window._cardActBound=true;
     if(!dig) return;
     if(DB) DB.rpc("bk_contact",{p_listing:x.id,p_user:(USER&&USER.id)||null,p_kind:kind}).then(null,function(){});
     if(kind==="call"){ location.href="tel:"+String(x.tel).replace(/\s/g,""); return }
-    var lbl=unesc(typeNm(x)), ctx=lbl+" "+x.m2+" "+t("sqm")+" — "+aN(x.a)+(L==="ar"?"، ":", ")+gN(x.g)+" (BK-"+x.id+")";
+    var lbl=unesc(typeNm(x)), ctx=lbl+" "+x.m2+" "+t("sqm")+" — "+unesc(locLine(x))+" (BK-"+x.id+")";
     window.open("https://wa.me/"+dig+"?text="+encodeURIComponent(t("waHi")+" "+ctx),"_blank") },true);
 }
 
@@ -2035,7 +2045,7 @@ function search(){
  if(srvWait && !pageItems.length && RS.prevItems && RS.prevItems.length) pageItems=RS.prevItems; else if(pageItems.length && !srvWait) RS.prevItems=pageItems;
  var mapOn=rsMapOn(), withLoc=mapWithApproxLoc(r).length, fc=activeFilterCount();
  if(AI_UNDERSTOOD && AI_UNDERSTOOD.key!==aiuKey()) AI_UNDERSTOOD=null;   // the visitor changed the filters
- var aiStrip = AI_UNDERSTOOD ? '<div class="wrap"><div class="ai-understood">'+MI.ai+'<span><b>'+GX("aiUnderstoodLabel")+'</b> '+esc(AI_UNDERSTOOD.text)+'</span><button type="button" class="ai-understood-x" data-aiu-x aria-label="'+esc(GX("mdClose"))+'">×</button></div></div>' : '';
+ var aiStrip = AI_UNDERSTOOD ? '<div class="wrap"><div class="ai-understood">'+MI.ai+'<span><b>'+GX("aiUnderstoodLabel")+'</b> '+esc(AI_UNDERSTOOD.text)+'</span>'+(AI_UNDERSTOOD.ag ? '<a class="ai-understood-ag" role="button" tabindex="0" data-aiu-ag="'+esc(String(AI_UNDERSTOOD.ag.id||""))+'" data-aiu-q="'+esc(AI_UNDERSTOOD.ag.q||"")+'">'+(AI_UNDERSTOOD.ag.id ? esc(GX("aiAgencyOne").replace("{x}",unesc(AI_UNDERSTOOD.ag.name))) : esc(GX("aiAgencyMany").replace("{n}",AI_UNDERSTOOD.ag.n)))+'</a>' : '')+'<button type="button" class="ai-understood-x" data-aiu-x aria-label="'+esc(GX("mdClose"))+'">×</button></div></div>' : '';
  return '<div class="rs">'+aiStrip+
   '<div class="rs-bar"><div class="wrap rs-barin">'+rsFiltersHtml(r.length)+
    '<button type="button" class="rs-save" id="saveSearch">'+LICON.heart+'<span>'+t("saveSearch")+'</span></button></div>'+rsChipsHtml()+'</div>'+
@@ -2133,7 +2143,7 @@ function rsMapInit(){
 function rsMiniCard(x){
   var photos=(x.photos&&x.photos.length)?x.photos:(x.cover?[x.cover]:[]), cover=(x.thumbs&&x.thumbs[0])||photos[0]||null, typeName=typeNm(x);
   return '<div class="rs-mini">'+(cover?'<img src="'+cover+'" alt="">':'<div class="rs-mini-np">'+t("photos")+'</div>')+
-    '<div class="rs-mini-b"><b class="ltr">'+money(x.p,x)+'</b><div class="rs-mini-t">'+typeName+m2Txt(x," ")+'</div><div class="rs-mini-l">'+aN(x.a)+(L==="ar"?"، ":", ")+gN(x.g)+(x._approx?' · '+GX("mapApprox"):'')+'</div>'+
+    '<div class="rs-mini-b"><b class="ltr">'+money(x.p,x)+'</b><div class="rs-mini-t">'+typeName+m2Txt(x," ")+'</div><div class="rs-mini-l">'+locLine(x)+(x._approx?' · '+GX("mapApprox"):'')+'</div>'+
     '<button type="button" class="rs-mini-go" data-rsgo="'+x.id+'">'+GX("rsOpenListing")+'</button></div></div>' }
 function rsPinShow(x,m,o){
   o=o||{}; if(!RS.map) return;
@@ -2158,6 +2168,7 @@ function rsPinOpen(x,m){
 }
 function rsWire(opts){
   wireChipSelects();
+  $$("[data-aiu-ag]").forEach(function(a){ a.onclick=function(){ var id=a.getAttribute("data-aiu-ag"), q=a.getAttribute("data-aiu-q")||""; if(id){ AGENCY=null; VIEW="agency:"+id } else { AGF={g:"",spec:"",q:q}; VIEW="agencies" } scrollTo(0,0); render() }; a.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); a.onclick() } } });
   $$("[data-aiu-x]").forEach(function(b){ b.onclick=function(){ AI_UNDERSTOOD=null; var w=b.closest(".ai-understood"); if(w&&w.parentElement) w.parentElement.remove() } });
   $$("[data-rsdeal]").forEach(function(b){ b.onclick=function(){ F.deal=this.dataset.rsdeal||""; if(F.deal!=="rent"){ F.furn=""; F.rentalPeriod="" } F.page=1; $$("[data-rsdeal]").forEach(function(x){ x.classList.toggle("on",(x.dataset.rsdeal||"")===F.deal) }); render() } });
   if($("#hFurn")) $("#hFurn").onchange=function(){ F.furn=this.value; F.page=1; render() };
@@ -2356,10 +2367,10 @@ function listing(id){
    (!isRent && deedName ? '<span class="ltag'+(strongDeed(x.tb)?' green':'')+'">'+(strongDeed(x.tb)?'<span class="tabu-green">'+deedName+'</span>':deedName)+'</span>' : '')+
    (x.ow ? '<span class="ltag gold">'+GX("byOwner")+'</span>' : '')+
    (x.furn ? '<span class="ltag">'+t("furnishedL")+'</span>' : '')+'</div>';
- var h1 = ar ? typeName+' '+m2()+' '+GX("lIn")+' '+aN(x.a)
-            : typeName+', '+m2()+' '+GX("lIn")+' '+aN(x.a);
+ var h1 = ar ? typeName+' '+m2()+' '+inLoc(x)
+            : typeName+', '+m2()+' '+inLoc(x);
  var head='<div class="lhead">'+tags+'<h1>'+h1+'</h1>'+
-   '<div class="lloc">'+I.pin+'<span>'+aN(x.a)+(ar?'، ':', ')+gN(x.g)+(x.lm?' · '+x.lm:'')+'</span></div>'+
+   '<div class="lloc">'+I.pin+'<span>'+locFull(x)+'</span></div>'+
    '<div class="lmeta"><span>'+t("ref")+' <span class="ltr">'+(x.ref||x.id)+'</span></span><span>'+t("posted")+' '+(x.days>0?GX("cSince").replace("{d}",'<span class="ltr">'+x.days+'</span>'):GX("cToday"))+'</span>'+
    statsLine(x)+'</div></div>';
 
@@ -2384,7 +2395,7 @@ function listing(id){
  if(x.living) prop.push(row(t("kLiving"),'<span class="ltr">'+x.living+'</span>'));
  if(hasFl) prop.push(row(t("kFloor"),floorText(x)));
  if(x.y) prop.push(row(t("kYear"),'<span class="ltr">'+x.y+'</span>'));
- if(x.dir&&D.DIR[x.dir]) prop.push(row(t("directionL"),D.DIR[x.dir][li()]));
+ if(x.dir&&dirLabel(x.dir)) prop.push(row(t("directionL"),dirLabel(x.dir)));
  var loc=[row(t("gov"),gN(x.g)),row(t("area"),aN(x.a)),row(t("landmark"),x.lm||"")];
  var rent=[];
  if(isRent){
@@ -2414,7 +2425,7 @@ function listing(id){
 
  var map = (x.lat && x.lng) ? '<section class="lsec"><h2>'+t("mapH")+'</h2>'+
    '<div id="viewMap" data-lat="'+x.lat+'" data-lng="'+x.lng+'"></div>'+
-   '<div class="lmaprow"><div class="lmapnote">'+I.pin+' '+aN(x.a)+(ar?'، ':', ')+gN(x.g)+(x.lm?' · '+x.lm:'')+'</div>'+
+   '<div class="lmaprow"><div class="lmapnote">'+I.pin+' '+locFull(x)+'</div>'+
    '<a class="gmapbtn" href="https://www.google.com/maps/search/?api=1&amp;query='+(+x.lat)+','+(+x.lng)+'" target="_blank" rel="noopener">'+
    '<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 11l18-8-8 18-2-8-8-2z"/></svg><span>'+GX("gmapOpen")+'</span></a></div></section>' : '';
 
@@ -2459,7 +2470,7 @@ function listing(id){
  '</aside>';
 
  return '<div class="crumb crumb-l"><div class="wrap"><a class="crumb-back" data-back="1" href="#" role="button">'+(rtlNow()?'→':'←')+' '+GX("navBack")+'</a><a data-go="home">'+t("home")+'</a><i>›</i>'+
-  '<a data-go="search" data-gov="'+x.g+'">'+gN(x.g)+'</a><i>›</i>'+aN(x.a)+'</div></div>'+
+  '<a data-go="search" data-gov="'+x.g+'">'+gN(x.g)+'</a>'+(x.a?'<i>›</i>'+aN(x.a):'')+'</div></div>'+
  '<div class="wrap lpage'+(VLB_OPEN&&VIDS.length?' vlb-on':lb?' lb-on':'')+'">'+lb+
   '<div class="lgrid"><div class="lmain">'+ownTopHtml(x,isOwnL,ownPanel)+gal+head+facts+
    '<section class="lsec"><h2>'+t("descH")+'</h2><div class="ldesc">'+dsOf(x)+'</div></section>'+
@@ -2570,7 +2581,7 @@ function priceContextHtml(x){
 }
 
 function similarListingsSection(x){
-  var simN=(SX("similar_count",12)===0?0:(+SX("similar_count",12)||12));
+  var simN=(SX("similar_count",20)===0?0:(+SX("similar_count",20)||20));
   var sameCity = srvOn() ? (simN ? srvList(SRV.sim, String(x.id), {g:x.g, exclude:String(x.id)}, "recent", simN, /^listing:/) : []) : D.LIST.filter(function(l){
     return String(l.id)!==String(x.id) && l.status==="live" && l.g===x.g;
   }).slice(0,simN);
@@ -2651,9 +2662,9 @@ function post(){
   '<div class="fl" style="margin:14px 0 0"><label for="pAct">'+GX("actL")+'</label><input id="pAct" maxlength="40" autocomplete="off" placeholder="'+esc(GX("actPH"))+'"><div class="hintx">'+GX("actH")+'</div></div></div></div>'+
  '<div class="blk"><h3 aria-level="2"><span class="n">2</span>'+t("p2")+'</h3><div class="in"><div class="row">'+
   '<div class="fl"><label class="req">'+t("gov")+'</label><select id="pg"></select></div>'+
-  '<div class="fl"><label class="req">'+t("area")+'</label><select id="pa"></select>'+
-    '<input id="paOther" autocomplete="off" maxlength="60" placeholder="'+esc(GX("areaOtherPH"))+'" style="display:none;margin-top:6px;border-color:var(--gold)"><div class="hintx" id="paOtherHint" style="display:none">'+GX("areaOtherHint")+'</div></div></div>'+
-  '<div class="fl" style="margin-bottom:0"><label>'+t("landmark")+'</label><input id="plm" autocomplete="off">'+
+  '<div class="fl"><label>'+t("area")+'</label><select id="pa"></select>'+
+    '<input id="paOther" type="hidden"><div class="hintx" id="paHint">'+GX("areaFreeHint")+'</div><div class="hintx moved" id="paMoved" role="status" style="display:none"></div></div></div>'+
+  '<div class="fl" style="margin-bottom:0"><label>'+t("landmark")+'</label><input id="plm" autocomplete="off" maxlength="90" placeholder="'+esc(GX("lmFreePH"))+'">'+
   '<div class="hintx">'+t("landmarkH")+'</div></div></div></div>'+
  '<div class="blk"><h3 aria-level="2"><span class="n">3</span>'+t("p3")+'</h3><div class="in"><div class="row3">'+
   '<div class="fl"><label class="req">'+t("areaM")+'</label><input type="number" id="pm2" autocomplete="off" placeholder=""></div>'+
@@ -2684,10 +2695,7 @@ function post(){
      return '<label><input type="checkbox" class="amen" value="'+a+'"> '+a+'</label>'}).join("")+'</div>'+
    '<div class="chkgrid land-c" style="display:none">'+D.LANDAMEN[L].map(function(a){
      return '<label><input type="checkbox" class="amen" value="'+a+'"> '+a+'</label>'}).join("")+'</div></div>'+
-  '<div class="fl homes-c"><label>'+t("directionL")+'</label><select id="pdir">'+
-   '<option value="">'+t("anyDirection")+'</option>'+
-   Object.keys(D.DIR).map(function(k){return '<option value="'+k+'">'+D.DIR[k][li()]+'</option>'}).join("")+
-   '</select></div>'+
+  '<div class="fl homes-c"><label>'+t("directionL")+'</label>'+dirPickHtml("pdir","")+'</div>'+
   '<div class="fl"><label>'+t("mapLocL")+'</label>'+
    '<div class="hintx" style="margin:0 0 8px">'+t("mapLocHint")+'</div>'+
    (NEW.lat ? '' : '<button type="button" class="gh" id="pMapToggle" style="margin:0;padding:8px 16px">'+t("addLocationBtn")+'</button>')+
@@ -2793,10 +2801,7 @@ function editView(){
    '<div class="fl"><label>'+t("kLiving")+'</label><input type="number" id="eLiving" value="'+(x.living||"")+'" autocomplete="off"></div>' : '')+
   '</div>'+
   '<div class="row">'+
-  '<div class="fl"><label>'+t("directionL")+'</label><select id="eDir">'+
-   '<option value="">'+t("anyDirection")+'</option>'+
-   Object.keys(D.DIR).map(function(k){return '<option value="'+k+'"'+(x.dir===k?" selected":"")+'>'+D.DIR[k][li()]+'</option>'}).join("")+
-   '</select></div>'+
+  '<div class="fl"><label>'+t("directionL")+'</label>'+dirPickHtml("eDir",x.dir)+'</div>'+
   (EDIT.isAdmin ? '' : (function(){ var cur=x.tel||(x.hidePhone&&USER?USER.phone:"")||(USER&&USER.phone)||"";   // a hidden number is not sent to the page: the account's stands in
     return '<div class="fl"><label>'+GX("eTelL")+'</label><div class="pw pw-fit">'+ccSelect("eCC", cur?ccOf(cur):phoneCC())+'<input id="eTelM" class="ltr" inputmode="tel" autocomplete="off" value="'+esc(cur?ccStrip(cur):"")+'"></div>'+
       '<div class="hintx">'+GX(x.hidePhone?"eTelHidden":"eTelHint")+'</div></div>' })())+
@@ -3524,6 +3529,8 @@ function agencyFormFields(){
   return '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input data-allow-autofill id="agName" value="'+esc(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input data-allow-autofill id="agPhone" class="ltr" value="'+esc(a.phone||USER.phone||"")+'"></div></div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input data-allow-autofill id="agWa" class="ltr" value="'+esc(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input data-allow-autofill id="agEmail" class="ltr" value="'+esc(a.email||"")+'"></div></div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input data-allow-autofill id="agWeb" class="ltr" value="'+esc(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input data-allow-autofill id="agAddress" value="'+esc(a.address||"")+'"></div></div>'+
+    '<div class="row"><div class="fl"><label for="agFb">'+GX("f_agFb")+'</label><input id="agFb" class="ltr" inputmode="url" autocomplete="off" maxlength="300" value="'+esc(a.facebook_url||"")+'" placeholder="facebook.com/yourpage"></div><div class="fl"><label for="agIg">'+GX("f_agIg")+'</label><input id="agIg" class="ltr" inputmode="url" autocomplete="off" maxlength="300" value="'+esc(a.instagram_url||"")+'" placeholder="instagram.com/yourpage"></div></div>'+
+    '<div class="hintx" style="margin:-6px 0 12px">'+GX("agSocHint")+'</div>'+
     '<div class="fl"><label>'+GX("f_agDesc")+'</label><textarea id="agDesc" maxlength="2000" rows="6">'+esc(a.description||"")+'</textarea><div class="hintx">'+GX("bioLimitHint").replace("{n}","2000")+'</div></div>'+
     '<div class="fl"><label>'+GX("agContactPersonL")+'</label><input data-allow-autofill id="agContact" value="'+esc(a.contact_person||"")+'" placeholder="'+esc(GX("agContactPersonPH"))+'"></div>'+
     '<div class="fl"><label>'+GX("f_agSpecs")+'</label><div class="ag-pills sel" id="agSpecs">'+AG_SPECS.map(function(k){ return '<button type="button" class="'+(specs.indexOf(k)>-1?"on":"")+'" data-agspec="'+k+'">'+agSpecLabel(k)+'</button>' }).join("")+'</div></div>'+
@@ -3638,6 +3645,32 @@ function gate(){
   '</div></div></div>'}
 
 /* ── wiring ── */
+// 2026-12-14 — where a listing is, for titles and cards: its neighbourhood; without one, the first piece of the place its owner
+// wrote in the free field («خلف جامع الرحمن»); else only the governorate. A piece that starts like «خلف / قرب / مقابل» is not «in».
+function placeOf(x){ if(x.a) return aN(x.a); var lm=(unesc(String(x.lm||"")).split(/ - | · |،|,/).map(function(p){ return p.trim() }).filter(Boolean)[0]||""); if(lm.length>44) lm=lm.slice(0,42).replace(/\s+\S*$/,"")+"…"; return esc(lm) }   // rows arrive escaped: cut the plain text, escape again
+function inLoc(x){ var p=placeOf(x), sep=(L==="ar"?"، ":", "); if(!p) return GX("lIn")+" "+gN(x.g);
+  if(x.a) return GX("lIn")+" "+p;
+  return (/^(خلف|قرب|بالقرب|قريب|مقابل|جانب|بجانب|عند|على|علي|أمام|امام|بعد|قبل|بين|أول|اول|آخر|اخر|ضمن|فوق|تحت|نزلة|دخلة|طلعة|مفرق)(\s|$)/.test(p) ? "— "+p : GX("lIn")+" "+p)+sep+gN(x.g) }
+function locLine(x){ return [placeOf(x),gN(x.g)].filter(Boolean).join(L==="ar"?"، ":", ") }
+function locFull(x){ var sep=(L==="ar"?"، ":", "); return x.a ? aN(x.a)+sep+gN(x.g)+(x.lm?" · "+x.lm:"") : [String(x.lm||"").replace(/^[\s،,·–—-]+/,"").replace(/\s+$/,""),gN(x.g)].filter(Boolean).join(sep) }
+// facing (2026-12-14): any of the four sides. A hidden input keeps the code the rest of the page reads, letters in
+// north-south-east-west order («nse»); the eight old values (s, se, nw…) are already such codes.
+var DIR4={s:["قبلي","South","Süd","Sud"],n:["شمالي","North","Nord","Nord"],e:["شرقي","East","Ost","Est"],w:["غربي","West","West","Ouest"]};
+function dirLabel(code){ code=String(code||""); if(!/^n?s?e?w?$/.test(code)||!code) return ""; if(D.DIR[code]) return D.DIR[code][li()]||D.DIR[code][1]; if(code==="nsew") return GX("dirAll");
+  return ["s","e","w","n"].filter(function(c){ return code.indexOf(c)>-1 }).map(function(c){ return DIR4[c][li()]||DIR4[c][1] }).join(L==="ar"?" ":" · ") }
+function dirPickHtml(id,cur){ cur=String(cur||""); if(!/^n?s?e?w?$/.test(cur)) cur="";
+  // the same pills as the condition picker (one look in every theme), as tick boxes: any number of sides
+  return '<div class="pick dirpick" role="group" aria-label="'+esc(t("directionL"))+'">'+["s","n","e","w"].map(function(c){
+    return '<label><input type="checkbox" class="dchk" value="'+c+'"'+(cur.indexOf(c)>-1?" checked":"")+'><span>'+(DIR4[c][li()]||DIR4[c][1])+'</span></label>' }).join("")+
+    '<input type="hidden" id="'+id+'" value="'+cur+'"></div><div class="hintx">'+GX("dirHint")+'</div>' }
+function dirSync(w){ var set={}; [].forEach.call(w.querySelectorAll("input.dchk:checked"),function(x){ set[x.value]=1 });
+  var h=w.querySelector("input[type=hidden]"); if(h) h.value=["n","s","e","w"].filter(function(c){ return set[c] }).join("") }
+// one listener for every picker on the page (the site's CSP allows no inline handlers, and a redraw cannot leave a stale one)
+document.addEventListener("change",function(e){ var c=e.target; if(c&&c.classList&&c.classList.contains("dchk")){ var w=c.closest(".dirpick"); if(w) dirSync(w) } });
+// read from the ticks themselves: a redraw can reset the hidden field while the ticks stay as the visitor left them
+function dirVal(id){ var h=document.getElementById(id); if(!h) return ""; dirSync(h.parentNode); return h.value }
+function dirSet(id,code){ var h=document.getElementById(id); if(!h) return; code=String(code||""); h.value=/^n?s?e?w?$/.test(code)?code:"";
+  [].forEach.call(h.parentNode.querySelectorAll("input.dchk"),function(x){ x.checked=h.value.indexOf(x.value)>-1 }) }
 function fillGeo(gs,as,withAll,multi){
  if(!gs)return;
  gs.innerHTML=(withAll?'<option value="">'+t("allgov")+'</option>':'')+Object.keys(D.GEO).map(function(g){
@@ -3654,8 +3687,18 @@ function fillGeo(gs,as,withAll,multi){
    // a governorate changed after «other» was typed rebuilt the list and dropped the pick, while the typed place stayed on
    // screen: the form then said «missing: area» (owner, 2026-11-02). Keep «other» while its box holds a name; hide an empty box.
    if(postForm){ var oBox=document.getElementById("paOther"), oHint=document.getElementById("paOtherHint");
-     if(oBox&&oBox.style.display!=="none"){ if(oBox.value.trim()) as.value="__other__"; else { oBox.style.display="none"; if(oHint) oHint.style.display="none" } } }
-   if(postForm&&!as._otherWired){ as._otherWired=true; as.addEventListener("change",function(){ var o=document.getElementById("paOther"), h=document.getElementById("paOtherHint"), on=as.value==="__other__"; if(o){ o.style.display=on?"":"none"; if(on) o.focus() } if(h) h.style.display=on?"":"none"; if(typeof checkPost==="function") checkPost() }) }
+     }
+   // owner 2026-12-14: a neighbourhood that is not in the list is never a dead end — the name the poster typed drops into the
+   // free place field beside it (and shows in the listing's title); the area stays empty. Same in the edit form.
+   if(postForm&&!as._otherWired){ as._otherWired=true; as.addEventListener("change",function(){
+     var isPost=as.id==="pa", o=isPost?document.getElementById("paOther"):null, lm=document.getElementById(isPost?"plm":"eLandmark"), mv=isPost?document.getElementById("paMoved"):null;
+     if(as.value==="__other__"){ var nm=(as._typedOther||"").trim(); as._typedOther="";
+       as.value=""; if(as._combo) as._combo.sync();
+       if(nm&&lm){ if(kwNorm(lm.value).indexOf(kwNorm(nm))<0) lm.value=(nm+(lm.value.trim()?" · "+lm.value.trim():"")).slice(0,90);
+         if(o) o.value=nm; if(mv){ mv.textContent=GX("areaMoved").replace("{x}",nm); mv.style.display="" } }
+       if(lm){ try{ lm.focus() }catch(e){} } }
+     else if(as.value){ if(o) o.value=""; if(mv) mv.style.display="none" }
+     if(typeof checkPost==="function") checkPost() }) }
    if(!multi && !withAll) areaCombo(as)};
  gs.addEventListener("change",fill); fill()}
 // one real combobox in place of the <select> (owner's rule: no scrolling through 1,400 villages): the
@@ -3667,7 +3710,9 @@ function areaCombo(as){
  if(!as) return;
  var liveOpts=function(){ return [].slice.call(as.options).map(function(o){ return {v:o.value,t:o.textContent} }) };
  var labelOf=function(v){ var m=liveOpts().filter(function(o){ return o.v===v })[0]; return m?m.t:"" };
- if(as._combo){ as._combo.sync(); return }
+ // a redraw (the full area list arriving after the form opened) keeps the <select> but drops the box built beside it:
+ // build it again then — the form had fallen back to a bare list of 160+ names to scroll (found 2026-12-14)
+ if(as._combo && as._combo.wrap && as._combo.wrap.isConnected && as._combo.wrap.parentNode===as.parentNode){ as._combo.sync(); return }
  as.style.display="none";
  var wrap=document.createElement("div"); wrap.className="chipsel acombo";
  var box=document.createElement("div"); box.className="chipsel-box";
@@ -3685,7 +3730,7 @@ function areaCombo(as){
  var typed="";
  var hasOther=function(){ return liveOpts().some(function(o){ return o.v==="__other__" }) };
  var exactOpt=function(q){ var n=kwNorm(q), al=placeAliasExact(q); return liveOpts().filter(function(o){ return o.v && o.v!=="__other__" && (kwNorm(o.t)===n || o.v===al) })[0] };   // a learned name (ساحة الميسات) counts as its area
- var pick=function(v){ if(v==="__other__" && typed.trim().length>=2 && !exactOpt(typed)){ var ob=document.getElementById("paOther"); if(ob) ob.value=typed.trim() } typed=""; as.value=v; sync(); drop.classList.remove("on"); input.setAttribute("aria-expanded","false"); try{ input.blur() }catch(e){} as.dispatchEvent(new Event("change",{bubbles:true})) };
+ var pick=function(v){ as._typedOther=(v==="__other__" && typed.trim().length>=2 && !exactOpt(typed)) ? typed.trim() : ""; typed=""; as.value=v; sync(); drop.classList.remove("on"); input.setAttribute("aria-expanded","false"); try{ input.blur() }catch(e){} as.dispatchEvent(new Event("change",{bubbles:true})) };
  // phones show the list as a bottom sheet; iPhone's keyboard does not shrink the page, so the sheet would sit behind it
  // (set as !important: theme-hu.css pins every phone sheet to bottom:0 with !important, which had cancelled this lift)
  var lift=function(){ try{ var vv=window.visualViewport, st=drop.style; if(!vv || !drop.classList.contains("on") || !matchMedia("(max-width:640px)").matches){ st.removeProperty("bottom"); st.removeProperty("max-height"); return }
@@ -3727,7 +3772,7 @@ function areaCombo(as){
      if(drop.classList.contains("on")){ var a=drop.querySelector(".chipsel-opt.act")||drop.querySelector(".chipsel-opt"); if(a){ e.preventDefault(); pick(a.dataset.acval) } }
    } else if(e.key==="Escape"){ typed=""; drop.classList.remove("on"); sync(); input.blur() }
  });
- as._combo={sync:sync};
+ as._combo={sync:sync,wrap:wrap};
  sync();
 }
 
@@ -3739,7 +3784,7 @@ function checkPost(){
    var ccRaw=v("pcc")||(USER&&USER.phone?ccOf(USER.phone):phoneCC());
    telPrev.textContent = dRaw ? ("→ +"+ccRaw+" "+dRaw) : "";
  }
- if(!v("pa") || (v("pa")==="__other__" && v("paOther").trim().length<2)) need.push(t("area"));
+ if((!v("pa") || v("pa")==="__other__") && v("plm").trim().length<3) need.push(GX("needPlace"));   // 2026-12-14: the area or, without one, the street / nearest landmark
  var isLand = secOf(v("ptype"))==="land", isHomes = secOf(v("ptype"))==="homes";
  var isRent = ($('input[name=dl]:checked')||{}).value==="rent";
  // the size is required for a sale only (owner 2026-11-01: never for any rental)
@@ -4755,6 +4800,19 @@ async function loadMyAgency(){ if(!DB||!USER){ MYAGENCY=false; return } try{ var
 function agStatusPill(st){ var m={pending:["pending","st_pending"],approved:["live","st_approved"],rejected:["expired","st_rejected"],hidden:["expired","st_hidden"]}[st]||["pending","st_pending"]; return '<span class="st st-'+m[0]+'">'+GX(m[1])+'</span>' }
 // the letter in a logo-less agency's circle comes from its own name, not from «مكتب …» / «ال…» (most cards showed م or ا)
 function agIni(n){ var w=String(n||"").trim().split(/\s+/), i=0; while(i<w.length-1 && /^(مكتب|مكاتب|مؤسسة|شركة|عقارات)$/.test(w[i])) i++; return (w[i]||"").replace(/^ال(?=..)/,"")||n }
+// 2026-12-14 — an agency's own Facebook / Instagram page. Only those two hosts, https only; a bare page name («@balkoun»)
+// is completed. Anything else gives "" and no button is drawn (the database checks the same).
+function socUrl(kind,u){ u=String(u||"").trim().slice(0,300); if(!u) return "";
+  if(/^@?[A-Za-z0-9._-]{2,60}$/.test(u) && u.indexOf(".com")<0) u=(kind==="fb"?"https://www.facebook.com/":"https://www.instagram.com/")+u.replace(/^@/,"");
+  if(!/^https?:\/\//i.test(u)) u="https://"+u.replace(/^\/+/,"");
+  try{ var p=new URL(u), h=p.hostname.toLowerCase(), ok=kind==="fb" ? /^([a-z0-9-]+\.)?(facebook\.com|fb\.com|fb\.me)$/.test(h) : /^([a-z0-9-]+\.)?(instagram\.com|instagr\.am)$/.test(h);
+    if(!ok || p.pathname.replace(/\//g,"").length<2 || p.username || p.port) return "";
+    return "https://"+h+p.pathname+(kind==="fb"?p.search:"") }catch(e){ return "" } }
+var SOC_ICO={fb:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.6 21v-7.6h2.5l.4-3h-2.9V8.5c0-.9.3-1.5 1.6-1.5h1.5V4.3c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.2v3h2.6V21z"/></svg>',
+  ig:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>'};
+function socBtns(a,cls){ return ["fb","ig"].map(function(k){ var u=socUrl(k,k==="fb"?a.facebook_url:a.instagram_url); if(!u) return "";
+  var nm=GX(k==="fb"?"agFb":"agIg");
+  return '<a class="'+cls+' soc '+k+'" href="'+esc(u)+'" target="_blank" rel="noopener nofollow" data-stop title="'+esc(nm)+'" aria-label="'+esc(nm+" — "+(a.name||""))+'">'+SOC_ICO[k]+(cls==="gh"?'<span>'+nm+'</span>':'')+'</a>' }).join("") }
 function agCard(a){
   var ar=L==="ar", areas=(a.area_names||[]).slice(0,3).map(aN), more=(a.area_names||[]).length-3;
   return '<div class="agcard" data-agopen="'+a.id+'" role="link" tabindex="0">'+
@@ -4763,7 +4821,7 @@ function agCard(a){
     (a.description?'<p class="agdesc">'+esc(a.description).slice(0,150)+(a.description.length>150?"…":"")+'</p>':'<p class="agdesc empty">'+GX("agNoDesc")+'</p>')+
     '<div class="agareas'+(!(a.gov_names||[]).length&&!areas.length?' empty':'')+'">'+MI.map+'<span>'+(!(a.gov_names||[]).length&&!areas.length?GX("agNoArea"):((a.gov_names||[]).map(gN).join(ar?"، ":", ")||"—")+(areas.length?' · '+areas.join(ar?"، ":", ")+(more>0?' <b>+'+more+'</b>':''):''))+'</span></div>'+
     '<div class="agfoot"><span class="agcount">'+GX("agLive").replace("{n}",'<b class="ltr">'+(a.live||0)+'</b>')+'</span>'+
-      '<span class="agacts">'+(a.hide_phone?'<a class="agbtn" data-aginq="'+a.id+'" data-aguser="'+esc(a.user_id||"")+'" data-stop title="'+esc(GX("hpMessageAg"))+'">'+MI.msgs+'</a>':'')+((a.whatsapp||a.phone)?'<a class="agbtn wa" href="https://wa.me/'+esc(String(a.whatsapp||a.phone).replace(/\D/g,""))+'" target="_blank" rel="noopener" data-stop>'+MI.msgs+'</a>':'')+(a.phone?'<a class="agbtn" href="tel:'+esc(a.phone)+'" data-stop>'+MI.phone+'</a>':'')+'</span></div></div>' }
+      '<span class="agacts">'+(a.hide_phone?'<a class="agbtn" data-aginq="'+a.id+'" data-aguser="'+esc(a.user_id||"")+'" data-stop title="'+esc(GX("hpMessageAg"))+'">'+MI.msgs+'</a>':'')+((a.whatsapp||a.phone)?'<a class="agbtn wa" href="https://wa.me/'+esc(String(a.whatsapp||a.phone).replace(/\D/g,""))+'" target="_blank" rel="noopener" data-stop>'+MI.msgs+'</a>':'')+(a.phone?'<a class="agbtn" href="tel:'+esc(a.phone)+'" data-stop>'+MI.phone+'</a>':'')+socBtns(a,"agbtn")+'</span></div></div>' }
 function agenciesPage(){
   var list=AGENCIES, govs=Object.keys(D.GEO);
   var rows=(list||[]).filter(function(a){ if(AGF.g && (a.gov_names||[]).indexOf(AGF.g)===-1) return false; if(AGF.spec && (a.specialties||[]).indexOf(AGF.spec)===-1) return false;
@@ -4801,7 +4859,7 @@ function agencyPage(id){
       (a.description?'<p class="bio">'+esc(a.description)+'</p>':'')+'</div>'+
      '<div class="profstats"><div><b class="ltr">'+(a.live||0)+'</b><span>'+t("liveAds")+'</span></div><div><b class="ltr">'+(a.closed||0)+'</b><span>'+t("soldAds")+'</span></div><div><b class="ltr">'+((a.area_names||[]).length)+'</b><span>'+GX("f_agAreas")+'</span></div></div></div>'+
     '<div class="agcontact">'+(a.hide_phone?'<a class="btn-n" id="agInq" style="cursor:pointer">'+MI.msgs+GX("hpMessageAg")+'</a>':'')+(a.phone?'<a class="btn-n" href="tel:'+esc(a.phone)+'">'+MI.phone+GX("agCall")+'</a>':'')+(wa?'<a class="btn-n wa" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">'+MI.msgs+GX("agWa")+'</a>':'')+
-      (a.email?'<a class="gh" href="mailto:'+esc(a.email)+'">'+MI.mail+GX("agEmail")+'</a>':'')+(a.website&&safeUrl(a.website)?'<a class="gh" href="'+esc(safeUrl(a.website))+'" target="_blank" rel="noopener">'+MI.about+GX("agWeb")+'</a>':'')+
+      (a.email?'<a class="gh" href="mailto:'+esc(a.email)+'">'+MI.mail+GX("agEmail")+'</a>':'')+(a.website&&safeUrl(a.website)?'<a class="gh" href="'+esc(safeUrl(a.website))+'" target="_blank" rel="noopener">'+MI.about+GX("agWeb")+'</a>':'')+socBtns(a,"gh")+
       '<a class="gh" href="/agency/'+a.id+'/" role="button" data-agshare="'+a.id+'" data-agname="'+esc(a.name||"")+'">'+LICON.share+'<span>'+GX("agShare")+'</span></a>'+
       folGhHtml(a.user_id)+blkButtons(a.user_id,a.name,"gh")+
       (USER&&USER.id===a.user_id?'<a class="gh agown" data-go="agencyform">'+GX("accManage")+'</a>':'')+'</div>'+   // the owner: straight to the edit page (Telegram link card lives there)
@@ -5155,8 +5213,9 @@ function qfLocalRead(raw, geo, learned, home){
   t=t.replace(new RegExp(" ("+Object.keys(NW0).join("|")+") ((?:ال)?(?:الف|الاف) )?(دونم|دونمات|دنم|دنمات|متر|امتار) ","g"),function(x,w,k,u){ return " "+NW0[w]+" "+(k?"الف ":"")+u+" " });
   t=t.replace(/ (دلم|دنوم) /g," دونم ").replace(/سعرال(متر|دونم)/g,"سعر ال$1").replace(/ (بال|في ال|ال)?غوطه (ال)?(شرقيه|غربيه) /g," ريف دمشق ");
   t=t.replace(/(الملكيه)?طابوا? ?(?=اخضر|زراعي|اسكان|نظامي)/g," طابو ").replace(/(\d)(سهم|اسهم)/g,"$1 $2").replace(/ طابو(\d)/g," طابو $1").replace(/\s+/g," ");   // 2026-11-08 (one space between words: an empty "word" would join names)   // «شقةالصناعة», «#شقةغربي الميدان» (2026-11-08)
-  var f={}, has=function(re){ return re.test(t) }, NEAR=/(مقابل|قرب|قريب من|جانب|بجانب|خلف|بعد|امتداد|فوق|تحت|جنب|عند|ورا|شارع|مدخل|تجاه|ضمن|دخله|نزله|طلعه) ?$/, first=function(list,skipNear,tx){ var best=null; tx=tx||t;
-    list.forEach(function(p){ var re=new RegExp(p[1].source,"g"), m; while((m=re.exec(tx))){ if(skipNear&&NEAR.test(tx.slice(Math.max(0,m.index-14),m.index+1))){ re.lastIndex=m.index+1; continue } if(!best||m.index<best.i) best={i:m.index,v:p[0]}; break } }); return best?best.v:null };
+  // 2026-12-09: a near-word must stand alone — «للبيع فوراً شقة» was read as «ورا شقة» (behind a flat), so the flat was skipped and «بناية من 8 طوابق» made it a whole building (draft 959)
+  var f={}, has=function(re){ return re.test(t) }, NEAR=/ (مقابل|قرب|قريب من|جانب|بجانب|خلف|بعد|امتداد|فوق|تحت|جنب|عند|ورا|شارع|مدخل|تجاه|ضمن|دخله|نزله|طلعه) ?$/, first=function(list,skipNear,tx){ var best=null; tx=tx||t;
+    list.forEach(function(p){ var re=new RegExp(p[1].source,"g"), m; while((m=re.exec(tx))){ if(skipNear&&NEAR.test(tx.slice(Math.max(0,m.index-16),m.index+1))){ re.lastIndex=m.index+1; continue } if(!best||m.index<best.i) best={i:m.index,v:p[0]}; break } }); return best?best.v:null };
   var W="(?=[\\s.,:؛،)!؟]|$)";   // end of word
   // deal
   var rentRe=/ (لل|ل|ال|بال)?(ايجار|اجار|اجاره|تاجير|استئجار)|(^| )(شهري|بالشهر|سنوي|بالسنه|يومي|اسبوعي|ايجار شهري|القيمه الشهريه|الاجره الشهريه) /, saleRe=/ (لل|ل)?(بيع|مبيع|بسع) /, shareRe=/ (لل)?مشاركه /;
@@ -5207,7 +5266,8 @@ function qfLocalRead(raw, geo, learned, home){
   var lineSz={}; String(lat).split(/\n/).forEach(function(ln){ var q=/^[^0-9؀-ۿ]*(\d+(?:\.\d+)?) ?(?:م2|م²|م|متر|مترا|متراً|امتار)(?![؀-ۿ])/.exec(N(ln).replace(/\s+/g," ").trim()); if(q) lineSz[parseFloat(q[1])]=1 });
   while((m=szRe.exec(szT))){ var u=m[0].replace(m[1],"").trim(), v=parseFloat(m[1]), v0=v; if(m[2]) v*=1000; if(m[3]) v+=0.5; if(/(دونم|دنم)/.test(u)) v*=1000; else if(/هكتار/.test(u)) v*=10000;
     var before=szT.slice(Math.max(0,m.index-16),m.index), side=/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|شارع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before);
-    if(side && !/(?:دونم|دنم|هكتار)/.test(u) && v0>=40 && !/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before)) side=false;   // «شارع الروضة 90 متر»: no street is 90 m wide (2026-11-22)
+    if(/(?:^| )(?:و|ب)?(?:تبعد|يبعد|بيبعد|بتبعد|بعيد|بعيده|مسافه|علي بعد|ع بعد)(?: [^ 0-9]+){0,4} ?$/.test(szT.slice(Math.max(0,m.index-48),m.index))) side=true;
+    else if(side && !/(?:دونم|دنم|هكتار)/.test(u) && v0>=40 && !/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before)) side=false;   // «شارع الروضة 90 متر»: no street is 90 m wide (2026-11-22)
     if(side && (lineSz[v0] || /شارع (ال)?(عام|رئيسي|فرعي|نافذ|واسع|حيوي|تجاري) ?$/.test(before))) side=false;   // «على شارع عام 70 متر»: the street is described, the 70 m is the flat
     szAll.push({v:Math.floor(v+1e-9),i:m.index,key:/(مساح|مسطح)/.test(before),side:side,du:/(دونم|دنم|هكتار)/.test(u),build:/(بناء|البناء|مبني|المبني|البيت|الفيلا|المنزل)/.test(before),land:/(ارض|الارض|اجمالي|الاجماليه|العقار)/.test(before)}) }
   var szK=szT.match(/(?:مساحه?|مسطح)(?:ها|ه|تها|تو)? ?(?:[:؛(]| حوالي| تقريبا| بحدود| الاجماليه| الطابق)? ?(\d+(?:\.\d+)?)/);
@@ -5279,12 +5339,11 @@ function qfLocalRead(raw, geo, learned, home){
   else if(has(/ (مفروش|مفروشه|بفرشه|بفرشها|بفرشو|بعفشه|بعفشها|بعفشو|مع (ال)?فرش|مع فرشو|مع فرشها|مع فرشه|مع (ال)?عفش|مع عفشو|مع عفشها) | و?فرش (سوبر|ديلوكس|جديد|كامل|ممتاز|فخم|حديث|راقي)/)) f.furnished=true;
   // facing: «قبلي» is always a direction; the other words only after «اتجاه / واجهة»
   // the words after it, in any order and with "و"/"•" between them: north/south + east/west make a corner ("شرقي قبلي" = se)
-  var DW="(قبلي|جنوبي|شمالي|شرقي|غربي)ه?", dctx=new RegExp(" (?:ب?الاتجاه|اتجاه|اتجاهها|الاتجاهات|اتجاهات|واجهه|الواجهه|واجهتها) ?(?:[:•] ?)?"+DW+"((?: ?[•و]? ?"+DW+"){0,3})").exec(t)||/ (قبلي)((?: (?:و ?)?(?:شرقي|غربي|شمالي)){0,2}) /.exec(t);
-  if(dctx){ var dws=(dctx[1]+" "+dctx[2]).match(/قبلي|جنوبي|شمالي|شرقي|غربي/g)||[], hasW=function(w){ return dws.indexOf(w)>-1 };
-    var nsw=dws.filter(function(w){ return /قبلي|جنوبي|شمالي/.test(w) })[0], eww=dws.filter(function(w){ return /شرقي|غربي/.test(w) })[0];
-    var ns=nsw?(nsw==="شمالي"?"n":"s"):"", ew=eww?(eww==="شرقي"?"e":"w"):"";
-    if(ns||ew) f.direction=ns+ew;   // first north/south word + first east/west word
-  }
+  var DW="(?:قبلي|جنوبي|شمالي|شرقي|غربي)ه?", DJ="(?: ?(?:[•،,/+–-]|و|مع) ?| )(?:(?:ال)?(?:واجهه|جهه|اتجاه) )?(?:ال)?";
+  var dctx=new RegExp(" (?:و|ب)?(?:الاتجاه|اتجاه|اتجاهه|اتجاهها|اتجاهو|الاتجاهات|اتجاهات|اتجاهين|واجهه|الواجهه|واجهتها|واجهات|الواجهات|جهات|الجهات) ?(?:[:•] ?)?((?:ال)?"+DW+"(?:"+DJ+DW+"){0,3})").exec(t)||new RegExp(" ((?:ال)?قبليه?(?:"+DJ+"(?:شرقي|غربي|شمالي)ه?){0,3}) ").exec(t);
+  var dset={}; if(dctx) (dctx[1].match(/قبلي|جنوبي|شمالي|شرقي|غربي/g)||[]).forEach(function(w){ dset[w==="شمالي"?"n":w==="شرقي"?"e":w==="غربي"?"w":"s"]=1 });
+  if(/ (?:(?:اربع|اربعه|4) (?:اتجاهات|جهات|واجهات)|(?:جميع|كل) (?:ال)?(?:اتجاهات|جهات)|(?:الاتجاهات|الجهات|الواجهات) (?:ال)?اربعه?) /.test(t)) dset={n:1,s:1,e:1,w:1};
+  var dcode=["n","s","e","w"].filter(function(c){ return dset[c] }).join(""); if(dcode) f.direction=dcode;
   // amenities (the Arabic labels; applyQuickFill maps them to the page language)
   var AM=land?[["سور",/ (سور|مسوره) /],["بئر ماء",/ (بئر|بير) /],["كهرباء واصلة",/ كهرباء واصله/],["ماء واصل",/ (ماء|مي|مياه) واصل/],["طريق معبّد",/ (طريق معبد|مزفت|زفت)/],["أرض مستوية",/ مستويه /],["داخل التنظيم",/ (داخل|ضمن) التنظيم/],["مفرزة",/ مفرز/],["إطلالة",/ (اطلاله|مطله|مطل) /],["قريبة من الطريق العام",/ (علي|عل|قريبه من|قرب) (الطريق|الشارع) العام/]]
      :[["مصعد",/ (مصعد|اسانسير) /],["موقف سيارات",/ (موقف سيارات|مواقف سيارات|مواقف|كراج سياره|كراج سيارات|مراب|كراج|باركنغ|باركينغ|موقف خاص|(مكان|محل) (لصف|صف|ركن) (سياره|سيارات)|صف سياره|كراج خاص)/],["تدفئة مركزية",/ (تدفئه مركزيه|شوفاج|شوفاجات|بالشوفاج|تدفئه شوفاج)/],["خزّان مياه",/ (خزان|خزانات|خزانين) (?!(ملابس|الملابس|حائط|جداري|خشب) )/],["اشتراك مولّدة",/ (اشتراك موّلده|اشتراك مولده|امبيرات|امبير) /],["حارس",/ (حارس|ناطور|ناظور) /],["إنترنت",/ (انترنت|نت) /],["باب أمان",/ (باب امان|باب حمايه|ابواب حمايه|باب مصفح)/],["شرفة",/ و?(شرفه|برندا|برنده|فرندا|فرنده|ورندا|بلكونه|بلكونات|شرفات|برندات|برندتين|تراسات) /],["تكييف",/ (تكييف|مكيف|مكيفات|مكيفه) /],["طاقة بديلة",/ (طاقه شمسيه|طاقه بديله|الواح شمسيه|ليثيوم|طاقه) /]];
@@ -5373,7 +5432,7 @@ function qfLocalRead(raw, geo, learned, home){
   }
   var gNamed=Object.keys(gHits).sort(function(a,b){ return gHits[a]-gHits[b] });
   if(/ ريف (حماه|حلب|ادلب|حمص|اللاذقيه|طرطوس|درعا) /.test(t) && gNamed.indexOf("ريف دمشق")>-1 && !/ ريف (دمشق|الشام) /.test(t)) gNamed.splice(gNamed.indexOf("ريف دمشق"),1);
-  var BLOCK={}; "قصر وحده طيبه ورود كفر حفيان خريطه نموذجيه قسمين عرقوب بابان حارات سعر كسوه سهم قبو جامع شمسيه رئيسي جديده دوار حمام مشروع مزرعه فيلات مدرسه كبيره نادي جسر مزارع حاره جيد داخليه اسكان كورنيش صور طوال فسحه دور حره ابين ذهبيه وادي كروم ملعب جميله شهداء رشيد جنينه عفش عاليه صغيره عريض شماليه شجره سيده ناعم مطله عمر عليه عيون صنع باب حلوه معامل عباره كليه عماره معزوله ساحه سوق طريق شارع حديقه بساتين ابراج ادخار مضافه زراعه مدينه قريه بلده ضيعه مركز منطقه حي سكن جبل بحر نهر سهل تل".split(" ").forEach(function(w){ BLOCK[w]=1 });
+  var BLOCK={}; "قصر وحده طيبه ورود كفر حفيان خريطه نموذجيه قسمين عرقوب بابان حارات سعر كسوه سهم قبو جامع شمسيه رئيسي جديده دوار حمام مشروع مزرعه فيلات مدرسه كبيره نادي جسر مزارع حاره جيد داخليه اسكان كورنيش صور طوال فسحه دور حره ابين ذهبيه وادي كروم ملعب جميله شهداء رشيد جنينه عفش عاليه صغيره عريض شماليه شجره سيده ناعم مطله عمر عليه عيون صنع باب حلوه معامل عباره كليه عماره معزوله ساحه سوق طريق شارع حديقه بساتين ابراج ادخار مضافه زراعه مدينه قريه بلده ضيعه مركز منطقه حي سكن جبل بحر نهر سهل تل مشاهده معاينه محافظه جامعه مصطفي نضال هلال حريه محطه شلال سلام اسد نور نجمه بركه سعاده وفاء بلديه برج كنيسه مدارس بلاط لقطه صوره قنطره صحيه ثكنه سياحه ضمان خضراء رصيف اثريه نهضه قطر اصيله قاعه حمزه بحري سخانه قلعه ضخم دجاج شاميه سليم ابرز عبد معروفه سعيده شهيد ضفه صنوبر خليل سلامه صفه فديو فيديو زياره خطاب زيتونه سكره سفح قطعه عالميه كريم سكر قبه ناعمه مقسومه جلاء تشرين صافي رياض اربعين تبني".split(" ").forEach(function(w){ BLOCK[w]=1 });
   var NEVER={"علي":1,"في":1,"من":1,"الي":1,"مع":1,"عن":1};   // «على» normalises to «علي»: a preposition, never a place
   var IN=/(^| )(في|بحي|حي|منطقه|بمنطقه|المنطقه|الموقع|العنوان|العقاريه|بلده|قريه|ضاحيه|بضاحيه|ببلده|بقريه|مدينه|بمدينه)$/;
   aHits=aHits.filter(function(h){ return !NEVER[h.k] });
@@ -5425,24 +5484,38 @@ function qfLocalRead(raw, geo, learned, home){
         aHits.push({k:core,i:wi,n:cw.length,len:core.length,way:false,c:[{g:g,a:a}],learned:true}) }) }
   // «في / بـ» before a name = the property is in it (owner's rule, every area); «على» before a road = it is on that road
   aHits.forEach(function(h){ var pw=words[h.i-1]||"";
-    h.one=h.n===1; var mk=!!h.kisTown || IN.test(words.slice(Math.max(0,h.i-1),h.i).join(" ")) || pw==="ب" || (!BLOCK[h.k] && /^(و)?(ب|بال|في)/.test(words[h.i]) && words[h.i].length>h.k.length+1); h.marked=mk||!!h.afterGov; h.agOnly=!mk&&!!h.afterGov;
+    h.one=h.n===1; var mk=!!h.kisTown || IN.test(words.slice(Math.max(0,h.i-1),h.i).join(" ")) || pw==="ب" || (!BLOCK[h.k] && /^(و)?(ب|بال|في)/.test(words[h.i]) && words[h.i].length>h.k.length+1); var ng=gIdx[(words[h.i+h.n]||"").replace(/^ال/,"")], lil=/^(و)?لل/.test(words[h.i]||""); h.bg=!!ng&&!lil&&h.c.some(function(c){ return c.g===ng }); if(lil) h.afterGov=false;
+    if(mk&&pw==="في"&&/^(مشاهده|معاينه|زياره|محافظه)$/.test(h.k)) mk=false;   // «للراغبين في المشاهدة»: viewing, not the neighbourhood
+    h.marked=mk||!!h.afterGov||h.bg; h.agOnly=!mk&&(!!h.afterGov||h.bg);
     h.road=/^(طريق|شارع|اوتستراد|اوتوستراد|كورنيش|جسر|دوار) /.test(h.k);
     if(h.road && /^(علي|عل|ع|عالـ?)$/.test(pw)){ h.road=false; h.way=false; h.marked=true }
     if(h.road && h.marked && !h.one) h.road=false; });
+  var GENH=/^(جسر|حاره|دوار|ساحه|شارع|طريق|جامع|مسجد|مدرسه|حديقه|سوق|مشفي|نادي|ملعب|كنيسه|محطه|برج|كورنيش|وادي|جبل|تل|نهر|قلعه|باب|مفرق|نزله|دخله|ضاحيه|حي|منطقه|مدينه|قريه|بلده)$/;
+  aHits.forEach(function(h){ if(!h.one||h.learned||!GENH.test(h.k)) return; aHits.forEach(function(o){ if(o!==h&&!o.learned&&o.i===h.i+1&&!BLOCK[o.k]&&!NEVER[o.k]){ if(h.marked&&!o.marked){ o.marked=true; o.agOnly=false; o.way=false } h.drop=true } }) });
+  aHits=aHits.filter(function(h){ return !h.drop });
   // a real neighbourhood beats a road named like an area («طريق المطار»), a landmark is a last resort, «في / حي / منطقة» before a name counts
-  var score=function(h){ return (h.way?-30:0) + (h.road?-45:0) + (h.marked?(h.agOnly?6:15):0) + (h.learned?-25:0) + h.n*10 + Math.min(h.len,20) - h.i/50 };
+  var score=function(h){ return (h.way?-30:0) + (h.road?-45:0) + (h.marked?(h.agOnly?6:15):0) + (h.learned?-25:0) + (h.one&&BLOCK[h.k]?-8:0) + h.n*10 + Math.min(h.len,20) - h.i/50 };
   aHits.sort(function(a,b){ return score(b)-score(a) });
   var near=function(g){ return g==="دمشق"?["دمشق","ريف دمشق"]:g==="ريف دمشق"?["ريف دمشق","دمشق"]:[g] };   // people write «دمشق» for places of its countryside
   var pick=null, covered=function(h){ return aHits.some(function(o){ return o!==h && !o.learned && o.n>1 && o.i<=h.i && h.i<o.i+o.n }) };
+  var pref=home;
+  if(!gNamed.length&&!home.length){ var vote={}, vseen={}; aHits.forEach(function(h){ if(h.way||vseen[h.k]||(h.one&&BLOCK[h.k]&&!h.marked)||covered(h)) return; vseen[h.k]=1; var gs={}; h.c.forEach(function(c){ gs[c.g]=1 }); Object.keys(gs).forEach(function(g){ vote[g]=(vote[g]||0)+1 }) });
+    var vs=Object.keys(vote).sort(function(a,b){ return vote[b]-vote[a] }); if(vs.length&&vote[vs[0]]>=2&&(vs.length<2||vote[vs[0]]>vote[vs[1]])) pref=[vs[0]] }
+  var passes=(!gNamed.length&&pref.length)?[1,2]:[0];
+  for(var pz=0;pz<passes.length&&!pick;pz++){ var ps=passes[pz];
   for(var j=0;j<aHits.length&&!pick;j++){ var h=aHits[j];
-    if(h.one && BLOCK[h.k] && !h.marked) continue;   // an area named like an everyday word ("مدرسة", "الكبيرة") counts only after «في / حي / منطقة»
-    if(!h.one && !h.learned && !h.marked && h.k.split(" ").every(function(w){ return /^(مركز|وسط|مدينه|بلده|قريه|ضيعه|منطقه|حي)$/.test(w) })) continue;   // same for a name that only says «the centre / the town»: «8 كم عن مركز مدينة حمص» is not the area «مركز المدينة» (2026-11-04)
+    if(h.one && BLOCK[h.k] && !h.marked) continue;
+    if(h.k==="محافظه" && !(h.afterGov||h.bg)) continue;
+    var inPref=h.c.some(function(c){ return pref.indexOf(c.g)>-1 });
+    if(ps===1&&!inPref) continue;
+    if(ps===2&&(inPref||h.learned||(h.one&&BLOCK[h.k])||(home.length&&(h.c.length>1||/^(حي|شارع|ساحه|دوار|طريق|مشروع|ضاحيه|جامع|سوق|حديقه|كورنيش|جسر|مساكن|جمعيه|منطقه|مدينه|قريه|بلده|مزرعه|مزارع|حاره|مفرق)$/.test(h.k.split(" ")[0]))))) continue;   // a name found in several governorates, none of them the poster own governorate: not guessed   // an area named like an everyday word ("مدرسة", "الكبيرة") counts only after «في / حي / منطقة»
+    if(!h.one && !h.learned && !h.marked && h.k.split(" ").every(function(w){ return BLOCK[w]||/^(مركز|وسط|مدينه|بلده|قريه|ضيعه|منطقه|حي)$/.test(w) })) continue;   // same for a name that only says «the centre / the town»: «8 كم عن مركز مدينة حمص» is not the area «مركز المدينة» (2026-11-04)
     var inG=h.c.filter(function(c){ return gNamed.indexOf(c.g)>-1 });
     if(!inG.length&&gNamed.length) inG=h.c.filter(function(c){ return near(gNamed[0]).indexOf(c.g)>-1 });
     if(inG.length===1) pick=inG[0];
     // no governorate written: the poster's own governorate (the agency's, from its profile) when the area is there (owner 2026-11-01)
-    else if(!gNamed.length && home.length && (!h.one || h.marked || (h.len>=4&&!BLOCK[h.k])) && h.c.some(function(c){ return home.indexOf(c.g)>-1 })){
-      var inH=h.c.filter(function(c){ return home.indexOf(c.g)>-1 }).sort(function(x,y){ return home.indexOf(x.g)-home.indexOf(y.g) }); pick=inH[0] }
+    else if(!gNamed.length && pref.length && (!h.one || h.marked || (h.len>=4&&!BLOCK[h.k])) && inPref){
+      var inH=h.c.filter(function(c){ return pref.indexOf(c.g)>-1 }).sort(function(x,y){ return pref.indexOf(x.g)-pref.indexOf(y.g) }); pick=inH[0] }
     else if(!gNamed.length && h.c.length===1 && (!h.one || h.marked || (h.len>=5&&!BLOCK[h.k]))) pick=h.c[0];
     // a name found in several governorates and no governorate written («الميدان»): the one where most of Balkoun's
     // listings are, when the name is clearly the place (after «في / بـ / حي», or several words)
@@ -5451,6 +5524,7 @@ function qfLocalRead(raw, geo, learned, home){
       var byP=h.c.slice().sort(function(x,y){ var a=GP.indexOf(x.g), b=GP.indexOf(y.g); return (a<0?99:a)-(b<0?99:b) });
       pick=byP[0]; f.placeGuess=true }
   }
+  }
   if(pick){ f.governorate=pick.g; f.area=pick.a }
   else if(gNamed.length){ f.governorate=gNamed[0];
   }
@@ -5458,8 +5532,8 @@ function qfLocalRead(raw, geo, learned, home){
   // nearest landmark / street, as the sender wrote it («عند جسر الميدان - خلف فلافل الجسر»): up to two short pieces
   var LMK=/^(?:و ?)?(عند|خلف|قرب|بالقرب من|قريب من|قريبه من|جانب|بجانب|مقابل|امام|شارع|بشارع|دخله|نزله|طلعه|بعد|علي (?:طريق|اوتستراد|اوتوستراد|الشارع|شارع|كورنيش|جسر|دوار|الحزام)|عل (?:طريق|اوتستراد|اوتوستراد|الشارع|شارع)|مفرق|تقاطع|دوار|ساحه) /;
   // «شارع أمامي وشارع خلفي», «باربكيو قريب من المطبخ»: the property's own parts, not a landmark (2026-11-22)
-  var lm=[], LJUNK=/(خدمات|الخدمات|المدارس|مدارس|كل شي|جميع|المواصلات|السوق والمدارس|التواصل|الاتصال|درج|سكان|امامي|خلفي|شارعين|المطبخ|مطبخ|باربكيو|الباربكيو|المسبح|مسبح|الحمام|الصالون|السطح|الغرف|الغرفه|المجلس|الجلسه|التراس|الكراج)/;
-  String(lat).split(/\n|[،,؛]| - | – /).forEach(function(seg){
+  var lm=[], LJUNK=/(من المدينه|مركز المدينه|خدمات|الخدمات|المدارس|مدارس|كل شي|جميع|المواصلات|السوق والمدارس|التواصل|الاتصال|درج|سكان|امامي|خلفي|شارعين|المطبخ|مطبخ|باربكيو|الباربكيو|المسبح|مسبح|الحمام|الصالون|السطح|الغرف|الغرفه|المجلس|الجلسه|التراس|الكراج)/;
+  String(lat).split(/\n|[،,؛|()]|\.(?= |$)| - | – /).forEach(function(seg){
     if(lm.length>=2) return;
     var clean=seg.replace(/[\u{1F000}-\u{1FFFF}☀-➿️#*•▪]/gu," ").replace(/\s+/g," ").trim().replace(/[.:]+$/,"").trim();
     if(!clean) return;
@@ -5474,7 +5548,18 @@ function qfLocalRead(raw, geo, learned, home){
       var out=[]; for(var y=x;y<ow.length&&out.length<8;y++){ if(/\d/.test(ow[y])||(y>x&&/[()+]/.test(ow[y]))||/^(بيت|مؤلف|مؤلفه|يضمن|يمنح|يمنحه|مما|التي|الذي|كانت|طابق|ط|الطابق|غرف|غرفه|مساحه|المساحه|السعر|سعر|للبيع|للايجار|للاجار|بسعر|طابو|كسوه|اكساء|بناء|البناء|بنايه|قبو|غرفه|غرفتين|منزل|شقه|مفروش|مفروشه|مخدم|مخدمه|في|مع|يوجد|فيه|فيها)$/.test(nw[y])) break; out.push(ow[y]) }
       if(out.length>=2) lm.push(out.join(" ").replace(/[.:،,]+$/,"")); break } });
   lm=lm.filter(function(v,i){ return lm.indexOf(v)===i });
-  lm=lm.filter(function(v){ return !/^(و ?)?(علي|عل|ع)? ?(ال)?شارع (ال)?(عام|رئيسي)$/.test(N(v).replace(/[^؀-ۿ ]/g,"").replace(/\s+/g," ").trim()) });   // «عل شارع العام» names no place (2026-11-22)
+  lm=lm.map(function(v){ return v.replace(/^و(?=شارع|دوار|ساحه|ساحة|مفرق|قرب|جانب|خلف|مقابل)/,"").trim() }).filter(function(v){ return !/(بعضها|البعض)/.test(v) && !/^عند (ال)?تسليم/.test(v) && !/^(و ?)?(علي|عل|ع)? ?(ال)?شارع( (ال)?(عام|رئيسي))?( مباشره)?( بواجهه)?$/.test(N(v).replace(/[^؀-ۿ ]/g,"").replace(/\s+/g," ").trim()) });   // «عل شارع العام» names no place (2026-11-22)
+  if(!f.area){ var freeP=null, ADJ=/^(ال)?(راقي|راقيه|هادئ|هادئه|هادي|هاديه|سكني|سكنيه|شعبي|شعبيه|حيوي|حيويه|مميز|مميزه|جديد|جديده|نظيف|نظيفه|مخدم|مخدمه|مخدومه|تجاري|تجاريه|منظم|منظمه|زراعي|زراعيه|صناعي|صناعيه|سياحي|سياحيه|مرتفعه|مطله|جبليه|ساحليه|ممتاز|ممتازه|جميل|جميله|قريب|قريبه|مرغوب|مرغوبه|فيلات|مخالفات|تنظيم|طابو|خضراء|امنه|عقاريه|حره|واحده|كامله|مفتوحه|شغاله|فلل|معروفه|ممتازه|نظاميه|مرخصه)$/, STOPW=/^(في|من|علي|عن|مع|قرب|جانب|بجانب|مقابل|خلف|بعد|قبل|طابق|الطابق|مساحه|المساحه|بمساحه|للبيع|للايجار|للاجار|شقه|بيت|منزل|ارض|محل|مكتب|غرف|غرفه|سعر|السعر|بسعر|يوجد|مؤلف|مؤلفه|مكون|مكونه|تتالف|يتالف|و|او|ب|ط)$/;
+    String(lat).split(/\n/).some(function(ln){ var c=ln.replace(/[\u{1F000}-\u{1FFFF}☀-➿️#*•▪\u200b-\u200f]/gu," ").replace(/\s+/g," ").trim(); if(!c) return false;
+      var lb=/(?:^|[ |])(?:الموقع|العنوان|المكان|المنطقة|المنطقه|الحي) ?[:：–-] ?([^|.؛()\[\]]{3,70})/.exec(c);
+      if(lb){ var v=lb[1].replace(/[،,:–-]+$/,"").trim(), v0=v.split(/ ?[–-] ?| ?، ?/); if(v0.length>1&&gIdx[bare(v0[0])]) v=v0.slice(1).join(" - ").trim(); var nv=bare(v); if(v.length>=3&&!gIdx[nv]&&!/^(موقع|مميز|ممتاز|حيوي|استراتيجي|هادئ|راقي|زاويه|علي زاويه|قلب|ضمن|داخل)/.test(nv)){ freeP=v; return true } }
+      var ws=c.split(" "), nws=ws.map(function(w){ return N(w).replace(/[^؀-ۿ]/g,"") });
+      for(var x=0;x<nws.length-1;x++){ if(!/^(ب|في)?(حي|منطقه|بلده|قريه|ضاحيه)$/.test(nws[x])) continue; var w1=nws[x+1], w2=nws[x+2]||"";
+        if(!w1||w1.length<3||ADJ.test(w1)||STOPW.test(w1)||/\d/.test(ws[x+1])||gIdx[w1.replace(/^ال/,"")]) continue;
+        var take=[ws[x].replace(/^(ب|في)(?=حي|منطق|بلد|قري|ضاحي)/,""),ws[x+1]]; if(w2&&!ADJ.test(w2)&&!STOPW.test(w2)&&!/\d/.test(ws[x+2])&&(/^ال/.test(w2)||/^(ابو|ام|بني|بيت|دير|كفر|تل|عين|راس|جوره|باب|وادي|برج|خان|حوش|جبل|سهل|ضهر|بستان|كرم|نبع|قلعه|مشروع|شارع|ساحه)$/.test(w1))) take.push(ws[x+2]);
+        freeP=take.join(" ").replace(/[.:،,!؟]+$/,""); return true }
+      return false });
+    if(freeP){ var nf=bare(freeP); if(!lm.some(function(v){ var nv=bare(v); return nv.indexOf(nf)>-1||nf.indexOf(nv)>-1 })) lm.unshift(freeP); else lm.sort(function(a,b){ return (bare(b).indexOf(nf)>-1||nf.indexOf(bare(b))>-1?1:0)-(bare(a).indexOf(nf)>-1||nf.indexOf(bare(a))>-1?1:0) }); lm=lm.slice(0,2); f.placeFree=true } }
   if(lm.length) f.landmark=lm.join(" - ").slice(0,90);
   // a «منزل» with a garden or its own entrance in the «فيلات» neighbourhoods is a villa (2026-11-08)
   if(f.property_type==="house" && /فيلات/.test(f.area||"") && / (حديقه|حديقة|سويت|مدخل مستقل) /.test(t)) f.property_type="villa";
@@ -5584,7 +5669,7 @@ function applyQuickFill(f){
     var want={}; f.amenities.forEach(function(x){ want[x]=1; [D.AMEN,D.LANDAMEN].forEach(function(pool){ var i=(pool.ar||[]).indexOf(x); if(i>-1&&pool[L]&&pool[L][i]) want[pool[L][i]]=1 }) });
     $$(".amen").forEach(function(c){ if(want[c.value]) c.checked=true });
   }
-  var pd=$("#pdir"); if(pd&&f.direction&&hasOpt(pd,f.direction)) pd.value=f.direction;
+  if(f.direction) dirSet("pdir",f.direction);
   set("pd", f.description);
   var pc=$("#pcur"); if(pc&&f.currency&&hasOpt(pc,f.currency)){ pc.value=f.currency; NEW.pcur=f.currency }
   set("pp", f.price);
@@ -5642,7 +5727,7 @@ function wireAgencies(){
     wireAccountNav();
     if(VIEW==="account") wireAccountChannels();
     if(!$("#agName")) return;
-    var collectAg=function(){ MYAGENCY=Object.assign({},MYAGENCY||{},{name:$("#agName").value,phone:$("#agPhone").value,whatsapp:$("#agWa").value,email:$("#agEmail").value,website:$("#agWeb").value,address:$("#agAddress").value,description:$("#agDesc").value,
+    var collectAg=function(){ MYAGENCY=Object.assign({},MYAGENCY||{},{name:$("#agName").value,phone:$("#agPhone").value,whatsapp:$("#agWa").value,email:$("#agEmail").value,website:$("#agWeb").value,facebook_url:($("#agFb")||{}).value||"",instagram_url:($("#agIg")||{}).value||"",address:$("#agAddress").value,description:$("#agDesc").value,
       contact_person:($("#agContact")||{}).value||"",
       specialties:$$("#agSpecs .on").map(function(b){ return b.dataset.agspec }),gov_names:$$("#agGovs .on").map(function(b){ return b.dataset.aggov }),area_names:$$("#agAreas .on").map(function(b){ return b.dataset.agarea2 })}) };
     $$("[data-agspec],[data-agarea2]").forEach(function(b){ b.onclick=function(){ this.classList.toggle("on") } });
@@ -5650,9 +5735,11 @@ function wireAgencies(){
     $$("[data-aggov]").forEach(function(b){ b.onclick=function(){ this.classList.toggle("on"); collectAg(); render() } });
     if($("#agSave")) $("#agSave").onclick=async function(){ collectAg(); var m=$("#agMsg"), a=MYAGENCY;
       if(!a.name||!a.name.trim()){ if(m){ m.style.color="var(--danger)"; m.textContent=GX("f_agName") } return }
+      var fbU=socUrl("fb",a.facebook_url), igU=socUrl("ig",a.instagram_url), socBad=(a.facebook_url||"").trim()&&!fbU ? "agFb" : (a.instagram_url||"").trim()&&!igU ? "agIg" : "";
+      if(socBad){ if(m){ m.style.color="var(--danger)"; m.textContent=GX(socBad==="agFb"?"agFbBad":"agIgBad") } var sb=$("#"+socBad); if(sb){ try{ sb.focus() }catch(e){} } return }
       this.disabled=true;
       ACC.agJustCreated=false;
-      try{ var r=await DB.rpc("bk_agency_save",{p_token:USER.token||null,p_name:a.name,p_description:a.description||null,p_phone:a.phone||null,p_whatsapp:a.whatsapp||null,p_email:a.email||null,p_website:a.website||null,p_address:a.address||null,p_govs:a.gov_names||[],p_areas:a.area_names||[],p_specialties:a.specialties||[],p_contact_person:a.contact_person||null});
+      try{ var r=await DB.rpc("bk_agency_save",{p_token:USER.token||null,p_name:a.name,p_description:a.description||null,p_phone:a.phone||null,p_whatsapp:a.whatsapp||null,p_email:a.email||null,p_website:a.website||null,p_facebook:fbU,p_instagram:igU,p_address:a.address||null,p_govs:a.gov_names||[],p_areas:a.area_names||[],p_specialties:a.specialties||[],p_contact_person:a.contact_person||null});
         if(r.error) throw r.error; MYAGENCY=r.data||a; AGENCIES=null; if(USER&&USER.account_type!=="agency"){ USER.account_type="agency"; saveSession(USER) } render(); var m2=$("#agMsg"); if(m2){ m2.style.color="var(--ok)"; m2.textContent = MYAGENCY.status==="approved" ? GX("agSavedOk") : GX("agSaved") } }
       catch(e){ if(m){ m.style.color="var(--danger)"; m.textContent=e.message||"error" } this.disabled=false } };
   }
@@ -5895,7 +5982,7 @@ function initMapSearch(){
     var popupHtml = '<div class="mappin-preview" data-pin-listing="'+x.id+'" style="cursor:pointer">'+
       (cover ? '<img src="'+cover+'" alt="">' : '<div class="mappin-nophoto"><img src="/brand/logo-light-s.png" alt="بلكون"></div>')+
       '<div class="mappin-body"><b class="mappin-price">'+priceText+'</b>'+
-      '<div class="mappin-loc">'+ICON_PIN+aN(x.a)+(L==="ar"?'، ':', ')+gN(x.g)+(x._approx?' · '+GX("mapApprox"):'')+'</div>'+
+      '<div class="mappin-loc">'+ICON_PIN+locLine(x)+(x._approx?' · '+GX("mapApprox"):'')+'</div>'+
       '<div class="mappin-meta">'+
        (x.r?'<span>'+ICON_BED+x.r+'</span><span>'+ICON_BATH+x.b+'</span>':'')+
        (x.living?'<span>'+ICON_SOFA+x.living+'</span>':'')+
@@ -6495,11 +6582,17 @@ function qfSearchRead(raw, geo){
     .replace(/[‎‏‪-‮⁦-⁩]/g,"").trim();
   var f={intent:"listings"};
   // ── a listing code: «SY10850», «sy 10850», «SY-10850», «إعلان رقم 10850»; «SYW1037» is a wanted request
+  // a link copied from the site or from a post: «…/listing/933-…» is that listing, «…/agency/13/» that office
+  var lk=s.match(/\/listing\/(\d{1,7})(?![0-9])/i); if(lk){ f.intent="code"; f.id=+lk[1]; return f }
+  var ak=s.match(/\/agency\/(\d{1,7})(?![0-9])/i); if(ak) return {intent:"agency_id", id:+ak[1]};
   var cm=s.match(/(^|[^a-z0-9])([a-z]{2}) ?-? ?(w)? ?-? ?(\d{4,6})(?![0-9])/i);
   if(cm){ f.intent="code"; f.ref=(cm[2]+(cm[3]||"")).toUpperCase()+cm[4]; if(cm[3]) f.wanted=true; return f }
   var bk=s.match(/^\s*bk ?-? ?(\d{1,6})\s*$/i); if(bk){ f.intent="code"; f.id=+bk[1]; return f }
   var dm=s.match(/^(?:(?:اعلان|إعلان|الاعلان|الإعلان|رقم|كود|ref|code|#)\s*)*(\d{4,6})$/i);
   if(dm){ f.intent="code"; f.digits=dm[1]; return f }
+  // the number inside a sentence: «بدي شوف الإعلان 10896», «اعلان رقم 10896 لو سمحت», «listing 10896»
+  var sm=s.match(/(?:^|\s)(?:ال)?[إاأ]علان(?:\s+رقم)?\s*[:#]?\s*(\d{4,6})(?![0-9])/) || s.match(/(?:^|\s)(?:listing|ad|ref|code|anzeige|annonce)\s*(?:no\.?|nr\.?|number|#)?\s*[:#]?\s*(\d{4,6})(?![0-9])/i);
+  if(sm){ f.intent="code"; f.digits=sm[1]; return f }
   var t=" "+s.replace(/(\d)[.٫](?=\d)/g,"$1•").replace(/(\d)[,٬،](?=\d{3}(?!\d))/g,"$1").toLowerCase().replace(/[ً-ٰٟـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و")
     .replace(/[؟?!.,،؛:"'«»()\[\]{}\/\\|_]+/g," ").replace(/\s+/g," ").replace(/•/g,".")+" ";
   t=t.replace(/ (ب|ل|بـ|لـ|ع) (?=[^ ]{3,})/g," $1").replace(/ (بال|بل|ب|ال|لل|ل)?(ادقيه|لادقيه|اللادقيه|لازقيه|اللازقيه) /g,function(m0,p){ return " "+(/^ب/.test(p||"")?"ب":"")+"اللاذقيه " }).replace(/ ربف /g," ريف ").replace(/ بلتقسيط /g," بالتقسيط ").replace(/ لالايجار | لالاجار /g," للايجار ").replace(/ لالبيع /g," للبيع ");
@@ -6703,6 +6796,19 @@ function aiApplyFilters(f){
   F.sec=(F.types.indexOf("land")>-1&&F.types.length===1)?"land":"";
   F.page=1;
 }
+// the offices whose name holds every word typed (office words and «ال» aside); left = some of those words are not a place
+function qsAgencyHits(raw, f){
+  var OW=/^(مكتب|المكتب|مكاتب|المكاتب|مؤسسه|موسسه|شركه|عقار|عقارات|العقارات|للعقارات|عقاري|العقاري|عقاريه|العقاريه|لتجاره|تجاره|في|من|عن|office|agency|real|estate|immobilien)$/;
+  var cut=function(x){ return kwNorm(x).replace(/[؟?!.,،؛:"'«»()\[\]{}\/\\|_#\-–]+/g," ").split(/\s+/).filter(Boolean) };
+  var bare=function(w){ return w.replace(/^ال(?=.{2,})/,"") };
+  var name=cut(raw).filter(function(w){ return !OW.test(w) && !/^\d+$/.test(w) });
+  if(!name.length || !name.some(function(w){ return bare(w).length>=3 })) return {list:[],left:false,q:""};
+  var placeW={}; [f&&f.governorate, f&&f.area].forEach(function(p){ if(p) cut(unesc(p)).forEach(function(w){ placeW[bare(w)]=1 }) });
+  var list=(AGENCIES||[]).filter(function(a){ var an=cut(unesc(a.name)).map(bare); return name.every(function(w){ return an.indexOf(bare(w))>-1 }) });
+  var left=name.filter(function(w){ return !placeW[bare(w)] });
+  var q=(left.length?left:name).slice().sort(function(a,b){ return b.length-a.length })[0];
+  return {list:list, left:left.length>0, q:q};
+}
 async function aiSearchRun(){
   var inp=$("#aiSearchInput"), btn=$("#aiSearchGo"), box=$("#aiSearchBox"); if(!inp||!btn||btn.disabled) return;
   var text=inp.value.trim(); if(text.length<2){ aiSearchMsg(GX("aiSearchShort"),"warn"); inp.focus(); return }
@@ -6737,11 +6843,24 @@ async function aiSearchRun(){
       if(f.page==="guides"){ if(COUNTRY==="SY"){ location.href=(L==="ar"?"":"/"+L)+"/guides/"; return } f.page="search" }   // the buyer's guides are about Syria
       var el=document.querySelector('[data-go="'+goMap[f.page]+'"]'); if(el){ el.click(); return }
       VIEW=goMap[f.page]; scrollTo(0,0); render(); return }
+    if(f.intent==="agency_id"){ AGENCY=null; VIEW="agency:"+f.id; scrollTo(0,0); render(); return }
+    // an office typed by its name alone («الأيهم», «حمص الخير»): no kind of property, no sale / rent, no price was asked
+    // for and the words are an office's name → its page (one office) or the directory narrowed to the name. Words that are
+    // also a place («الأخوة» is a neighbourhood of Aleppo) stay a listing search, with a line that leads to the office.
+    var agHint=null;
+    if(f.intent==="listings" && !["deal","property_types","price_min","price_max","rooms_min","tabu","furnished","rental_period","condition","by_owner"].some(function(k){ return f[k]!==undefined && f[k]!=="" && !(Array.isArray(f[k])&&!f[k].length) })){
+      if(AGENCIES===null) await loadAgencies();
+      var ah=qsAgencyHits(text, f);
+      if(ah.list.length && ah.left){
+        if(ah.list.length===1){ AGENCY=null; VIEW="agency:"+ah.list[0].id; scrollTo(0,0); render(); return }
+        AGF={g:"",spec:"",q:ah.q}; VIEW="agencies"; scrollTo(0,0); render(); return }
+      if(ah.list.length) agHint=ah.list.length===1 ? {id:ah.list[0].id, name:ah.list[0].name} : {q:ah.q, n:ah.list.length};
+    }
     // nothing recognisable (a greeting, a random sentence): say so instead of dumping every listing
     var hasFilter=["deal","property_types","governorate","area","price_min","price_max","rooms_min","tabu","furnished","rental_period","condition","by_owner","keyword"].some(function(k){ return f[k]!==undefined && f[k]!=="" && !(Array.isArray(f[k])&&!f[k].length) });
     if(!hasFilter) throw new Error(GX("aiSearchNoMatch"));
     aiApplyFilters(f);
-    var aiu=qsSummary(f); AI_UNDERSTOOD=aiu?{text:aiu, key:aiuKey()}:null;
+    var aiu=qsSummary(f); AI_UNDERSTOOD=aiu?{text:aiu, key:aiuKey(), ag:agHint}:null;
     VIEW="search"; scrollTo(0,0); render();
     return;   // the bar is gone with the home page; nothing to restore
   }catch(e){ aiSearchMsg(e.message||GX("aiSearchFail"),"danger") }
@@ -6884,12 +7003,15 @@ function wire(){
      _simCarouselTimer=setInterval(function(){
        var track=document.getElementById("simTrack"); if(!track) return;
        var wrap=track.parentElement; if(!wrap) return;
-       var dir = rtlNow() ? -1 : 1;
-       var atEnd = dir>0
-         ? (wrap.scrollLeft + wrap.clientWidth >= track.scrollWidth - 4)
-         : (wrap.scrollLeft <= -(track.scrollWidth - wrap.clientWidth) + 4);
-       wrap.scrollBy({left: atEnd ? -wrap.scrollLeft : dir*234, behavior:"smooth"});
+       // the element that really scrolls: the track in today's theme, its frame in the old look
+       var sc=(track.scrollWidth-track.clientWidth>4) ? track : wrap, max=sc.scrollWidth-sc.clientWidth; if(max<=4) return;
+       // not while the visitor is moving it by hand or pointing at it, and not for someone who asked for less motion
+       if((window._simTouch && Date.now()-window._simTouch<6000) || (track.matches && track.matches(":hover")) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+       var c=track.querySelector(".card"), cs=getComputedStyle(track), gap=parseFloat(cs.columnGap)||parseFloat(cs.gap)||14, step=c ? c.offsetWidth+gap : 234;
+       var dir = rtlNow() ? -1 : 1, pos=Math.abs(sc.scrollLeft), atEnd=pos>=max-4;
+       sc.scrollTo({left: atEnd ? 0 : dir*Math.min(max,pos+step), behavior:"smooth"});
      }, 3500);
+     ["touchstart","pointerdown","wheel"].forEach(function(ev){ simTrack.addEventListener(ev,function(){ window._simTouch=Date.now() },{passive:true}) });
    }
    var IM2=(LI2.photos&&LI2.photos.length)?LI2.photos:[], V2=(LI2.videos&&LI2.videos.length)?1:0, N2=IM2.length+V2, VI2=V2?IM2.length:-1;   // the video is the slide after the photos
    var set=function(n){
@@ -6944,7 +7066,7 @@ function wire(){
    var LX=LI2, tel=LX.tel||"", dig=tel.replace(/\D/g,"");
    var waLink=function(msg){ return "https://wa.me/"+dig+"?text="+encodeURIComponent(msg) };
    var lbl=unesc(typeNm(LX));
-   var ctx=lbl+" "+LX.m2+" "+t("sqm")+" — "+aN(LX.a)+(L==="ar"?"، ":", ")+gN(LX.g)+" (BK-"+LX.id+")";
+   var ctx=lbl+" "+LX.m2+" "+t("sqm")+" — "+unesc(locLine(LX))+" (BK-"+LX.id+")";
    var log=function(kind){ if(DB) DB.rpc("bk_contact",
      {p_listing:LX.id,p_user:(USER&&USER.id)||null,p_kind:kind}).then(null,function(){}) };
 
@@ -7067,7 +7189,7 @@ function wire(){
      if($("#eWaok")) patch.accepts_whatsapp = !!$("#eWaok").checked;
      if($("#eByOwner")) patch.by_owner = !!$("#eByOwner").checked;
      if($("#ePower")) patch.power_hours = v("ePower")?+v("ePower"):null;
-     if($("#eDir")) patch.direction = v("eDir")||null;
+     if($("#eDir")) patch.direction = dirVal("eDir")||null;
      if($('input[name=etb]:checked')) patch.tabu=$('input[name=etb]:checked').value;
      if($('input[name=ecd]:checked')) patch.condition=$('input[name=ecd]:checked').value;
      if(v("eDesc").trim().length>=30) patch.description=v("eDesc");
@@ -7435,7 +7557,8 @@ function wireAuth(){
      loadNotifications().then(render);
      startNotifPolling();
    }catch(e){ btn.disabled=false; btn.textContent=t("login");
-     err(e.message==="nouser"?"noUser":e.message==="badpass"?"wrongPass":e.message==="locked"?lockedMsg(e):e.message) }};
+     // security 2026-12-10: the server no longer says whether the number has an account (nouser and badpass read the same)
+     err(e.message==="nouser"||e.message==="badpass"?pickL({ar:"رقم الهاتف أو كلمة المرور غير صحيحة",en:"Wrong phone number or password",de:"Telefonnummer oder Passwort falsch",fr:"Numéro ou mot de passe incorrect"}):e.message==="locked"?lockedMsg(e):e.message) }};
  // wrapping the fields in a real <form> is what lets the browser
  // reliably offer to save the username/password, but that also means
  // its default submit behavior (a full page reload) has to be
@@ -7496,7 +7619,7 @@ function wireAuth(){
    try{
      var res=await fetch(CONFIG.supabaseUrl+"/functions/v1/bk-intake/verify",{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify({ticket:AU.ticket,secret:AU.secret,channel:AU.vch,email:AU.vch==="email"?AU.email:undefined})});
      var j=await res.json().catch(function(){ return {} });
-     if(!res.ok||!j.ok){ var k=j.error||"send_failed"; err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):k==="wait"?GX("vWait"):k==="limit"?GX("vSendLimit"):k==="expired"?GX("vExpired"):GX("vSendFailed")); if(!AU.wsent){ AU.vch=null; render(); err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):GX("vSendFailed")) } return }
+     if(!res.ok||!j.ok){ var k=j.error||"send_failed"; err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):k==="wait"?GX("vWait"):k==="limit"?GX("vSendLimit"):k==="throttled"?GX("vThrottled"):k==="expired"?GX("vExpired"):GX("vSendFailed")); if(!AU.wsent){ AU.vch=null; render(); err(k==="wa_off"||k==="country"||k==="off"?GX("vWaCodeOff"):k==="throttled"?GX("vThrottled"):GX("vSendFailed")) } return }
      AU.wsent=true; AU.wsentAt=Date.now(); render(); var f=$('[data-otp="0"]'); if(f) f.focus();
    }catch(e){ AU.vch=null; render(); err(GX("vSendFailed")) } };
  var verifyCheck=async function(code){
@@ -8684,9 +8807,11 @@ async function savePost(){
     // governorate name -> id
     var g = await DB.from("governorates").select("id").eq("name_ar",val("pg")).eq("country_code",COUNTRY).single();
     if(g.error) throw g.error;
-    var otherArea = val("pa")==="__other__" ? val("paOther").trim() : "";
-    var a = otherArea ? {data:[]} : await DB.from("areas").select("id")
-              .eq("governorate_id",g.data.id).eq("name_ar",val("pa")).limit(1);
+    var paV = val("pa")==="__other__" ? "" : val("pa");
+    // a typed name that was not in the list sits in the place field; it still reaches the admin's suggestions while it is there
+    var otherArea = !paV ? val("paOther").trim() : ""; if(otherArea && kwNorm(val("plm")).indexOf(kwNorm(otherArea))<0) otherArea="";
+    var a = !paV ? {data:[]} : await DB.from("areas").select("id")
+              .eq("governorate_id",g.data.id).eq("name_ar",paV).limit(1);
     // a place that is not in the list yet: it rides along as the landmark and lands in the admin's suggestions
     if(otherArea){ try{ await DB.rpc("bk_area_suggest_public",{p_gov:g.data.id,p_name:otherArea}) }catch(e){} }
 
@@ -8724,7 +8849,7 @@ async function savePost(){
         var d=val("pd").trim(); if(d.length>=30) return d;
         var dv=($('input[name=dl]:checked')||{}).value, tp=val("ptype");
         var head=[(D.TYPES[tp]?D.TYPES[tp][li()]:""), (dv==="rent"?t("forrent"):dv==="share"?GX("shareBadge"):t("forsale"))].filter(Boolean).join(" ");
-        var place=[otherArea || (val("pa")&&val("pa")!=="__other__" ? aN(val("pa")) : ""), val("pg")?gN(val("pg")):""].filter(Boolean).join("، ");
+        var place=[paV ? aN(paV) : val("plm").trim().split(/ · | - |،|,/)[0], val("pg")?gN(val("pg")):""].filter(Boolean).join("، ");
         var m2=Math.round((parseFloat(val("pm2"))||0)*(parseInt(val("pUnit"),10)||1));
         var facts=[place, m2?m2+" "+t("sqm"):"", (parseInt(val("pr"),10)||0)?val("pr")+" "+t("kRooms"):"", (parseInt(val("pb"),10)||0)?val("pb")+" "+t("kBaths"):""].filter(Boolean).join(" · ");
         var auto=(head+(facts?" — "+facts:"")+". "+GX("autoDescTail")).trim();
@@ -8738,7 +8863,7 @@ async function savePost(){
         return "+"+cc+d;
       })(),
       contact_name: fullName(USER)||null,
-      landmark: (otherArea ? otherArea + (val("plm") ? " · " + val("plm") : "") : val("plm")) || null,
+      landmark: val("plm").trim().slice(0,90) || null,
       lease_months:   ($('input[name=dl]:checked')||{}).value==="rent" ? (parseInt(val("pLease"),10)||null) : null,
       advance_months: ($('input[name=dl]:checked')||{}).value==="rent" ? (parseInt(val("pAdv"),10)||null)   : null,
       deposit_usd:    ($('input[name=dl]:checked')||{}).value==="rent" ? (parseInt(val("pDep"),10)||null)   : null,
@@ -8747,7 +8872,7 @@ async function savePost(){
         return c.closest(".chkgrid").style.display!=="none" }).map(function(c){return c.value}).concat((($('input[name=dl]:checked')||{}).value==="share")?[SHARE_TAG]:[]),
       bills_included: !!($("#pBills")&&$("#pBills").checked),
       furnished:      !!($("#pFurn")&&$("#pFurn").checked),
-      direction: ($("#pdir")&&$("#pdir").value) || null,
+      direction: dirVal("pdir") || null,
       lat: NEW.lat || null, lng: NEW.lng || null,
       price_negotiable: !!($("#pNegot")&&$("#pNegot").checked),
       accepts_whatsapp: !!($("#pWaok")&&$("#pWaok").checked),
@@ -10794,7 +10919,11 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   agLogoHint:{ar:"شعار المكتب هو صورة حسابك؛ غيّره من",en:"Your account photo is the agency logo; change it under"},
   agAccountP:{ar:"أنت مكتب عقاري؟ سجّل بيانات المكتب ليجدك الباحثون في منطقتك عبر دليل المكاتب.",en:"Are you an agency? Register your agency so searchers in your area find you in the directory."},
   f_agName:{ar:"اسم المكتب",en:"Agency name"}, f_agDesc:{ar:"نبذة عن المكتب",en:"About the agency"}, f_agPhone:{ar:"هاتف المكتب",en:"Agency phone"},
-  f_agWa:{ar:"واتساب",en:"WhatsApp"}, f_agEmail:{ar:"البريد الإلكتروني",en:"Email"}, f_agWeb:{ar:"الموقع الإلكتروني",en:"Website"}, f_agAddress:{ar:"العنوان",en:"Address"},
+  f_agWa:{ar:"واتساب",en:"WhatsApp"}, f_agEmail:{ar:"البريد الإلكتروني",en:"Email"}, f_agWeb:{ar:"الموقع الإلكتروني",en:"Website"}, f_agFb:{ar:"صفحة فيسبوك",en:"Facebook page",fr:"Page Facebook"}, f_agIg:{ar:"حساب إنستغرام",en:"Instagram account",fr:"Compte Instagram"},
+  agFb:{ar:"فيسبوك",en:"Facebook",fr:"Facebook"}, agIg:{ar:"إنستغرام",en:"Instagram",fr:"Instagram"},
+  agSocHint:{ar:"اختياري — الصق رابط صفحتكم أو اكتب اسمها فقط، ويظهر زر فيسبوك وزر إنستغرام في صفحة المكتب.",en:"Optional — paste your page link or just its name; a Facebook and an Instagram button appear on the agency page.",fr:"Facultatif — collez le lien de votre page ou son nom ; un bouton Facebook et un bouton Instagram apparaissent sur la page de l'agence."},
+  agFbBad:{ar:"رابط فيسبوك غير صحيح — يجب أن يبدأ بـ facebook.com/",en:"That is not a Facebook link — it must start with facebook.com/",fr:"Ce n'est pas un lien Facebook — il doit commencer par facebook.com/"},
+  agIgBad:{ar:"رابط إنستغرام غير صحيح — يجب أن يبدأ بـ instagram.com/",en:"That is not an Instagram link — it must start with instagram.com/",fr:"Ce n'est pas un lien Instagram — il doit commencer par instagram.com/"}, f_agAddress:{ar:"العنوان",en:"Address"},
   f_agGovs:{ar:"المحافظات التي تعمل فيها",en:"Governorates you work in"}, f_agAreas:{ar:"المناطق",en:"Areas"}, f_agSpecs:{ar:"التخصص",en:"Specialties"},
   agSaved:{ar:"تم الحفظ. سيراجع فريق بلكون البيانات ويعتمد المكتب قريباً.",en:"Saved. The Balkoun team will review and approve the agency soon."}, agSavedOk:{ar:"تم الحفظ.",en:"Saved."},
   st_pending:{ar:"بانتظار الموافقة",en:"Pending approval"}, st_approved:{ar:"معتمد ومنشور",en:"Approved and listed"}, st_rejected:{ar:"مرفوض",en:"Rejected"}, st_hidden:{ar:"مخفي",en:"Hidden",de:"Verborgen"},
@@ -10968,8 +11097,14 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   secTop:{ar:"إلى الأعلى",en:"Back to top"},
   priceOnRequest:{ar:"السعر عند التواصل",en:"Price on request",fr:"Prix sur demande"},
   areaSearchPH:{ar:"🔍 اكتب أول حروف الحي أو القرية…",en:"🔍 Type the first letters of the area…",fr:"🔍 Premières lettres du quartier…"},
-  pickArea:{ar:"اختر الحي أو البلدة",en:"Choose the area",fr:"Choisir le quartier"}, areaOther:{ar:"أخرى… غير موجودة في القائمة",en:"Other… not in the list",fr:"Autre… pas dans la liste"},
-  areaAddTyped:{ar:"＋ أضف «{x}» كمنطقة جديدة",en:"+ Add «{x}» as a new area",fr:"+ Ajouter «{x}» comme nouveau quartier"}, areaOtherPH:{ar:"اكتب اسم الحي أو القرية",en:"Type the neighbourhood or village",fr:"Quartier ou village"}, areaOtherHint:{ar:"يُنشر إعلانك بهذا الاسم كمَعلم، وتضيفه الإدارة إلى القائمة قريباً.",en:"Your listing is published with this name as its landmark; the team adds it to the list soon.",fr:"Votre annonce paraît avec ce nom comme repère ; l'équipe l'ajoutera bientôt à la liste."},
+  areaFreeHint:{ar:"اختياري. لا تعرف اسم الحي أو لم تجده؟ اتركه فارغاً واكتب الشارع أو أقرب معلم في الحقل التالي.",en:"Optional. Don't know the area or can't find it? Leave it empty and write the street or nearest landmark in the next field.",fr:"Facultatif. Quartier inconnu ou introuvable ? Laissez vide et écrivez la rue ou le repère le plus proche dans le champ suivant."},
+  areaMoved:{ar:"«{x}» غير موجودة في قائمتنا — نقلناها إلى حقل «أقرب معلم أو شارع» وستظهر في عنوان إعلانك.",en:"«{x}» is not in our list — we moved it to the landmark / street field and it will show in your listing's title.",fr:"«{x}» n'est pas dans notre liste — déplacé dans le champ « rue / repère » ; il apparaîtra dans le titre de l'annonce."},
+  lmFreePH:{ar:"مثال: خلف جامع الرحمن، شارع النيل",en:"e.g. behind Al-Rahman mosque, Nile St.",fr:"ex. derrière la mosquée Al-Rahman"},
+  needPlace:{ar:"الحي أو أقرب معلم",en:"Area or nearest landmark",fr:"Quartier ou repère"},
+  dirHint:{ar:"اختر كل الجهات التي يطلّ عليها العقار — يمكن اختيار أكثر من جهة.",en:"Pick every side the property faces — more than one is fine.",fr:"Choisissez tous les côtés sur lesquels donne le bien — plusieurs possibles."},
+  dirAll:{ar:"الاتجاهات الأربعة",en:"All four sides",fr:"Les quatre côtés"},
+  pickArea:{ar:"اختر الحي أو البلدة",en:"Choose the area",fr:"Choisir le quartier"}, areaOther:{ar:"غير موجودة في القائمة؟ اكتبها في حقل «أقرب معلم أو شارع»",en:"Not in the list? Write it in the landmark / street field",fr:"Pas dans la liste ? Écrivez-le dans le champ « rue / repère »"},
+  areaAddTyped:{ar:"＋ استخدم «{x}» كما كتبتها",en:"+ Use «{x}» as written",fr:"+ Utiliser «{x}» tel quel"}, areaOtherPH:{ar:"اكتب اسم الحي أو القرية",en:"Type the neighbourhood or village",fr:"Quartier ou village"}, areaOtherHint:{ar:"يُنشر إعلانك بهذا الاسم كمَعلم، وتضيفه الإدارة إلى القائمة قريباً.",en:"Your listing is published with this name as its landmark; the team adds it to the list soon.",fr:"Votre annonce paraît avec ce nom comme repère ; l'équipe l'ajoutera bientôt à la liste."},
   uViewsShort:{ar:"مشاهدة/30 يومًا",en:"views/30d"}, rvText:{ar:"نص التقييم",en:"Review text"},
   uSettingsCol:{ar:"الإعدادات",en:"Settings"}, uMemberCol:{ar:"العضو",en:"Member"},
   agColAgency:{ar:"المكتب",en:"Agency"}, agColCoverage:{ar:"التغطية",en:"Coverage"}, agColOwner:{ar:"المالك",en:"Owner"}, agSpecL:{ar:"التخصص",en:"Specialties"}, agIntakeOnShort:{ar:"مفعّل",en:"On"}, agIntakeOffShort:{ar:"متوقف",en:"Off"}, memberNoL:{ar:"رقم العضوية",en:"Member no."},
@@ -11285,6 +11420,7 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   aiSearchGo:{ar:"بحث",en:"Search"},
   aiSearchBusy:{ar:"لحظة…",en:"One moment…"},
   aiSearchShort:{ar:"اكتب وصف البحث أولاً",en:"Type what you're looking for first"},
+  aiAgencyOne:{ar:"المكتب: {x} ←",en:"Office: {x} →",fr:"Agence : {x} →"}, aiAgencyMany:{ar:"{n} مكاتب بهذا الاسم ←",en:"{n} offices with this name →",fr:"{n} agences portent ce nom →"},
   aiSearchNoCode:{ar:"لا يوجد إعلان منشور بهذا الرقم. تأكد من الرقم، مثل SY10850",en:"No live listing has this number. Check it, e.g. SY10850",fr:"Aucune annonce en ligne ne porte ce numéro. Vérifiez-le, par ex. SY10850"},
   aiSearchLimit:{ar:"وصلت للحد المسموح من عمليات البحث بالذكاء الاصطناعي اليوم، جرّب البحث العادي",en:"You've hit today's AI search limit — try the regular search"},
   aiSearchFail:{ar:"تعذّر فهم طلب البحث، جرّب البحث العادي",en:"Couldn't understand that search — try the regular search"},

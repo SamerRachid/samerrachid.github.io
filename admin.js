@@ -3059,7 +3059,7 @@ function hsInspDesign(){
       fGrp(hsT("wmVideoH")), fSwitch(hsT("wmVideo"),"x:wm_video",true,true), fGrp(hsT("wmLockH")), fSwitch(hsT("wmLock"),"x:wm_lock",true,true), fHint(hsT("wmLockHint"))); }
   else if(sd==="welcome"){ var lg=hsLang(), WT=GX_T.notif_welcomeT||{}, WB=GX_T.notif_welcomeB||{};
     H.push(fSwitch(hsT("wlOn"),"x:welcome_on",true,true), fHint(hsT("wlHint")), fHint(hsT("textsHint")), fText(hsT("wlTitle"),"x:welcome_t",WT[lg]||WT.en||""), fArea(hsT("wlBody"),"x:welcome_b",WB[lg]||WB.en||"")); }
-  else if(sd==="results"){ H.push('<div class="row">'+fNum(GX("xPageSize"),"x:search_page_size",6,96,1,24,true)+fNum(GX("xSimilar"),"x:similar_count",0,24,1,12)+'</div>', fSwitch(hsT("rsMapDef"),"x:results_map_default",false,true), fSwitch(hsT("rsMarket"),"x:results_market_line",true,true), fHint(hsT("rsHint")), fSwitch(hsT("rsServer"),"x:server_search",false,false), fHint(hsT("rsServerHint"))); }
+  else if(sd==="results"){ H.push('<div class="row">'+fNum(GX("xPageSize"),"x:search_page_size",6,96,1,24,true)+fNum(GX("xSimilar"),"x:similar_count",0,24,1,20)+'</div>', fSwitch(hsT("rsMapDef"),"x:results_map_default",false,true), fSwitch(hsT("rsMarket"),"x:results_market_line",true,true), fHint(hsT("rsHint")), fSwitch(hsT("rsServer"),"x:server_search",false,false), fHint(hsT("rsServerHint"))); }
   else if(sd==="nav"){
     var bv=function(key,def){ var v=hsVal(key); return v===""?def:(v!==false&&v!=="false") };
     var row=function(i){ var hid=i.hide&&i.hide(); return '<div class="navrow'+(hid?' navrow-off':'')+'"><span class="navname">'+(MI[i.ico]||'')+i.lab()+(hid?' <small class="hintx" style="display:inline">'+GX("navAutoHidden")+'</small>':'')+'</span>'+

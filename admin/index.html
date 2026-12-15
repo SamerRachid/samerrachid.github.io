@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-dPBXg/gkxncT7tq9DvRvqU1AYkgVS0eaSnMgPdmv7Lw=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-vJrufLB9NZXLeNAFnNow2PDwD81vH/Ss1rTIw8X3tow=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -379,6 +379,10 @@ html.js .rv.in{opacity:1;transform:none}
 .ai-understood{display:flex;align-items:center;gap:10px;background:var(--gold-w);border:1px solid var(--gold);border-radius:12px;padding:10px 14px;margin-top:18px;color:var(--navy);font-size:13.5px}
 .ai-understood svg{flex:none;width:18px;height:18px;color:var(--gold)}
 .ai-understood span{flex:1;line-height:1.5}
+.ai-understood{flex-wrap:wrap}.ai-understood span{min-width:180px}
+.ai-understood{color:var(--ink)}.adm .ai-understood{color:var(--navy)}   /* the page is navy now: navy text on it could not be read (2026-12-14); the panel keeps its own colour */
+.ai-understood-ag{flex:none;font-weight:700;color:#11213F;background:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:6px 14px;cursor:pointer;text-decoration:none;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ai-understood-ag:hover,.ai-understood-ag:focus-visible{background:#fff;border-color:#fff;color:#11213F;outline:none}
 .ai-understood-x{flex:none;border:0;background:transparent;color:var(--grey);cursor:pointer;font-size:16px;line-height:1;width:22px;height:22px;border-radius:50%}
 .ai-understood-x:hover{background:#fff}
 .hnote b{color:var(--gold)}
@@ -7215,7 +7219,7 @@ function search(){
  if(srvWait && !pageItems.length && RS.prevItems && RS.prevItems.length) pageItems=RS.prevItems; else if(pageItems.length && !srvWait) RS.prevItems=pageItems;
  var mapOn=rsMapOn(), withLoc=mapWithApproxLoc(r).length, fc=activeFilterCount();
  if(AI_UNDERSTOOD && AI_UNDERSTOOD.key!==aiuKey()) AI_UNDERSTOOD=null;   // the visitor changed the filters
- var aiStrip = AI_UNDERSTOOD ? '<div class="wrap"><div class="ai-understood">'+MI.ai+'<span><b>'+GX("aiUnderstoodLabel")+'</b> '+esc(AI_UNDERSTOOD.text)+'</span><button type="button" class="ai-understood-x" data-aiu-x aria-label="'+esc(GX("mdClose"))+'">×</button></div></div>' : '';
+ var aiStrip = AI_UNDERSTOOD ? '<div class="wrap"><div class="ai-understood">'+MI.ai+'<span><b>'+GX("aiUnderstoodLabel")+'</b> '+esc(AI_UNDERSTOOD.text)+'</span>'+(AI_UNDERSTOOD.ag ? '<a class="ai-understood-ag" role="button" tabindex="0" data-aiu-ag="'+esc(String(AI_UNDERSTOOD.ag.id||""))+'" data-aiu-q="'+esc(AI_UNDERSTOOD.ag.q||"")+'">'+(AI_UNDERSTOOD.ag.id ? esc(GX("aiAgencyOne").replace("{x}",unesc(AI_UNDERSTOOD.ag.name))) : esc(GX("aiAgencyMany").replace("{n}",AI_UNDERSTOOD.ag.n)))+'</a>' : '')+'<button type="button" class="ai-understood-x" data-aiu-x aria-label="'+esc(GX("mdClose"))+'">×</button></div></div>' : '';
  return '<div class="rs">'+aiStrip+
   '<div class="rs-bar"><div class="wrap rs-barin">'+rsFiltersHtml(r.length)+
    '<button type="button" class="rs-save" id="saveSearch">'+LICON.heart+'<span>'+t("saveSearch")+'</span></button></div>'+rsChipsHtml()+'</div>'+
@@ -7338,6 +7342,7 @@ function rsPinOpen(x,m){
 }
 function rsWire(opts){
   wireChipSelects();
+  $$("[data-aiu-ag]").forEach(function(a){ a.onclick=function(){ var id=a.getAttribute("data-aiu-ag"), q=a.getAttribute("data-aiu-q")||""; if(id){ AGENCY=null; VIEW="agency:"+id } else { AGF={g:"",spec:"",q:q}; VIEW="agencies" } scrollTo(0,0); render() }; a.onkeydown=function(e){ if(e.key==="Enter"||e.key===" "){ e.preventDefault(); a.onclick() } } });
   $$("[data-aiu-x]").forEach(function(b){ b.onclick=function(){ AI_UNDERSTOOD=null; var w=b.closest(".ai-understood"); if(w&&w.parentElement) w.parentElement.remove() } });
   $$("[data-rsdeal]").forEach(function(b){ b.onclick=function(){ F.deal=this.dataset.rsdeal||""; if(F.deal!=="rent"){ F.furn=""; F.rentalPeriod="" } F.page=1; $$("[data-rsdeal]").forEach(function(x){ x.classList.toggle("on",(x.dataset.rsdeal||"")===F.deal) }); render() } });
   if($("#hFurn")) $("#hFurn").onchange=function(){ F.furn=this.value; F.page=1; render() };
@@ -7750,7 +7755,7 @@ function priceContextHtml(x){
 }
 
 function similarListingsSection(x){
-  var simN=(SX("similar_count",12)===0?0:(+SX("similar_count",12)||12));
+  var simN=(SX("similar_count",20)===0?0:(+SX("similar_count",20)||20));
   var sameCity = srvOn() ? (simN ? srvList(SRV.sim, String(x.id), {g:x.g, exclude:String(x.id)}, "recent", simN, /^listing:/) : []) : D.LIST.filter(function(l){
     return String(l.id)!==String(x.id) && l.status==="live" && l.g===x.g;
   }).slice(0,simN);
@@ -11751,11 +11756,17 @@ function qfSearchRead(raw, geo){
     .replace(/[‎‏‪-‮⁦-⁩]/g,"").trim();
   var f={intent:"listings"};
   // ── a listing code: «SY10850», «sy 10850», «SY-10850», «إعلان رقم 10850»; «SYW1037» is a wanted request
+  // a link copied from the site or from a post: «…/listing/933-…» is that listing, «…/agency/13/» that office
+  var lk=s.match(/\/listing\/(\d{1,7})(?![0-9])/i); if(lk){ f.intent="code"; f.id=+lk[1]; return f }
+  var ak=s.match(/\/agency\/(\d{1,7})(?![0-9])/i); if(ak) return {intent:"agency_id", id:+ak[1]};
   var cm=s.match(/(^|[^a-z0-9])([a-z]{2}) ?-? ?(w)? ?-? ?(\d{4,6})(?![0-9])/i);
   if(cm){ f.intent="code"; f.ref=(cm[2]+(cm[3]||"")).toUpperCase()+cm[4]; if(cm[3]) f.wanted=true; return f }
   var bk=s.match(/^\s*bk ?-? ?(\d{1,6})\s*$/i); if(bk){ f.intent="code"; f.id=+bk[1]; return f }
   var dm=s.match(/^(?:(?:اعلان|إعلان|الاعلان|الإعلان|رقم|كود|ref|code|#)\s*)*(\d{4,6})$/i);
   if(dm){ f.intent="code"; f.digits=dm[1]; return f }
+  // the number inside a sentence: «بدي شوف الإعلان 10896», «اعلان رقم 10896 لو سمحت», «listing 10896»
+  var sm=s.match(/(?:^|\s)(?:ال)?[إاأ]علان(?:\s+رقم)?\s*[:#]?\s*(\d{4,6})(?![0-9])/) || s.match(/(?:^|\s)(?:listing|ad|ref|code|anzeige|annonce)\s*(?:no\.?|nr\.?|number|#)?\s*[:#]?\s*(\d{4,6})(?![0-9])/i);
+  if(sm){ f.intent="code"; f.digits=sm[1]; return f }
   var t=" "+s.replace(/(\d)[.٫](?=\d)/g,"$1•").replace(/(\d)[,٬،](?=\d{3}(?!\d))/g,"$1").toLowerCase().replace(/[ً-ٰٟـ]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و")
     .replace(/[؟?!.,،؛:"'«»()\[\]{}\/\\|_]+/g," ").replace(/\s+/g," ").replace(/•/g,".")+" ";
   t=t.replace(/ (ب|ل|بـ|لـ|ع) (?=[^ ]{3,})/g," $1").replace(/ (بال|بل|ب|ال|لل|ل)?(ادقيه|لادقيه|اللادقيه|لازقيه|اللازقيه) /g,function(m0,p){ return " "+(/^ب/.test(p||"")?"ب":"")+"اللاذقيه " }).replace(/ ربف /g," ريف ").replace(/ بلتقسيط /g," بالتقسيط ").replace(/ لالايجار | لالاجار /g," للايجار ").replace(/ لالبيع /g," للبيع ");
@@ -11959,6 +11970,19 @@ function aiApplyFilters(f){
   F.sec=(F.types.indexOf("land")>-1&&F.types.length===1)?"land":"";
   F.page=1;
 }
+// the offices whose name holds every word typed (office words and «ال» aside); left = some of those words are not a place
+function qsAgencyHits(raw, f){
+  var OW=/^(مكتب|المكتب|مكاتب|المكاتب|مؤسسه|موسسه|شركه|عقار|عقارات|العقارات|للعقارات|عقاري|العقاري|عقاريه|العقاريه|لتجاره|تجاره|في|من|عن|office|agency|real|estate|immobilien)$/;
+  var cut=function(x){ return kwNorm(x).replace(/[؟?!.,،؛:"'«»()\[\]{}\/\\|_#\-–]+/g," ").split(/\s+/).filter(Boolean) };
+  var bare=function(w){ return w.replace(/^ال(?=.{2,})/,"") };
+  var name=cut(raw).filter(function(w){ return !OW.test(w) && !/^\d+$/.test(w) });
+  if(!name.length || !name.some(function(w){ return bare(w).length>=3 })) return {list:[],left:false,q:""};
+  var placeW={}; [f&&f.governorate, f&&f.area].forEach(function(p){ if(p) cut(unesc(p)).forEach(function(w){ placeW[bare(w)]=1 }) });
+  var list=(AGENCIES||[]).filter(function(a){ var an=cut(unesc(a.name)).map(bare); return name.every(function(w){ return an.indexOf(bare(w))>-1 }) });
+  var left=name.filter(function(w){ return !placeW[bare(w)] });
+  var q=(left.length?left:name).slice().sort(function(a,b){ return b.length-a.length })[0];
+  return {list:list, left:left.length>0, q:q};
+}
 async function aiSearchRun(){
   var inp=$("#aiSearchInput"), btn=$("#aiSearchGo"), box=$("#aiSearchBox"); if(!inp||!btn||btn.disabled) return;
   var text=inp.value.trim(); if(text.length<2){ aiSearchMsg(GX("aiSearchShort"),"warn"); inp.focus(); return }
@@ -11993,11 +12017,24 @@ async function aiSearchRun(){
       if(f.page==="guides"){ if(COUNTRY==="SY"){ location.href=(L==="ar"?"":"/"+L)+"/guides/"; return } f.page="search" }   // the buyer's guides are about Syria
       var el=document.querySelector('[data-go="'+goMap[f.page]+'"]'); if(el){ el.click(); return }
       VIEW=goMap[f.page]; scrollTo(0,0); render(); return }
+    if(f.intent==="agency_id"){ AGENCY=null; VIEW="agency:"+f.id; scrollTo(0,0); render(); return }
+    // an office typed by its name alone («الأيهم», «حمص الخير»): no kind of property, no sale / rent, no price was asked
+    // for and the words are an office's name → its page (one office) or the directory narrowed to the name. Words that are
+    // also a place («الأخوة» is a neighbourhood of Aleppo) stay a listing search, with a line that leads to the office.
+    var agHint=null;
+    if(f.intent==="listings" && !["deal","property_types","price_min","price_max","rooms_min","tabu","furnished","rental_period","condition","by_owner"].some(function(k){ return f[k]!==undefined && f[k]!=="" && !(Array.isArray(f[k])&&!f[k].length) })){
+      if(AGENCIES===null) await loadAgencies();
+      var ah=qsAgencyHits(text, f);
+      if(ah.list.length && ah.left){
+        if(ah.list.length===1){ AGENCY=null; VIEW="agency:"+ah.list[0].id; scrollTo(0,0); render(); return }
+        AGF={g:"",spec:"",q:ah.q}; VIEW="agencies"; scrollTo(0,0); render(); return }
+      if(ah.list.length) agHint=ah.list.length===1 ? {id:ah.list[0].id, name:ah.list[0].name} : {q:ah.q, n:ah.list.length};
+    }
     // nothing recognisable (a greeting, a random sentence): say so instead of dumping every listing
     var hasFilter=["deal","property_types","governorate","area","price_min","price_max","rooms_min","tabu","furnished","rental_period","condition","by_owner","keyword"].some(function(k){ return f[k]!==undefined && f[k]!=="" && !(Array.isArray(f[k])&&!f[k].length) });
     if(!hasFilter) throw new Error(GX("aiSearchNoMatch"));
     aiApplyFilters(f);
-    var aiu=qsSummary(f); AI_UNDERSTOOD=aiu?{text:aiu, key:aiuKey()}:null;
+    var aiu=qsSummary(f); AI_UNDERSTOOD=aiu?{text:aiu, key:aiuKey(), ag:agHint}:null;
     VIEW="search"; scrollTo(0,0); render();
     return;   // the bar is gone with the home page; nothing to restore
   }catch(e){ aiSearchMsg(e.message||GX("aiSearchFail"),"danger") }
@@ -12140,12 +12177,15 @@ function wire(){
      _simCarouselTimer=setInterval(function(){
        var track=document.getElementById("simTrack"); if(!track) return;
        var wrap=track.parentElement; if(!wrap) return;
-       var dir = rtlNow() ? -1 : 1;
-       var atEnd = dir>0
-         ? (wrap.scrollLeft + wrap.clientWidth >= track.scrollWidth - 4)
-         : (wrap.scrollLeft <= -(track.scrollWidth - wrap.clientWidth) + 4);
-       wrap.scrollBy({left: atEnd ? -wrap.scrollLeft : dir*234, behavior:"smooth"});
+       // the element that really scrolls: the track in today's theme, its frame in the old look
+       var sc=(track.scrollWidth-track.clientWidth>4) ? track : wrap, max=sc.scrollWidth-sc.clientWidth; if(max<=4) return;
+       // not while the visitor is moving it by hand or pointing at it, and not for someone who asked for less motion
+       if((window._simTouch && Date.now()-window._simTouch<6000) || (track.matches && track.matches(":hover")) || (window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches)) return;
+       var c=track.querySelector(".card"), cs=getComputedStyle(track), gap=parseFloat(cs.columnGap)||parseFloat(cs.gap)||14, step=c ? c.offsetWidth+gap : 234;
+       var dir = rtlNow() ? -1 : 1, pos=Math.abs(sc.scrollLeft), atEnd=pos>=max-4;
+       sc.scrollTo({left: atEnd ? 0 : dir*Math.min(max,pos+step), behavior:"smooth"});
      }, 3500);
+     ["touchstart","pointerdown","wheel"].forEach(function(ev){ simTrack.addEventListener(ev,function(){ window._simTouch=Date.now() },{passive:true}) });
    }
    var IM2=(LI2.photos&&LI2.photos.length)?LI2.photos:[], V2=(LI2.videos&&LI2.videos.length)?1:0, N2=IM2.length+V2, VI2=V2?IM2.length:-1;   // the video is the slide after the photos
    var set=function(n){
@@ -16583,6 +16623,7 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   aiSearchGo:{ar:"بحث",en:"Search",de:"Suchen"},
   aiSearchBusy:{ar:"لحظة…",en:"One moment…",de:"Einen Moment…"},
   aiSearchShort:{ar:"اكتب وصف البحث أولاً",en:"Type what you're looking for first",de:"Bitte zuerst eingeben, wonach Sie suchen"},
+  aiAgencyOne:{ar:"المكتب: {x} ←",en:"Office: {x} →",de:"Büro: {x} →",fr:"Agence : {x} →"}, aiAgencyMany:{ar:"{n} مكاتب بهذا الاسم ←",en:"{n} offices with this name →",de:"{n} Büros mit diesem Namen →",fr:"{n} agences portent ce nom →"},
   aiSearchNoCode:{ar:"لا يوجد إعلان منشور بهذا الرقم. تأكد من الرقم، مثل SY10850",en:"No live listing has this number. Check it, e.g. SY10850",de:"Keine aktive Anzeige mit dieser Nummer. Bitte prüfen, z. B. SY10850",fr:"Aucune annonce en ligne ne porte ce numéro. Vérifiez-le, par ex. SY10850"},
   aiSearchLimit:{ar:"وصلت للحد المسموح من عمليات البحث بالذكاء الاصطناعي اليوم، جرّب البحث العادي",en:"You've hit today's AI search limit — try the regular search",de:"Tageslimit für die KI-Suche erreicht — bitte die normale Suche nutzen"},
   aiSearchFail:{ar:"تعذّر فهم طلب البحث، جرّب البحث العادي",en:"Couldn't understand that search — try the regular search",de:"Suche konnte nicht verstanden werden — bitte normale Suche nutzen"},
