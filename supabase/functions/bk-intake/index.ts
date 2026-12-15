@@ -863,7 +863,7 @@ function govsForRead(tax: any, rawText: string, d: any): Set<number> | null {
   for (const g of tax.governorates || []) for (const a of (g.areas || [])) {
     const n = norm(a[1]); if (n.length < 3) continue;
     const re = n.length < 5 ? new RegExp(`\\s(?:و|ف)?(?:ب|ل)?ال${n}\\s`, "u") : new RegExp(`\\s(?:و|ف)?(?:ب|ل)?(?:ال)?${n}\\s`, "u");
-    if (re.test(words) && !areaIsNoun(a[1], rawText)) { out.add(g.id); break; }
+    if (re.test(words) && !areaIsNoun(a[1], rawText, [g.ar])) { out.add(g.id); break; }
   }
   for (const r of ((_places && _places.cc === tax.country.code) ? _places.rows : [])) if (r.phrase_norm && words.includes(" " + r.phrase_norm + " ")) out.add(r.governorate_id);
   if (!out.size) {
@@ -954,7 +954,7 @@ function freeRead(tax: any, text: string, homeGovs: string[] = []): { fields: Re
   // no model to write a title and a description: the title from the facts («شقة 150 م² في المزة»), the description is the
   // sender's own words (as with «keep the sender's text» on)
   const ty = (tax.types || []).find((x: any) => x.code === f.property_type);
-  if (ty) f.title = ty.ar + (f.area_m2 ? ` ${f.area_m2} م²` : "") + (f.area ? ` في ${f.area}` : f.governorate ? ` في ${f.governorate}` : "");
+  if (ty) f.title = ty.ar + (f.area_m2 ? ` ${f.area_m2} م²` : "") + (f.area ? ` في ${f.area}` : f.landmark ? ` — ${String(f.landmark).split(" - ")[0]}` : f.governorate ? ` في ${f.governorate}` : "");
   f.description = keepSenderText(text);
   return { fields: f, usage: { ...NO_USAGE } };
 }
@@ -1009,7 +1009,8 @@ function findArea(g: any, name: string) {
 // empty, the governorate written in the text is taken as the sender wrote it (owner, 2026-10-24: «دمشق» answered five
 // times and the bot kept asking — the landmarks were Rif Dimashq places, so the model would not choose). Exactly one
 // governorate must be named; the longest names are matched first, so «ريف دمشق» is never read as «دمشق».
-function govFromText(fields: Record<string, any>, missing: string[], rawText: string, tax: any): { event: string; detail: any } | null {
+function govFromText(fields: Record<string, any>, missing: string[], rawText: string, tax: any, free = false): { event: string; detail: any } | null {
+  if (free) return null;
   if (fields.governorate_id) return null;
   const esc = (x: string) => x.replace(/[.*+?^$(){}|[\]\\]/g, "\\$&");
   const govs = (tax.governorates || []).slice().sort((a: any, b: any) => norm(b.ar).length - norm(a.ar).length);
@@ -1033,13 +1034,18 @@ function govFromText(fields: Record<string, any>, missing: string[], rawText: st
   const i = missing.indexOf("governorate"); if (i >= 0) missing.splice(i, 1);
   return { event: "gov_from_text", detail: { governorate: g.ar } };
 }
-function areaFromText(fields: Record<string, any>, missing: string[], rawText: string, tax: any): { event: string; detail: any } | null {
+function areaFromText(fields: Record<string, any>, missing: string[], rawText: string, tax: any, free = false): { event: string; detail: any } | null {
+  if (free) return null;
   if (fields.area_id) return null;
   const said = " " + norm(rawText).replace(/[^\p{L}\p{N}\s]/gu, " ").replace(/\s+/g, " ") + " ";
   // a landmark we already know (learned from published listings): it decides governorate and area
   const known = ((_places && _places.cc === tax.country.code) ? _places.rows : []).filter((r: any) => r.phrase_norm && r.phrase_norm.length >= 4 && said.includes(" " + r.phrase_norm + " ")).sort((a: any, b: any) => b.phrase_norm.length - a.phrase_norm.length);
-  if (known.length) {
-    const r = known[0]; const g = (tax.governorates || []).find((x: any) => x.id === r.governorate_id); const a = g ? (g.areas || []).find((x: any) => x[0] === r.area_id) : null;
+  // every city has a «جامع الرحمن»: with a governorate already known (written, or the office's own), only a landmark learned
+  // inside it — or inside its twin, دمشق / ريف دمشق — decides the area (2026-12-14)
+  const twinGov = (id: number) => { const me = (tax.governorates || []).find((x: any) => x.id === id), mine = (tax.governorates || []).find((x: any) => x.id === fields.governorate_id); const pair = [norm("دمشق"), norm("ريف دمشق")]; return !!me && !!mine && pair.includes(norm(me.ar)) && pair.includes(norm(mine.ar)); };
+  const knownHere = fields.governorate_id ? known.filter((r: any) => r.governorate_id === fields.governorate_id || twinGov(r.governorate_id)) : known;
+  if (knownHere.length) {
+    const r = knownHere[0]; const g = (tax.governorates || []).find((x: any) => x.id === r.governorate_id); const a = g ? (g.areas || []).find((x: any) => x[0] === r.area_id) : null;
     if (g && a) {
       const from = fields.governorate || null;
       fields.governorate = g.ar; fields.governorate_id = g.id; fields.area = a[1]; fields.area_id = a[0];
@@ -1053,7 +1059,7 @@ function areaFromText(fields: Record<string, any>, missing: string[], rawText: s
       const n = norm(a[1]); if (n.length < 3) continue;
       // whole word, with or without ال, also glued to ب/ل/و ("بالصناعة", "للمزة", "وبالروضة"); a short name (المزة → "مزه") counts only when written with its ال, so a bare syllable inside another word never matches
       const re = n.length < 5 ? new RegExp(`\\s(?:و|ف)?(?:ب|ل)?ال${n}\\s`, "u") : new RegExp(`\\s(?:و|ف)?(?:ب|ل)?(?:ال)?${n}\\s`, "u");
-      if (re.test(said) && !areaIsNoun(a[1], rawText)) hits.push({ g, a, n });
+      if (re.test(said) && !areaIsNoun(a[1], rawText, [g.ar])) hits.push({ g, a, n });
     }
     return hits.sort((x, y) => y.n.length - x.n.length);
   };
@@ -1064,10 +1070,21 @@ function areaFromText(fields: Record<string, any>, missing: string[], rawText: s
   // the area written in the text decides the governorate instead
   const govSaid = own ? said.includes(" " + norm(own.ar) + " ") || said.includes(" ال" + norm(own.ar) + " ") : false;
   let switched = false;
-  if (!hits.length && !govSaid) { hits = scan(all); switched = !!own; }
+  // 2026-12-14: 8,500 names — «حي الزهور» exists in طرطوس, so an Aleppo office writing «بحي الزهور الجديد» was moved there.
+  // A name headed by an everyday word (حي / شارع / ساحة …) never decides the governorate. With the office's own governorate
+  // standing in, another governorate wins only as its twin (دمشق / ريف دمشق) or through the one long name found in the text.
+  const GEN_HEAD = /^(?:حي|شارع|ساحه|دوار|جامع|مسجد|مفرق|طريق|مساكن|ضاحيه|حاره|جسر|سوق|كراج|مشفي|مدرسه|مدينه|منطقه|قريه|بلده|مزرعه|جمعيه|مشروع|حديقه|مقابل|خلف|قرب)\s/u;
+  const strong = (h: { n: string }) => h.n.length >= 5 && !GEN_HEAD.test(h.n);
+  if (!hits.length && !govSaid) {
+    const h = scan(all);
+    if (!own) hits = h.filter((x) => !GEN_HEAD.test(x.n));
+    else { const tw = h.filter((x) => twinGov(x.g.id)); const st = h.filter(strong); hits = tw.length ? tw : (st.length === 1 ? st : []); }
+    switched = !!own && hits.length > 0;
+  }
   // the governorate IS written but the place is not in it ("في دمشق … ببيلا": a Rif Dimashq town people file under
   // the capital): a long, country-unique name written in the text wins over the loosely written governorate
-  if (!hits.length && govSaid) { const h2 = scan(all).filter((h) => h.n.length >= 5); if (h2.length === 1) { hits = h2; switched = true; } }
+  // (2026-12-14: only into the twin governorate — a governorate the sender wrote is not overruled by a name from elsewhere)
+  if (!hits.length && govSaid) { const h2 = scan(all).filter((h) => h.n.length >= 5 && twinGov(h.g.id)); if (h2.length === 1) { hits = h2; switched = true; } }
   if (!hits.length) return null;
   const best = hits[0];
   const twins = hits.filter((h) => h.n === best.n);
@@ -1083,7 +1100,10 @@ function areaFromText(fields: Record<string, any>, missing: string[], rawText: s
 }
 // "الجزيرة الأولى" → الحسكة: a governorate that is written nowhere in the message (and not vouched for by a neighbourhood
 // unique to it) is a guess — dropped, so the agency default / the written area / a question decides instead
-function govGuard(fields: Record<string, any>, missing: string[], rawText: string, tax: any): { event: string; detail: any } | null {
+// (free = a read by the free reader: its place was checked against the text by the reader itself — measured 2026-12-14 on
+// 813 published listings, these second checks, written for the paid model's guesses, spoiled 43 right areas and fixed none)
+function govGuard(fields: Record<string, any>, missing: string[], rawText: string, tax: any, free = false): { event: string; detail: any } | null {
+  if (free) return null;
   if (!fields.governorate_id) return null;
   const g = (tax.governorates || []).find((x: any) => x.id === fields.governorate_id);
   const said = norm(rawText);
@@ -1118,8 +1138,22 @@ const WORD_AREAS = new Set(["سعر", "بل", "كفر", "لقطه", "شمسيه"
 // message uses it as a place — "حي الروضة", "منطقة الكورنيش", "بالروضة" — not when it heads a landmark ("مدرسة X").
 // + ordinary listing words that happen to be village names somewhere ("عبارة عن 4 طوابق" is not العبارة in Raqqa)
 const GENERIC_PLACE_WORDS = new Set(["عباره", "مدخل", "مخرج", "عرض", "طلب", "سعر", "مساحه", "غرف", "غرفه", "طابق", "اكساء", "جديده", "قديمه", "كبيره", "صغيره", "وسط", "شمال", "جنوب", "شرق", "غرب", "شرقي", "غربي", "شمالي", "جنوبي", "قبلي", "اول", "ثاني", "ثالث", "رابع", "ارضي", "علوي", "سفلي", "مفروش", "مفروشه", "فاخر", "فاخره", "ممتاز", "ممتازه", "مستقل", "مستقله", "واسع", "واسعه", "جاهز", "جاهزه", "مرخص", "مرخصه", "نجمه", "نجمتين", "صالون", "صاله", "منافع", "برندا", "بلكون", "شرفه", "حديقه", "موقف", "مصعد", "مولد", "طاقه", "شمسيه", "ماء", "مياه", "كهرباء", "بير", "خزان", "مدرسه", "جامع", "مسجد", "نادي", "شارع", "ساحه", "مشفي", "مستشفي", "جامعه", "سوق", "محطه", "كراج", "دوار", "مدينه", "حي", "منطقه", "قريه", "بلده", "مزرعه", "بناء", "برج", "مجمع", "فندق", "مطعم", "حديقه", "مركز", "معمل", "مصنع", "مخفر", "بريد", "كنيسه", "مقبره", "جسر", "نفق", "مول", "صيدليه", "عياده", "مكتب", "مكتبه", "شركه", "محل", "قصر", "بيت", "دار", "نهر", "جبل", "وادي", "سد", "بحيره", "مطار", "مرفا", "ميناء", "جزيره", "بستان", "كرم", "مخيم", "ملعب", "معهد", "كليه", "ثانويه", "روضه", "مؤسسه", "بنك", "مصرف", "فرن", "قلعه", "مقام", "ضريح", "شاليه", "فيلا", "مزار", "كازيه", "طريق", "كورنيش", "اوتوستراد", "مبني", "عماره", "سكن", "ضاحيه", "مشروع", "تل", "عين", "بئر", "خان", "حمام", "سينما", "مسرح", "متحف", "نقابه", "وزاره", "مديريه", "بلديه", "محافظه", "ناحيه"]);
-function areaIsNoun(area: string, rawText: string): boolean {
+// 2026-12-14 (chat +963997580027: «للاستفسار و المشاهدة» became حمص / المشاهدة for an Aleppo office): everyday words that are
+// also an area's name somewhere in Syria. Such a word is the area only after «حي / منطقة / بلدة…», after «الموقع:», beside its
+// own governorate («حمص - المشاهدة»), alone on a line, or after «في» — and «في» does not count for the viewing words.
+const EVERYDAY_AREAS = new Set("مشاهده معاينه محافظه جامعه مصطفي نضال هلال حريه محطه شلال سلام اسد نور نجمه بركه سعاده وفاء بلديه برج كنيسه مدارس بلاط لقطه صوره قنطره صحيه ثكنه سياحه ضمان خضراء رصيف اثريه نهضه قطر اصيله قاعه حمزه بحري سخانه قلعه ضخم دجاج شاميه سليم ابرز عبد معروفه سعيده شهيد ضفه صنوبر خليل سلامه صفه فديو فيديو زياره خطاب زيتونه سكره سفح قطعه عالميه كريم سكر قبه ناعمه مقسومه جلاء تشرين صافي رياض اربعين تبني".split(" "));
+const VIEWING_WORDS = new Set(["مشاهده", "معاينه", "زياره", "محافظه"]);
+function areaIsNoun(area: string, rawText: string, govNames: string[] = []): boolean {
   const n = norm(area), said = norm(rawText);
+  if (EVERYDAY_AREAS.has(n)) {
+    const P = `(?:ال)?${n}`, END = `(?=\\s|$|[،,.:؛)])`;
+    if (new RegExp(`(?:^|\\s)(?:و)?(?:ب|في\\s+)?(?:حي|منطقه|ضاحيه|بلده|قريه|ضيعه|ناحيه|مدينه)\\s+${P}${END}`, "u").test(said)) return false;
+    if (new RegExp(`(?:الموقع|العنوان|المنطقه|المكان)\\s*[:：–-]?\\s*${P}${END}`, "u").test(said)) return false;
+    if (!VIEWING_WORDS.has(n) && new RegExp(`(?:^|\\s)(?:في\\s+|ب)${P}${END}`, "u").test(said)) return false;
+    for (const gn of govNames.map(norm).filter(Boolean)) if (new RegExp(`(?:^|\\s)(?:ب|في\\s+)?${gn}\\s*[-–،,/]?\\s*${P}${END}`, "u").test(said) || new RegExp(`(?:^|\\s)${P}\\s*[-–،,/]?\\s*(?:ب|في\\s+)?${gn}${END}`, "u").test(said)) return false;
+    if (String(rawText || "").split(/\n+/).some((l) => norm(l).replace(/[^\p{L}\p{N}\s]/gu, "").trim().replace(/^(?:في\s+|ب)/, "").replace(/^ال/, "") === n)) return false;
+    return true;
+  }
   const re = NOUN_AREAS[n]; if (re && re.test(said) && !(NOUN_AREA_TOWN[n] && NOUN_AREA_TOWN[n].test(said))) return true;
   if (WORD_AREAS.has(n)) {
     const placed = new RegExp(`(?:^|\\s)(?:و)?(?:ب|في\\s+)?(?:حي|منطقه|ضاحيه|بلده|قريه|ضيعه|ناحيه|مدينه)\\s+(?:ال)?${n}(?=\\s|$|[،,.:؛])`, "u").test(said);
@@ -1138,14 +1172,15 @@ function areaIsNoun(area: string, rawText: string): boolean {
   }
   return true;
 }
-function areaGuards(fields: Record<string, any>, missing: string[], raw: Record<string, any>, rawText: string, tax: any): { event: string; detail: any }[] {
+function areaGuards(fields: Record<string, any>, missing: string[], raw: Record<string, any>, rawText: string, tax: any, free = false): { event: string; detail: any }[] {
+  if (free) return [];
   const out: { event: string; detail: any }[] = [];
   if (!fields.area) return out;
   const g = (tax.governorates || []).find((x: any) => x.id === fields.governorate_id);
   const a = g ? (g.areas || []).find((x: any) => x[0] === fields.area_id) : null;
   const said = norm(rawText), names = [fields.area, a ? a[2] : ""].filter(Boolean).map(norm);
   const drop = () => { delete fields.area; delete fields.area_id; if (g && (g.areas || []).length && !fields.landmark && !missing.includes("area")) missing.push("area"); };
-  if (areaIsNoun(fields.area, rawText)) { out.push({ event: "area_is_noun", detail: { picked: fields.area } }); drop(); return out; }
+  if (areaIsNoun(fields.area, rawText, g ? [g.ar] : [])) { out.push({ event: "area_is_noun", detail: { picked: fields.area } }); drop(); return out; }
   // a short name (≤ 4 letters without ال) must be written as a word of its own — «البلد» does not vouch for «البل», «كفر
   // سوسة» not for «كفر» — with ال / و / ب / ل / عال glued on and anything but a letter after it («الامين100الف»). Longer
   // names stay a plain substring: posters glue words («دار البيطرةجانب», «شقةالصناعة») and those were read right.
@@ -1235,7 +1270,7 @@ function settle(f: Record<string, any>, tax: any, rawText?: string) {
     if (!out.amenities.includes(SHARE_TAG)) out.amenities.push(SHARE_TAG);
     if (out.deal !== "rent") out.deal = "sale";
   }
-  if (out.direction && !(tax.directions || []).some((d: any) => d.code === out.direction)) delete out.direction;
+  if (out.direction) { const dv = String(out.direction).toLowerCase(); if (/^n?s?e?w?$/.test(dv) && dv) out.direction = dv; else delete out.direction; }   // 2026-12-14: several sides («قبلي شرقي شمالي» = nse)
   if (out.contact_phone) { out.contact_phone = String(out.contact_phone).replace(/\D/g, ""); if (out.contact_phone.length < 8) delete out.contact_phone; }
   if (typeof out.description === "string") out.description = out.description.replace(/\+?\d[\d\s-]{7,}\d/g, "").trim().slice(0, DESC_MAX);
   const missing: string[] = [];
@@ -1491,7 +1526,7 @@ async function readDraft(draftId: number, opts: { quiet?: boolean } = {}) {
     if ((d.fields || {}).skip_ok === "1") { fields.skip_ok = "1"; missing = missing.filter((k) => hardMissing().includes(k)); }
     // the model must not swap an unknown neighbourhood for a look-alike from the list (العدوي → العسالي): the chosen
     // area has to actually be written in the message; otherwise it becomes a landmark and the area is asked for
-    for (const w of areaGuards(fields, missing, raw, rawText, tax)) await log(draftId, d.chat_id, "warn", w.event, w.detail);
+    for (const w of areaGuards(fields, missing, raw, rawText, tax, r.via === "free")) await log(draftId, d.chat_id, "warn", w.event, w.detail);
     // the description is the sender's own words (owner's rule): only phone numbers, links, "#" marks and the membership
     // number are taken out; the model's rewrite is used only when the panel switches this off
     if (c.intake_keep_text !== false && c.intake_keep_text !== "false") {
@@ -1529,7 +1564,7 @@ async function readDraft(draftId: number, opts: { quiet?: boolean } = {}) {
         if (sg?.ok) await log(draftId, d.chat_id, "info", "area_suggested", { name: cand, mentions: sg.mentions });
       }
     }
-    { const w = govGuard(fields, missing, rawText, tax); if (w) await log(draftId, d.chat_id, "warn", w.event, w.detail); }
+    { const w = govGuard(fields, missing, rawText, tax, r.via === "free"); if (w) await log(draftId, d.chat_id, "warn", w.event, w.detail); }
     // no governorate in the message: an agency that works in exactly one governorate (or a member whose profile city
     // names one) gets it by default, and the neighbourhood is then matched inside it
     if (!fields.governorate_id) {
@@ -1554,8 +1589,8 @@ async function readDraft(draftId: number, opts: { quiet?: boolean } = {}) {
         await log(draftId, d.chat_id, "info", "gov_defaulted", { governorate: g.ar, from: govs.length === 1 ? "agency_single_gov" : "area_match", area: fields.area || null });
       }
     }
-    { const gh = govFromText(fields, missing, rawText, tax); if (gh) await log(draftId, d.chat_id, "info", gh.event, gh.detail); }
-    { const hit = areaFromText(fields, missing, rawText, tax); if (hit) { await log(draftId, d.chat_id, "info", hit.event, hit.detail); if (hit.detail?.ambiguous) ambig = hit.detail; } }
+    { const gh = govFromText(fields, missing, rawText, tax, r.via === "free"); if (gh) await log(draftId, d.chat_id, "info", gh.event, gh.detail); }
+    { const hit = areaFromText(fields, missing, rawText, tax, r.via === "free"); if (hit) { await log(draftId, d.chat_id, "info", hit.event, hit.detail); if (hit.detail?.ambiguous) ambig = hit.detail; } }
     // photos are optional everywhere (2026-09-30): a listing without photos publishes with the Balkoun logo as its cover
   } catch (e) { err = errStr(e); }
   // a buyer / tenant looking for a property, not an owner offering one: point them to the matching search and to
@@ -1959,7 +1994,7 @@ async function applyDraftFixes(draftId: number, chat: string, tax: any, f: Recor
     // the reader's own rule, kept after a correction: a «منزل» on an upper floor or with a lift is a flat
     if (f.property_type === "house" && +f.floor >= 1) f.property_type = "apartment";
     const ty = (tax.types || []).find((x: any) => x.code === f.property_type);
-    if (ty) f.title = ty.ar + (f.area_m2 ? ` ${f.area_m2} م²` : "") + (f.area ? ` في ${f.area}` : f.governorate ? ` في ${f.governorate}` : "");
+    if (ty) f.title = ty.ar + (f.area_m2 ? ` ${f.area_m2} م²` : "") + (f.area ? ` في ${f.area}` : f.landmark ? ` — ${String(f.landmark).split(" - ")[0]}` : f.governorate ? ` في ${f.governorate}` : "");
     await log(draftId, chat, "info", "draft_fix_applied", { keys: Object.keys(won) });
   } catch (e) { await log(draftId, chat, "warn", "draft_fix_failed", { error: errStr(e) }); }
 }
@@ -1983,7 +2018,7 @@ async function fixPublished(m: Incoming, r: any, tt: any) {
       res = { fields: { ...(d.fields || {}), ...keep } };
     }
     const s = settle(res.fields, tax, rawText + "\n" + fix); const nf = s.fields;
-    for (const w of areaGuards(nf, s.missing, res.fields, rawText + "\n" + fix, tax)) await log(d.id, m.chat, "warn", w.event, w.detail);
+    for (const w of areaGuards(nf, s.missing, res.fields, rawText + "\n" + fix, tax, readMode(c) !== "ai")) await log(d.id, m.chat, "warn", w.event, w.detail);
     const prev = (d.fields || {}) as Record<string, any>; const f2 = { ...prev }; const changed: string[] = [];
     for (const k of FIX_KEYS) { if (nf[k] == null || nf[k] === "") continue; if (JSON.stringify(nf[k]) !== JSON.stringify(prev[k])) { f2[k] = nf[k]; changed.push(k); } }
     if (changed.includes("area_id")) { delete f2.area_text; }
@@ -2745,10 +2780,11 @@ async function routeWeb(req: Request): Promise<Response> {
     const s = settle(r.fields, tax, t);
     // the same guards the WhatsApp/Telegram read enforces: no look-alike area swaps, and a guessed governorate gives way to the
     // area actually written in the text ("المليحة" → ريف دمشق, not the model's default دمشق)
-    const warnings = areaGuards(s.fields, s.missing, r.fields, t, tax);
-    { const w = govGuard(s.fields, s.missing, t, tax); if (w) warnings.push(w); }
-    { const gh = govFromText(s.fields, s.missing, t, tax); if (gh) warnings.push(gh); }
-    { const hit = areaFromText(s.fields, s.missing, t, tax); if (hit) warnings.push(hit); }
+    const fr = false;   // this read is always the paid model: every check stays on
+    const warnings = areaGuards(s.fields, s.missing, r.fields, t, tax, fr);
+    { const w = govGuard(s.fields, s.missing, t, tax, fr); if (w) warnings.push(w); }
+    { const gh = govFromText(s.fields, s.missing, t, tax, fr); if (gh) warnings.push(gh); }
+    { const hit = areaFromText(s.fields, s.missing, t, tax, fr); if (hit) warnings.push(hit); }
     await log(null, "web:" + uid, "info", "web_read_done", { cost: costOf(r.usage, c), in: r.usage.in, out: r.usage.out, missing: s.missing, warnings: warnings.map((w: any) => w.event) });
     return json({ ok: true, fields: s.fields, missing: s.missing, summary: summary(s.fields, tax, 0, "ar"), notes: r.fields.notes || null, confidence: r.fields.confidence ?? null });
   } catch (e) {
@@ -2925,10 +2961,10 @@ async function routeAdmin(req: Request): Promise<Response> {
       await refreshPlaces(tax.country.code);
       // the panel's test reads the way the bot does (the panel's reading mode)
       const r = await readListing(c, tax, text, () => taxonomyText(tax, govsForRead(tax, text, {})), "MESSAGE:\n" + text); const s = settle(r.fields, tax, text);
-      const warnings = areaGuards(s.fields, s.missing, r.fields, text, tax);   // the same rules the real read enforces
-      { const w = govGuard(s.fields, s.missing, text, tax); if (w) warnings.push(w); }
-      { const gh = govFromText(s.fields, s.missing, text, tax); if (gh) warnings.push(gh); }
-      { const hit = areaFromText(s.fields, s.missing, text, tax); if (hit) warnings.push(hit); }
+      const fr = r.via === "free"; const warnings = areaGuards(s.fields, s.missing, r.fields, text, tax, fr);   // the same rules the real read enforces
+      { const w = govGuard(s.fields, s.missing, text, tax, fr); if (w) warnings.push(w); }
+      { const gh = govFromText(s.fields, s.missing, text, tax, fr); if (gh) warnings.push(gh); }
+      { const hit = areaFromText(s.fields, s.missing, text, tax, fr); if (hit) warnings.push(hit); }
       return json({ ok: true, fields: s.fields, missing: s.missing, summary: summary(s.fields, tax, 0, "ar"), usage: r.usage, cost: costOf(r.usage, c), raw: r.fields, warnings });
     }
     catch (e) { return json({ error: errStr(e) }, 502); }

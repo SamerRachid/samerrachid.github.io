@@ -131,7 +131,7 @@ async function ogImageFor(l, photos) {
   if (!cover) return null;
   try {
     const W = S.ar, typeLabel = typeAct(l, "ar"), dealLabel = l.deal === "rent" ? W.forRent : W.forSale;
-    const areaName = areaNm(l, "ar"), gov = govName(l, "ar"), sizeTxt = has(l.area_m2) ? `${l.area_m2} م2` : "";
+    const areaName = placeNm(l, "ar"), gov = govName(l, "ar"), sizeTxt = has(l.area_m2) ? `${l.area_m2} م2` : "";
     const title = `${typeLabel} ${dealLabel}${sizeTxt ? " " + sizeTxt : ""} — ${[areaName, gov].filter(Boolean).join("، ")}`.replace(/\s+/g, " ").trim();
     const isRent = l.deal === "rent";
     const deed = !isRent && l.tabu ? tabuName(l.tabu, "ar") : "";
@@ -151,6 +151,12 @@ async function ogImageFor(l, photos) {
 let govById = new Map(), areaById = new Map();
 const govName = (l, lang) => { const g = govById.get(l.governorate_id); if (lang === "ar" || !g) return l.governorate_ar; return lang === "en" ? (g.name_en || (D.GOVN[g.name_ar] || [])[0] || g.name_ar) : ((D.GOVN[g.name_ar] || [])[1] || g.name_en || g.name_ar); };
 const titleSlug = (s) => String(s || "").split("-").filter(Boolean).map((w) => w[0].toUpperCase() + w.slice(1)).join(" ");
+// 2026-12-14: a listing without a neighbourhood shows the first piece of the place its owner wrote (Arabic pages only);
+// facing is any of the four sides, a code of letters in n-s-e-w order («nse») — the eight old values keep their labels.
+const lmPiece = l => { let p = String(l.landmark || "").split(/ - | · |،|,/).map(x => x.trim()).filter(Boolean)[0] || ""; if (p.length > 44) p = p.slice(0, 42).replace(/\s+\S*$/, "") + "…"; return p; };
+const placeNm = (l, lang) => areaNm(l, lang) || (lang === "ar" ? lmPiece(l) : "");
+const DIR4 = { s: ["قبلي", "South", "Süd", "Sud"], n: ["شمالي", "North", "Nord", "Nord"], e: ["شرقي", "East", "Ost", "Est"], w: ["غربي", "West", "West", "Ouest"] };
+const dirLabel = (code, li) => DIR[code] ? DIR[code][li] : !/^n?s?e?w?$/.test(code || "") ? String(code || "") : code === "nsew" ? ["الاتجاهات الأربعة", "All four sides", "Alle vier Seiten", "Les quatre côtés"][li] : ["s", "e", "w", "n"].filter(c => code.includes(c)).map(c => DIR4[c][li]).join(li === 0 ? " " : " · ");
 const areaNm = (l, lang) => { if (lang === "ar") return l.area_ar || ""; const a = areaById.get(l.area_id); return a ? (a.name_en || titleSlug(a.slug) || a.name_ar) : ""; };
 // folder per language — generate-pages.mjs builds the same URLs, keep them in step
 function slugFor(l, lang) {
@@ -167,7 +173,7 @@ const MARK = `<svg viewBox="0 0 100 100" aria-hidden="true"><rect x="19" y="19" 
 // Without it GitHub Pages answered these addresses with 404.html and a 404 status, so every internal link looked broken to Google.
 function stubPage(l, photos, ogPath) {
   const W = S.ar, typeLabel = typeAct(l, "ar"), dealLabel = l.deal === "rent" ? W.forRent : W.forSale;
-  const sizeTxt = has(l.area_m2) ? `${l.area_m2} ${W.sqm}` : "", areaName = areaNm(l, "ar"), gov = govName(l, "ar");
+  const sizeTxt = has(l.area_m2) ? `${l.area_m2} ${W.sqm}` : "", areaName = placeNm(l, "ar"), gov = govName(l, "ar");
   const title = `${typeLabel} ${dealLabel} ${sizeTxt} — ${areaName} ${gov} | بلكون`.replace(/\s+/g, " ");
   const desc = ([`${typeLabel} ${dealLabel} ${W.inPlace([areaName, gov].filter(Boolean).join(W.sep))}`, sizeTxt, has(l.rooms) ? `${l.rooms} ${W.roomsShort}` : "", l.tabu ? tabuName(l.tabu, "ar") : "", money(l.price_usd)].filter(Boolean).join(W.sep) + ".").slice(0, 155);
   const url = urlFor(l, "ar"), cover = photos[0] || l.cover_url || SITE + "/brand/og-image.png";
@@ -327,15 +333,17 @@ function renderPage(l, photos, lang, ogPath) {
   const dealLabel = isRent ? W.forRent : W.forSale;
   const periodLabel = isRent && l.rental_period ? (PERIOD[l.rental_period] ? PERIOD[l.rental_period][LI[lang]] : l.rental_period) : "";
   const areaName = areaNm(l, lang), gov = govName(l, lang);
-  const place = [areaName, gov].filter(Boolean).join(W.sep);
+  const placeName = placeNm(l, lang), place = [placeName, gov].filter(Boolean).join(W.sep);
+  // «شقة للبيع — خلف جامع الرحمن، حلب», not «في خلف…»
+  const inPlaceTxt = (!areaName && placeName && /^(خلف|قرب|بالقرب|قريب|مقابل|جانب|بجانب|عند|على|علي|أمام|امام|بعد|قبل|بين|أول|اول|آخر|اخر|ضمن|فوق|تحت|نزلة|دخلة|طلعة|مفرق)(\s|$)/.test(placeName)) ? "— " + place : W.inPlace(place);
 
   const sizeTxt = has(l.area_m2) ? `${l.area_m2} ${W.sqm}` : "";
   // the ref (unique per listing) keeps the <title> unique even when two listings share the same type, size,
   // deal and area — a common collision with 1000+ listings in a market with a limited set of area/type/size
   // combinations (772 of 1,164 pages shared a title before this)
-  const title = lang === "ar" ? `${typeLabel} ${dealLabel} ${sizeTxt} — ${areaName} ${gov} (${l.ref}) | بلكون`
+  const title = lang === "ar" ? `${typeLabel} ${dealLabel} ${sizeTxt} — ${placeName} ${gov} (${l.ref}) | بلكون`
     : `${typeLabel} ${dealLabel}${sizeTxt ? `, ${sizeTxt}` : ""} ${W.inPlace(place)} (${l.ref}), ${CUR_CN[lang] || CUR_CN.en} | Balkoun`;
-  const leadBits = [`${typeLabel} ${dealLabel} ${W.inPlace(place)}`, sizeTxt, has(l.rooms) ? `${l.rooms} ${W.roomsShort}` : "", tabuLabel, moneyL(l, lang)].filter(Boolean);
+  const leadBits = [`${typeLabel} ${dealLabel} ${inPlaceTxt}`, sizeTxt, has(l.rooms) ? `${l.rooms} ${W.roomsShort}` : "", tabuLabel, moneyL(l, lang)].filter(Boolean);
   const lead = leadBits.join(W.sep) + ".";
   const ownText = (l.description || "").replace(/\s+/g, " ").trim();
   const desc = (lead + (lang === "ar" && ownText ? " " + ownText : "")).slice(0, 155);
@@ -375,7 +383,7 @@ function renderPage(l, photos, lang, ogPath) {
     fact(W.year, has(l.year_built) ? ltr(l.year_built) : null),
     fact(W.power, has(l.power_hours) ? `${ltr(l.power_hours)} ${W.hday}` : null),
     fact(W.cond, condLabel ? esc(condLabel) : null),
-    fact(W.dir, has(l.direction) ? esc(DIR[l.direction] ? DIR[l.direction][LI[lang]] : l.direction) : null),
+    fact(W.dir, has(l.direction) ? esc(dirLabel(l.direction, LI[lang])) : null),
     fact(W.furnished, furnishedText),
     fact(W.lease, isRent && has(l.lease_months) ? `${ltr(l.lease_months)} ${W.months}` : null),
     fact(W.period, periodLabel ? esc(periodLabel) : null),
@@ -511,7 +519,7 @@ footer .note{width:100%;color:rgba(255,255,255,.5);font-size:13px}
 <div class="col">
   <section>${hero}${thumbStrip}${(l.videos || []).map((v) => `<video class="lvid" controls preload="none" playsinline${v.thumb_url ? ` poster="${esc(v.thumb_url)}"` : ""} src="${esc(v.url)}"></video>`).join("")}</section>
   <section class="card">
-    <h1>${esc(typeLabel)} ${esc(dealLabel)}${sizeTxt ? ` — ${ltr(l.area_m2)} ${W.sqm}` : ""}${place ? ` ${esc(W.inPlace(place))}` : ""}</h1>
+    <h1>${esc(typeLabel)} ${esc(dealLabel)}${sizeTxt ? ` — ${ltr(l.area_m2)} ${W.sqm}` : ""}${place ? ` ${esc(inPlaceTxt)}` : ""}</h1>
     ${place ? `<div class="place">${esc(place)}</div>` : ""}
     <div class="pricerow"><span class="price">${l.price_usd == null ? esc(POR[lang] || POR.en) : ltr(moneyL(l, lang))}${periodLabel ? `<small> / ${esc(periodLabel)}</small>` : ""}</span><span class="deal">${esc(dealLabel)}</span>${l.price_negotiable ? `<span class="neg">${W.negotiable}</span>` : ""}</div>
     <div class="pills">${pills}</div>

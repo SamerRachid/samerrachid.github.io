@@ -79,7 +79,8 @@ function qfLocalRead(raw, geo, learned, home){
   var lineSz={}; String(lat).split(/\n/).forEach(function(ln){ var q=/^[^0-9؀-ۿ]*(\d+(?:\.\d+)?) ?(?:م2|م²|م|متر|مترا|متراً|امتار)(?![؀-ۿ])/.exec(N(ln).replace(/\s+/g," ").trim()); if(q) lineSz[parseFloat(q[1])]=1 });
   while((m=szRe.exec(szT))){ var u=m[0].replace(m[1],"").trim(), v=parseFloat(m[1]), v0=v; if(m[2]) v*=1000; if(m[3]) v+=0.5; if(/(دونم|دنم)/.test(u)) v*=1000; else if(/هكتار/.test(u)) v*=10000;
     var before=szT.slice(Math.max(0,m.index-16),m.index), side=/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|شارع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before);
-    if(side && !/(?:دونم|دنم|هكتار)/.test(u) && v0>=40 && !/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before)) side=false;   // «شارع الروضة 90 متر»: no street is 90 m wide (2026-11-22)
+    if(/(?:^| )(?:و|ب)?(?:تبعد|يبعد|بيبعد|بتبعد|بعيد|بعيده|مسافه|علي بعد|ع بعد)(?: [^ 0-9]+){0,4} ?$/.test(szT.slice(Math.max(0,m.index-48),m.index))) side=true;
+    else if(side && !/(?:دونم|دنم|هكتار)/.test(u) && v0>=40 && !/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before)) side=false;   // «شارع الروضة 90 متر»: no street is 90 m wide (2026-11-22)
     if(side && (lineSz[v0] || /شارع (ال)?(عام|رئيسي|فرعي|نافذ|واسع|حيوي|تجاري) ?$/.test(before))) side=false;   // «على شارع عام 70 متر»: the street is described, the 70 m is the flat
     szAll.push({v:Math.floor(v+1e-9),i:m.index,key:/(مساح|مسطح)/.test(before),side:side,du:/(دونم|دنم|هكتار)/.test(u),build:/(بناء|البناء|مبني|المبني|البيت|الفيلا|المنزل)/.test(before),land:/(ارض|الارض|اجمالي|الاجماليه|العقار)/.test(before)}) }
   var szK=szT.match(/(?:مساحه?|مسطح)(?:ها|ه|تها|تو)? ?(?:[:؛(]| حوالي| تقريبا| بحدود| الاجماليه| الطابق)? ?(\d+(?:\.\d+)?)/);
@@ -151,12 +152,11 @@ function qfLocalRead(raw, geo, learned, home){
   else if(has(/ (مفروش|مفروشه|بفرشه|بفرشها|بفرشو|بعفشه|بعفشها|بعفشو|مع (ال)?فرش|مع فرشو|مع فرشها|مع فرشه|مع (ال)?عفش|مع عفشو|مع عفشها) | و?فرش (سوبر|ديلوكس|جديد|كامل|ممتاز|فخم|حديث|راقي)/)) f.furnished=true;
   // facing: «قبلي» is always a direction; the other words only after «اتجاه / واجهة»
   // the words after it, in any order and with "و"/"•" between them: north/south + east/west make a corner ("شرقي قبلي" = se)
-  var DW="(قبلي|جنوبي|شمالي|شرقي|غربي)ه?", dctx=new RegExp(" (?:ب?الاتجاه|اتجاه|اتجاهها|الاتجاهات|اتجاهات|واجهه|الواجهه|واجهتها) ?(?:[:•] ?)?"+DW+"((?: ?[•و]? ?"+DW+"){0,3})").exec(t)||/ (قبلي)((?: (?:و ?)?(?:شرقي|غربي|شمالي)){0,2}) /.exec(t);
-  if(dctx){ var dws=(dctx[1]+" "+dctx[2]).match(/قبلي|جنوبي|شمالي|شرقي|غربي/g)||[], hasW=function(w){ return dws.indexOf(w)>-1 };
-    var nsw=dws.filter(function(w){ return /قبلي|جنوبي|شمالي/.test(w) })[0], eww=dws.filter(function(w){ return /شرقي|غربي/.test(w) })[0];
-    var ns=nsw?(nsw==="شمالي"?"n":"s"):"", ew=eww?(eww==="شرقي"?"e":"w"):"";
-    if(ns||ew) f.direction=ns+ew;   // first north/south word + first east/west word
-  }
+  var DW="(?:قبلي|جنوبي|شمالي|شرقي|غربي)ه?", DJ="(?: ?(?:[•،,/+–-]|و|مع) ?| )(?:(?:ال)?(?:واجهه|جهه|اتجاه) )?(?:ال)?";
+  var dctx=new RegExp(" (?:و|ب)?(?:الاتجاه|اتجاه|اتجاهه|اتجاهها|اتجاهو|الاتجاهات|اتجاهات|اتجاهين|واجهه|الواجهه|واجهتها|واجهات|الواجهات|جهات|الجهات) ?(?:[:•] ?)?((?:ال)?"+DW+"(?:"+DJ+DW+"){0,3})").exec(t)||new RegExp(" ((?:ال)?قبليه?(?:"+DJ+"(?:شرقي|غربي|شمالي)ه?){0,3}) ").exec(t);
+  var dset={}; if(dctx) (dctx[1].match(/قبلي|جنوبي|شمالي|شرقي|غربي/g)||[]).forEach(function(w){ dset[w==="شمالي"?"n":w==="شرقي"?"e":w==="غربي"?"w":"s"]=1 });
+  if(/ (?:(?:اربع|اربعه|4) (?:اتجاهات|جهات|واجهات)|(?:جميع|كل) (?:ال)?(?:اتجاهات|جهات)|(?:الاتجاهات|الجهات|الواجهات) (?:ال)?اربعه?) /.test(t)) dset={n:1,s:1,e:1,w:1};
+  var dcode=["n","s","e","w"].filter(function(c){ return dset[c] }).join(""); if(dcode) f.direction=dcode;
   // amenities (the Arabic labels; applyQuickFill maps them to the page language)
   var AM=land?[["سور",/ (سور|مسوره) /],["بئر ماء",/ (بئر|بير) /],["كهرباء واصلة",/ كهرباء واصله/],["ماء واصل",/ (ماء|مي|مياه) واصل/],["طريق معبّد",/ (طريق معبد|مزفت|زفت)/],["أرض مستوية",/ مستويه /],["داخل التنظيم",/ (داخل|ضمن) التنظيم/],["مفرزة",/ مفرز/],["إطلالة",/ (اطلاله|مطله|مطل) /],["قريبة من الطريق العام",/ (علي|عل|قريبه من|قرب) (الطريق|الشارع) العام/]]
      :[["مصعد",/ (مصعد|اسانسير) /],["موقف سيارات",/ (موقف سيارات|مواقف سيارات|مواقف|كراج سياره|كراج سيارات|مراب|كراج|باركنغ|باركينغ|موقف خاص|(مكان|محل) (لصف|صف|ركن) (سياره|سيارات)|صف سياره|كراج خاص)/],["تدفئة مركزية",/ (تدفئه مركزيه|شوفاج|شوفاجات|بالشوفاج|تدفئه شوفاج)/],["خزّان مياه",/ (خزان|خزانات|خزانين) (?!(ملابس|الملابس|حائط|جداري|خشب) )/],["اشتراك مولّدة",/ (اشتراك موّلده|اشتراك مولده|امبيرات|امبير) /],["حارس",/ (حارس|ناطور|ناظور) /],["إنترنت",/ (انترنت|نت) /],["باب أمان",/ (باب امان|باب حمايه|ابواب حمايه|باب مصفح)/],["شرفة",/ و?(شرفه|برندا|برنده|فرندا|فرنده|ورندا|بلكونه|بلكونات|شرفات|برندات|برندتين|تراسات) /],["تكييف",/ (تكييف|مكيف|مكيفات|مكيفه) /],["طاقة بديلة",/ (طاقه شمسيه|طاقه بديله|الواح شمسيه|ليثيوم|طاقه) /]];
@@ -245,7 +245,7 @@ function qfLocalRead(raw, geo, learned, home){
   }
   var gNamed=Object.keys(gHits).sort(function(a,b){ return gHits[a]-gHits[b] });
   if(/ ريف (حماه|حلب|ادلب|حمص|اللاذقيه|طرطوس|درعا) /.test(t) && gNamed.indexOf("ريف دمشق")>-1 && !/ ريف (دمشق|الشام) /.test(t)) gNamed.splice(gNamed.indexOf("ريف دمشق"),1);
-  var BLOCK={}; "قصر وحده طيبه ورود كفر حفيان خريطه نموذجيه قسمين عرقوب بابان حارات سعر كسوه سهم قبو جامع شمسيه رئيسي جديده دوار حمام مشروع مزرعه فيلات مدرسه كبيره نادي جسر مزارع حاره جيد داخليه اسكان كورنيش صور طوال فسحه دور حره ابين ذهبيه وادي كروم ملعب جميله شهداء رشيد جنينه عفش عاليه صغيره عريض شماليه شجره سيده ناعم مطله عمر عليه عيون صنع باب حلوه معامل عباره كليه عماره معزوله ساحه سوق طريق شارع حديقه بساتين ابراج ادخار مضافه زراعه مدينه قريه بلده ضيعه مركز منطقه حي سكن جبل بحر نهر سهل تل".split(" ").forEach(function(w){ BLOCK[w]=1 });
+  var BLOCK={}; "قصر وحده طيبه ورود كفر حفيان خريطه نموذجيه قسمين عرقوب بابان حارات سعر كسوه سهم قبو جامع شمسيه رئيسي جديده دوار حمام مشروع مزرعه فيلات مدرسه كبيره نادي جسر مزارع حاره جيد داخليه اسكان كورنيش صور طوال فسحه دور حره ابين ذهبيه وادي كروم ملعب جميله شهداء رشيد جنينه عفش عاليه صغيره عريض شماليه شجره سيده ناعم مطله عمر عليه عيون صنع باب حلوه معامل عباره كليه عماره معزوله ساحه سوق طريق شارع حديقه بساتين ابراج ادخار مضافه زراعه مدينه قريه بلده ضيعه مركز منطقه حي سكن جبل بحر نهر سهل تل مشاهده معاينه محافظه جامعه مصطفي نضال هلال حريه محطه شلال سلام اسد نور نجمه بركه سعاده وفاء بلديه برج كنيسه مدارس بلاط لقطه صوره قنطره صحيه ثكنه سياحه ضمان خضراء رصيف اثريه نهضه قطر اصيله قاعه حمزه بحري سخانه قلعه ضخم دجاج شاميه سليم ابرز عبد معروفه سعيده شهيد ضفه صنوبر خليل سلامه صفه فديو فيديو زياره خطاب زيتونه سكره سفح قطعه عالميه كريم سكر قبه ناعمه مقسومه جلاء تشرين صافي رياض اربعين تبني".split(" ").forEach(function(w){ BLOCK[w]=1 });
   var NEVER={"علي":1,"في":1,"من":1,"الي":1,"مع":1,"عن":1};   // «على» normalises to «علي»: a preposition, never a place
   var IN=/(^| )(في|بحي|حي|منطقه|بمنطقه|المنطقه|الموقع|العنوان|العقاريه|بلده|قريه|ضاحيه|بضاحيه|ببلده|بقريه|مدينه|بمدينه)$/;
   aHits=aHits.filter(function(h){ return !NEVER[h.k] });
@@ -297,24 +297,38 @@ function qfLocalRead(raw, geo, learned, home){
         aHits.push({k:core,i:wi,n:cw.length,len:core.length,way:false,c:[{g:g,a:a}],learned:true}) }) }
   // «في / بـ» before a name = the property is in it (owner's rule, every area); «على» before a road = it is on that road
   aHits.forEach(function(h){ var pw=words[h.i-1]||"";
-    h.one=h.n===1; var mk=!!h.kisTown || IN.test(words.slice(Math.max(0,h.i-1),h.i).join(" ")) || pw==="ب" || (!BLOCK[h.k] && /^(و)?(ب|بال|في)/.test(words[h.i]) && words[h.i].length>h.k.length+1); h.marked=mk||!!h.afterGov; h.agOnly=!mk&&!!h.afterGov;
+    h.one=h.n===1; var mk=!!h.kisTown || IN.test(words.slice(Math.max(0,h.i-1),h.i).join(" ")) || pw==="ب" || (!BLOCK[h.k] && /^(و)?(ب|بال|في)/.test(words[h.i]) && words[h.i].length>h.k.length+1); var ng=gIdx[(words[h.i+h.n]||"").replace(/^ال/,"")], lil=/^(و)?لل/.test(words[h.i]||""); h.bg=!!ng&&!lil&&h.c.some(function(c){ return c.g===ng }); if(lil) h.afterGov=false;
+    if(mk&&pw==="في"&&/^(مشاهده|معاينه|زياره|محافظه)$/.test(h.k)) mk=false;   // «للراغبين في المشاهدة»: viewing, not the neighbourhood
+    h.marked=mk||!!h.afterGov||h.bg; h.agOnly=!mk&&(!!h.afterGov||h.bg);
     h.road=/^(طريق|شارع|اوتستراد|اوتوستراد|كورنيش|جسر|دوار) /.test(h.k);
     if(h.road && /^(علي|عل|ع|عالـ?)$/.test(pw)){ h.road=false; h.way=false; h.marked=true }
     if(h.road && h.marked && !h.one) h.road=false; });
+  var GENH=/^(جسر|حاره|دوار|ساحه|شارع|طريق|جامع|مسجد|مدرسه|حديقه|سوق|مشفي|نادي|ملعب|كنيسه|محطه|برج|كورنيش|وادي|جبل|تل|نهر|قلعه|باب|مفرق|نزله|دخله|ضاحيه|حي|منطقه|مدينه|قريه|بلده)$/;
+  aHits.forEach(function(h){ if(!h.one||h.learned||!GENH.test(h.k)) return; aHits.forEach(function(o){ if(o!==h&&!o.learned&&o.i===h.i+1&&!BLOCK[o.k]&&!NEVER[o.k]){ if(h.marked&&!o.marked){ o.marked=true; o.agOnly=false; o.way=false } h.drop=true } }) });
+  aHits=aHits.filter(function(h){ return !h.drop });
   // a real neighbourhood beats a road named like an area («طريق المطار»), a landmark is a last resort, «في / حي / منطقة» before a name counts
-  var score=function(h){ return (h.way?-30:0) + (h.road?-45:0) + (h.marked?(h.agOnly?6:15):0) + (h.learned?-25:0) + h.n*10 + Math.min(h.len,20) - h.i/50 };
+  var score=function(h){ return (h.way?-30:0) + (h.road?-45:0) + (h.marked?(h.agOnly?6:15):0) + (h.learned?-25:0) + (h.one&&BLOCK[h.k]?-8:0) + h.n*10 + Math.min(h.len,20) - h.i/50 };
   aHits.sort(function(a,b){ return score(b)-score(a) });
   var near=function(g){ return g==="دمشق"?["دمشق","ريف دمشق"]:g==="ريف دمشق"?["ريف دمشق","دمشق"]:[g] };   // people write «دمشق» for places of its countryside
   var pick=null, covered=function(h){ return aHits.some(function(o){ return o!==h && !o.learned && o.n>1 && o.i<=h.i && h.i<o.i+o.n }) };
+  var pref=home;
+  if(!gNamed.length&&!home.length){ var vote={}, vseen={}; aHits.forEach(function(h){ if(h.way||vseen[h.k]||(h.one&&BLOCK[h.k]&&!h.marked)||covered(h)) return; vseen[h.k]=1; var gs={}; h.c.forEach(function(c){ gs[c.g]=1 }); Object.keys(gs).forEach(function(g){ vote[g]=(vote[g]||0)+1 }) });
+    var vs=Object.keys(vote).sort(function(a,b){ return vote[b]-vote[a] }); if(vs.length&&vote[vs[0]]>=2&&(vs.length<2||vote[vs[0]]>vote[vs[1]])) pref=[vs[0]] }
+  var passes=(!gNamed.length&&pref.length)?[1,2]:[0];
+  for(var pz=0;pz<passes.length&&!pick;pz++){ var ps=passes[pz];
   for(var j=0;j<aHits.length&&!pick;j++){ var h=aHits[j];
-    if(h.one && BLOCK[h.k] && !h.marked) continue;   // an area named like an everyday word ("مدرسة", "الكبيرة") counts only after «في / حي / منطقة»
-    if(!h.one && !h.learned && !h.marked && h.k.split(" ").every(function(w){ return /^(مركز|وسط|مدينه|بلده|قريه|ضيعه|منطقه|حي)$/.test(w) })) continue;   // same for a name that only says «the centre / the town»: «8 كم عن مركز مدينة حمص» is not the area «مركز المدينة» (2026-11-04)
+    if(h.one && BLOCK[h.k] && !h.marked) continue;
+    if(h.k==="محافظه" && !(h.afterGov||h.bg)) continue;
+    var inPref=h.c.some(function(c){ return pref.indexOf(c.g)>-1 });
+    if(ps===1&&!inPref) continue;
+    if(ps===2&&(inPref||h.learned||(h.one&&BLOCK[h.k])||(home.length&&(h.c.length>1||/^(حي|شارع|ساحه|دوار|طريق|مشروع|ضاحيه|جامع|سوق|حديقه|كورنيش|جسر|مساكن|جمعيه|منطقه|مدينه|قريه|بلده|مزرعه|مزارع|حاره|مفرق)$/.test(h.k.split(" ")[0]))))) continue;   // a name found in several governorates, none of them the poster own governorate: not guessed   // an area named like an everyday word ("مدرسة", "الكبيرة") counts only after «في / حي / منطقة»
+    if(!h.one && !h.learned && !h.marked && h.k.split(" ").every(function(w){ return BLOCK[w]||/^(مركز|وسط|مدينه|بلده|قريه|ضيعه|منطقه|حي)$/.test(w) })) continue;   // same for a name that only says «the centre / the town»: «8 كم عن مركز مدينة حمص» is not the area «مركز المدينة» (2026-11-04)
     var inG=h.c.filter(function(c){ return gNamed.indexOf(c.g)>-1 });
     if(!inG.length&&gNamed.length) inG=h.c.filter(function(c){ return near(gNamed[0]).indexOf(c.g)>-1 });
     if(inG.length===1) pick=inG[0];
     // no governorate written: the poster's own governorate (the agency's, from its profile) when the area is there (owner 2026-11-01)
-    else if(!gNamed.length && home.length && (!h.one || h.marked || (h.len>=4&&!BLOCK[h.k])) && h.c.some(function(c){ return home.indexOf(c.g)>-1 })){
-      var inH=h.c.filter(function(c){ return home.indexOf(c.g)>-1 }).sort(function(x,y){ return home.indexOf(x.g)-home.indexOf(y.g) }); pick=inH[0] }
+    else if(!gNamed.length && pref.length && (!h.one || h.marked || (h.len>=4&&!BLOCK[h.k])) && inPref){
+      var inH=h.c.filter(function(c){ return pref.indexOf(c.g)>-1 }).sort(function(x,y){ return pref.indexOf(x.g)-pref.indexOf(y.g) }); pick=inH[0] }
     else if(!gNamed.length && h.c.length===1 && (!h.one || h.marked || (h.len>=5&&!BLOCK[h.k]))) pick=h.c[0];
     // a name found in several governorates and no governorate written («الميدان»): the one where most of Balkoun's
     // listings are, when the name is clearly the place (after «في / بـ / حي», or several words)
@@ -323,6 +337,7 @@ function qfLocalRead(raw, geo, learned, home){
       var byP=h.c.slice().sort(function(x,y){ var a=GP.indexOf(x.g), b=GP.indexOf(y.g); return (a<0?99:a)-(b<0?99:b) });
       pick=byP[0]; f.placeGuess=true }
   }
+  }
   if(pick){ f.governorate=pick.g; f.area=pick.a }
   else if(gNamed.length){ f.governorate=gNamed[0];
   }
@@ -330,8 +345,8 @@ function qfLocalRead(raw, geo, learned, home){
   // nearest landmark / street, as the sender wrote it («عند جسر الميدان - خلف فلافل الجسر»): up to two short pieces
   var LMK=/^(?:و ?)?(عند|خلف|قرب|بالقرب من|قريب من|قريبه من|جانب|بجانب|مقابل|امام|شارع|بشارع|دخله|نزله|طلعه|بعد|علي (?:طريق|اوتستراد|اوتوستراد|الشارع|شارع|كورنيش|جسر|دوار|الحزام)|عل (?:طريق|اوتستراد|اوتوستراد|الشارع|شارع)|مفرق|تقاطع|دوار|ساحه) /;
   // «شارع أمامي وشارع خلفي», «باربكيو قريب من المطبخ»: the property's own parts, not a landmark (2026-11-22)
-  var lm=[], LJUNK=/(خدمات|الخدمات|المدارس|مدارس|كل شي|جميع|المواصلات|السوق والمدارس|التواصل|الاتصال|درج|سكان|امامي|خلفي|شارعين|المطبخ|مطبخ|باربكيو|الباربكيو|المسبح|مسبح|الحمام|الصالون|السطح|الغرف|الغرفه|المجلس|الجلسه|التراس|الكراج)/;
-  String(lat).split(/\n|[،,؛]| - | – /).forEach(function(seg){
+  var lm=[], LJUNK=/(من المدينه|مركز المدينه|خدمات|الخدمات|المدارس|مدارس|كل شي|جميع|المواصلات|السوق والمدارس|التواصل|الاتصال|درج|سكان|امامي|خلفي|شارعين|المطبخ|مطبخ|باربكيو|الباربكيو|المسبح|مسبح|الحمام|الصالون|السطح|الغرف|الغرفه|المجلس|الجلسه|التراس|الكراج)/;
+  String(lat).split(/\n|[،,؛|()]|\.(?= |$)| - | – /).forEach(function(seg){
     if(lm.length>=2) return;
     var clean=seg.replace(/[\u{1F000}-\u{1FFFF}☀-➿️#*•▪]/gu," ").replace(/\s+/g," ").trim().replace(/[.:]+$/,"").trim();
     if(!clean) return;
@@ -346,7 +361,18 @@ function qfLocalRead(raw, geo, learned, home){
       var out=[]; for(var y=x;y<ow.length&&out.length<8;y++){ if(/\d/.test(ow[y])||(y>x&&/[()+]/.test(ow[y]))||/^(بيت|مؤلف|مؤلفه|يضمن|يمنح|يمنحه|مما|التي|الذي|كانت|طابق|ط|الطابق|غرف|غرفه|مساحه|المساحه|السعر|سعر|للبيع|للايجار|للاجار|بسعر|طابو|كسوه|اكساء|بناء|البناء|بنايه|قبو|غرفه|غرفتين|منزل|شقه|مفروش|مفروشه|مخدم|مخدمه|في|مع|يوجد|فيه|فيها)$/.test(nw[y])) break; out.push(ow[y]) }
       if(out.length>=2) lm.push(out.join(" ").replace(/[.:،,]+$/,"")); break } });
   lm=lm.filter(function(v,i){ return lm.indexOf(v)===i });
-  lm=lm.filter(function(v){ return !/^(و ?)?(علي|عل|ع)? ?(ال)?شارع (ال)?(عام|رئيسي)$/.test(N(v).replace(/[^؀-ۿ ]/g,"").replace(/\s+/g," ").trim()) });   // «عل شارع العام» names no place (2026-11-22)
+  lm=lm.map(function(v){ return v.replace(/^و(?=شارع|دوار|ساحه|ساحة|مفرق|قرب|جانب|خلف|مقابل)/,"").trim() }).filter(function(v){ return !/(بعضها|البعض)/.test(v) && !/^عند (ال)?تسليم/.test(v) && !/^(و ?)?(علي|عل|ع)? ?(ال)?شارع( (ال)?(عام|رئيسي))?( مباشره)?( بواجهه)?$/.test(N(v).replace(/[^؀-ۿ ]/g,"").replace(/\s+/g," ").trim()) });   // «عل شارع العام» names no place (2026-11-22)
+  if(!f.area){ var freeP=null, ADJ=/^(ال)?(راقي|راقيه|هادئ|هادئه|هادي|هاديه|سكني|سكنيه|شعبي|شعبيه|حيوي|حيويه|مميز|مميزه|جديد|جديده|نظيف|نظيفه|مخدم|مخدمه|مخدومه|تجاري|تجاريه|منظم|منظمه|زراعي|زراعيه|صناعي|صناعيه|سياحي|سياحيه|مرتفعه|مطله|جبليه|ساحليه|ممتاز|ممتازه|جميل|جميله|قريب|قريبه|مرغوب|مرغوبه|فيلات|مخالفات|تنظيم|طابو|خضراء|امنه|عقاريه|حره|واحده|كامله|مفتوحه|شغاله|فلل|معروفه|ممتازه|نظاميه|مرخصه)$/, STOPW=/^(في|من|علي|عن|مع|قرب|جانب|بجانب|مقابل|خلف|بعد|قبل|طابق|الطابق|مساحه|المساحه|بمساحه|للبيع|للايجار|للاجار|شقه|بيت|منزل|ارض|محل|مكتب|غرف|غرفه|سعر|السعر|بسعر|يوجد|مؤلف|مؤلفه|مكون|مكونه|تتالف|يتالف|و|او|ب|ط)$/;
+    String(lat).split(/\n/).some(function(ln){ var c=ln.replace(/[\u{1F000}-\u{1FFFF}☀-➿️#*•▪\u200b-\u200f]/gu," ").replace(/\s+/g," ").trim(); if(!c) return false;
+      var lb=/(?:^|[ |])(?:الموقع|العنوان|المكان|المنطقة|المنطقه|الحي) ?[:：–-] ?([^|.؛()\[\]]{3,70})/.exec(c);
+      if(lb){ var v=lb[1].replace(/[،,:–-]+$/,"").trim(), v0=v.split(/ ?[–-] ?| ?، ?/); if(v0.length>1&&gIdx[bare(v0[0])]) v=v0.slice(1).join(" - ").trim(); var nv=bare(v); if(v.length>=3&&!gIdx[nv]&&!/^(موقع|مميز|ممتاز|حيوي|استراتيجي|هادئ|راقي|زاويه|علي زاويه|قلب|ضمن|داخل)/.test(nv)){ freeP=v; return true } }
+      var ws=c.split(" "), nws=ws.map(function(w){ return N(w).replace(/[^؀-ۿ]/g,"") });
+      for(var x=0;x<nws.length-1;x++){ if(!/^(ب|في)?(حي|منطقه|بلده|قريه|ضاحيه)$/.test(nws[x])) continue; var w1=nws[x+1], w2=nws[x+2]||"";
+        if(!w1||w1.length<3||ADJ.test(w1)||STOPW.test(w1)||/\d/.test(ws[x+1])||gIdx[w1.replace(/^ال/,"")]) continue;
+        var take=[ws[x].replace(/^(ب|في)(?=حي|منطق|بلد|قري|ضاحي)/,""),ws[x+1]]; if(w2&&!ADJ.test(w2)&&!STOPW.test(w2)&&!/\d/.test(ws[x+2])&&(/^ال/.test(w2)||/^(ابو|ام|بني|بيت|دير|كفر|تل|عين|راس|جوره|باب|وادي|برج|خان|حوش|جبل|سهل|ضهر|بستان|كرم|نبع|قلعه|مشروع|شارع|ساحه)$/.test(w1))) take.push(ws[x+2]);
+        freeP=take.join(" ").replace(/[.:،,!؟]+$/,""); return true }
+      return false });
+    if(freeP){ var nf=bare(freeP); if(!lm.some(function(v){ var nv=bare(v); return nv.indexOf(nf)>-1||nf.indexOf(nv)>-1 })) lm.unshift(freeP); else lm.sort(function(a,b){ return (bare(b).indexOf(nf)>-1||nf.indexOf(bare(b))>-1?1:0)-(bare(a).indexOf(nf)>-1||nf.indexOf(bare(a))>-1?1:0) }); lm=lm.slice(0,2); f.placeFree=true } }
   if(lm.length) f.landmark=lm.join(" - ").slice(0,90);
   // a «منزل» with a garden or its own entrance in the «فيلات» neighbourhoods is a villa (2026-11-08)
   if(f.property_type==="house" && /فيلات/.test(f.area||"") && / (حديقه|حديقة|سويت|مدخل مستقل) /.test(t)) f.property_type="villa";
