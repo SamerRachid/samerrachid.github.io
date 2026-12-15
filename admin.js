@@ -345,6 +345,7 @@ async function admAgencyEdit(o){
       '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input id="agName" data-allow-autofill value="'+escOnce(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input id="agPhone" class="ltr" data-allow-autofill value="'+escOnce(a.phone||"")+'"></div></div>'+
       '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input id="agWa" class="ltr" data-allow-autofill value="'+escOnce(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input id="agEmail" class="ltr" data-allow-autofill value="'+escOnce(a.email||"")+'"></div></div>'+
       '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input id="agWeb" class="ltr" data-allow-autofill value="'+escOnce(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input id="agAddress" data-allow-autofill value="'+escOnce(a.address||"")+'"></div></div>'+
+      (typeof socFieldsHtml==="function"?socFieldsHtml(a):'')+   // 2026-12-15: Facebook / Instagram, same box as the agency's own form
       '<div class="fl"><label>'+GX("f_agDesc")+'</label><textarea id="agDesc" maxlength="2000" rows="6" data-allow-autofill>'+escOnce(a.description||"")+'</textarea></div>'+
       '<div class="fl"><label>'+GX("agContactPersonL")+'</label><input id="agContact" data-allow-autofill value="'+escOnce(a.contact_person||"")+'" placeholder="'+esc(GX("agContactPersonPH"))+'"></div>'+
       '<div class="fl"><label>'+GX("f_agSpecs")+'</label><div class="ag-pills sel" id="agSpecs">'+AG_SPECS.map(function(k){ return '<button type="button" class="'+(specs.indexOf(k)>-1?"on":"")+'" data-agspec="'+k+'">'+agSpecLabel(k)+'</button>' }).join("")+'</div></div>'+
@@ -352,6 +353,7 @@ async function admAgencyEdit(o){
       (areaOpts.length?'<div class="fl"><label>'+GX("f_agAreas")+' <small style="color:var(--grey)">(<span id="agmAreaN">'+selA.length+'</span>)</small></label><input id="agmAreaQ" dir="auto" class="agq" placeholder="'+esc(GX("agAreaSearch"))+'" data-allow-autofill autocomplete="off"><div class="ag-pills sel wrap" id="agAreas">'+areaOpts.map(function(p){ return '<button type="button" class="'+(selA.indexOf(p[1])>-1?"on":"")+'" data-agarea2="'+esc(p[1])+'" data-gov="'+esc(p[0])+'">'+aN(p[1])+'</button>' }).join("")+'</div></div>':'')+
       '<div class="row"><div class="fl"><label>'+t("status")+'</label><select id="agmStatus">'+["approved","pending","hidden"].map(function(s){ return '<option value="'+s+'"'+((a.status||"approved")===s?' selected':'')+'>'+GX("st_"+s)+'</option>' }).join("")+'</select></div></div>'+
       '<div class="xactions"><button type="button" class="ab ok" id="agmSave">'+t("saveChanges")+'</button><span class="xmsg" id="agmMsg"></span></div>':'');
+    if(typeof socWire==="function") socWire();
     if($("#agmUser")) $("#agmUser").onchange=async function(){ uid=this.value; o.name=(this.options[this.selectedIndex]||{}).text||""; try{ await load(); draw() }catch(e){ admToast(e.message||"error","bad") } };
     var countAreas=function(){ var n=$("#agmAreaN"); if(n) n.textContent=$$("#admDm [data-agarea2].on").length };
     $$("#admDm [data-agspec],#admDm [data-agarea2]").forEach(function(b){ b.onclick=function(){ this.classList.toggle("on"); countAreas() } });
@@ -363,13 +365,20 @@ async function admAgencyEdit(o){
     if($("#agmLogoFile")) $("#agmLogoFile").onchange=async function(){ var f=(this.files||[])[0], m=$("#agmLogoMsg"); this.value=""; if(!f||!/^image\//.test(f.type)) return; m.textContent=t("uploading");
       try{ var raw=await readFile(f), sq=await shrink(raw,320,0.82), path="avatars/"+uid+"-"+Date.now()+".jpg"; var up=await storageUpload(path,sq,{contentType:"image/jpeg",upsert:false}); if(up.error) throw up.error;
         logoUrl=DB.storage.from("photos").getPublicUrl(path).data.publicUrl; a._newLogo=logoUrl; collect(); draw(); m.textContent="" }catch(e){ m.textContent=e.message||"error" } };
-    if($("#agmSave")) $("#agmSave").onclick=async function(){ var m=$("#agmMsg"); collect(); if(!a.name){ m.style.color="var(--danger)"; m.textContent=GX("f_agName"); return } this.disabled=true; m.style.color=""; m.textContent=t("saving");
+    if($("#agmSave")) $("#agmSave").onclick=async function(){ var m=$("#agmMsg"); collect(); if(!a.name){ m.style.color="var(--danger)"; m.textContent=GX("f_agName"); return }
+      // the two links: sent only when the box is on screen; "" removes a link; a wrong one stops the save with the field's own message
+      var socOn=!!$("#agFb")&&typeof socUrl==="function", fbU=socOn?socUrl("fb",a.facebook_url):"", igU=socOn?socUrl("ig",a.instagram_url):"";
+      var socBad=socOn&&String(a.facebook_url||"").trim()&&!fbU?"agFb":socOn&&String(a.instagram_url||"").trim()&&!igU?"agIg":"";
+      if(socBad){ m.style.color="var(--danger)"; m.textContent=GX(socBad==="agFb"?"agFbBad":"agIgBad"); try{ $("#"+socBad).focus() }catch(e){} return }
+      this.disabled=true; m.style.color=""; m.textContent=t("saving");
       try{ var patch={name:a.name,description:a.description,phone:a.phone,whatsapp:a.whatsapp,email:a.email,website:a.website,address:a.address,gov_names:a.gov_names,area_names:a.area_names,specialties:a.specialties,status:a.status,contact_person:a.contact_person||""}; if(a._newLogo) patch.avatar_url=a._newLogo;
-        var r=await DB.rpc("bk_admin_agency_save",{p_token:ADM.token,p_user:uid,p_patch:patch}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="noname"?GX("f_agName"):d.error);
+        if(socOn){ patch.facebook_url=fbU; patch.instagram_url=igU }
+        var r=await DB.rpc("bk_admin_agency_save",{p_token:ADM.token,p_user:uid,p_patch:patch}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="noname"?GX("f_agName"):d.error==="badfb"?GX("agFbBad"):d.error==="badig"?GX("agIgBad"):d.error);
         admToast(GX("agSavedAdmin")); close(); ADM._agLoaded=false; AGENCIES=null; ADM_AG=null; ADM._agOwn=false; adminLoad() }
       catch(e){ this.disabled=false; m.style.color="var(--danger)"; m.textContent=e.message||"error" } };
   };
   var collect=function(){ if(!$("#agName")) return; a=Object.assign({},a,{name:$("#agName").value.trim(),phone:$("#agPhone").value.trim(),whatsapp:$("#agWa").value.trim(),email:$("#agEmail").value.trim(),website:$("#agWeb").value.trim(),address:$("#agAddress").value.trim(),description:$("#agDesc").value.trim(),contact_person:($("#agContact")||{}).value||"",
+    facebook_url:$("#agFb")?$("#agFb").value.trim():unesc(a.facebook_url||""),instagram_url:$("#agIg")?$("#agIg").value.trim():unesc(a.instagram_url||""),
     specialties:$$("#admDm #agSpecs .on").map(function(b){ return b.dataset.agspec }),gov_names:$$("#admDm #agGovs .on").map(function(b){ return b.dataset.aggov }),area_names:$$("#admDm #agAreas .on").map(function(b){ return b.dataset.agarea2 }),status:($("#agmStatus")||{}).value||a.status}) };
   try{ await load(); draw() }catch(e){ body.innerHTML='<div class="done2" style="border-color:var(--danger)"><b>'+esc(e.message||"error")+'</b></div>' }
 }
