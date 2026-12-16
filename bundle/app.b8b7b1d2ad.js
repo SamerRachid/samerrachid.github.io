@@ -127,6 +127,7 @@ function updateCCPickerZone(id){
 }
 function ccChoose(id, code){
   var hidden=document.getElementById(id); if(hidden) hidden.value=code;
+  if(/^[peam]XpC\d$/.test(id) && typeof xpSync==="function") xpSync(id.charAt(0));   // an extra number keeps its new country through a redraw
   ccRemember(code); CCPICKER_OPEN=null; CCPICKER_SEARCH[id]=""; CCPICKER_IDX[id]=0;
   updateCCPickerZone(id); ccApplyHint(id);
   var inp=ccNumberInputOf(document.getElementById("ccZone_"+id)); if(inp) setTimeout(function(){ inp.focus() },10);
@@ -3529,8 +3530,9 @@ function accLogoHtml(forAgency){
 function agencyFormFields(){
   var a=MYAGENCY||{name:ACC.agPrefill||""}, govs=Object.keys(D.GEO), selG=a.gov_names||[], selA=a.area_names||[], specs=a.specialties||[];
   var areaOpts=selG.reduce(function(acc,g){ return acc.concat((D.GEO[g]||[]).map(function(x){ return [g,x] })) },[]);
-  return '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input data-allow-autofill id="agName" value="'+esc(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input data-allow-autofill id="agPhone" class="ltr" value="'+esc(a.phone||USER.phone||"")+'"></div></div>'+
-    '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input data-allow-autofill id="agWa" class="ltr" value="'+esc(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input data-allow-autofill id="agEmail" class="ltr" value="'+esc(a.email||"")+'"></div></div>'+
+  var tk="a"+(a.id||"new");
+  return '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input data-allow-autofill id="agName" value="'+esc(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input data-allow-autofill id="agEmail" class="ltr" value="'+esc(a.email||"")+'"></div></div>'+
+    '<div class="row"><div class="fl"><label>'+GX("f_agPhone")+'</label><input data-allow-autofill id="agPhone" class="ltr" value="'+esc(a.phone||USER.phone||"")+'">'+ttlHtml("agPhoneT",ttlGet("agPhoneT",a.phone_title,tk))+'</div><div class="fl"><label>'+GX("f_agWa")+'</label><input data-allow-autofill id="agWa" class="ltr" value="'+esc(a.whatsapp||"")+'">'+ttlHtml("agWaT",ttlGet("agWaT",a.whatsapp_title,tk))+'</div></div>'+
     '<div class="fl"><label>'+GX("xpAgL")+'</label>'+xpBoxHtml("a")+'</div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input data-allow-autofill id="agWeb" class="ltr" value="'+esc(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input data-allow-autofill id="agAddress" value="'+esc(a.address||"")+'"></div></div>'+
     socFieldsHtml(a)+
@@ -4828,32 +4830,35 @@ async function loadMyAgency(){ if(!DB||!USER){ MYAGENCY=false; return } try{ var
 function agStatusPill(st){ var m={pending:["pending","st_pending"],approved:["live","st_approved"],rejected:["expired","st_rejected"],hidden:["expired","st_hidden"]}[st]||["pending","st_pending"]; return '<span class="st st-'+m[0]+'">'+GX(m[1])+'</span>' }
 // the letter in a logo-less agency's circle comes from its own name, not from «مكتب …» / «ال…» (most cards showed م or ا)
 function agIni(n){ var w=String(n||"").trim().split(/\s+/), i=0; while(i<w.length-1 && /^(مكتب|مكاتب|مؤسسة|شركة|عقارات)$/.test(w[i])) i++; return (w[i]||"").replace(/^ال(?=..)/,"")||n }
+// 2026-12-16: + TikTok (tiktok.com only; «@name» becomes tiktok.com/@name).
 // 2026-12-14 — an agency's own Facebook / Instagram page. Only those two hosts, https only; a bare page name («@balkoun»)
 // is completed. Anything else gives "" and no button is drawn (the database checks the same).
 function socUrl(kind,u){ u=String(u||"").trim().slice(0,300); if(!u) return "";
-  if(/^@?[A-Za-z0-9._-]{2,60}$/.test(u) && u.indexOf(".com")<0) u=(kind==="fb"?"https://www.facebook.com/":"https://www.instagram.com/")+u.replace(/^@/,"");
+  if(/^@?[A-Za-z0-9._-]{2,60}$/.test(u) && u.indexOf(".com")<0) u=(kind==="fb"?"https://www.facebook.com/":kind==="tt"?"https://www.tiktok.com/@":"https://www.instagram.com/")+u.replace(/^@/,"");
   if(!/^https?:\/\//i.test(u)) u="https://"+u.replace(/^\/+/,"");
-  try{ var p=new URL(u), h=p.hostname.toLowerCase(), ok=kind==="fb" ? /^([a-z0-9-]+\.)?(facebook\.com|fb\.com|fb\.me)$/.test(h) : /^([a-z0-9-]+\.)?(instagram\.com|instagr\.am)$/.test(h);
+  try{ var p=new URL(u), h=p.hostname.toLowerCase(), ok=kind==="fb" ? /^([a-z0-9-]+\.)?(facebook\.com|fb\.com|fb\.me)$/.test(h) : kind==="tt" ? /^([a-z0-9-]+\.)?tiktok\.com$/.test(h) : /^([a-z0-9-]+\.)?(instagram\.com|instagr\.am)$/.test(h);
     if(!ok || p.pathname.replace(/\//g,"").length<2 || p.username || p.port) return "";
     return "https://"+h+p.pathname+(kind==="fb"?p.search:"") }catch(e){ return "" } }
+var SOC_K=["fb","ig","tt"], SOC_F={fb:"facebook_url",ig:"instagram_url",tt:"tiktok_url"}, SOC_ID={fb:"agFb",ig:"agIg",tt:"agTt"}, SOC_N={fb:"Fb",ig:"Ig",tt:"Tt"};
 var SOC_ICO={fb:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M13.6 21v-7.6h2.5l.4-3h-2.9V8.5c0-.9.3-1.5 1.6-1.5h1.5V4.3c-.3 0-1.2-.1-2.2-.1-2.2 0-3.7 1.3-3.7 3.8v2.4H8.2v3h2.6V21z"/></svg>',
-  ig:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>'};
-function socBtns(a,cls){ return ["fb","ig"].map(function(k){ var u=socUrl(k,k==="fb"?a.facebook_url:a.instagram_url); if(!u) return "";
-  var nm=GX(k==="fb"?"agFb":"agIg");
+  ig:'<svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.9" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.2" cy="6.8" r="1.1" fill="currentColor" stroke="none"/></svg>',
+  tt:'<svg viewBox="0 0 24 24" width="18" height="18" fill="currentColor" aria-hidden="true"><path d="M16.6 2h-3.2v13.6a2.7 2.7 0 1 1-2.7-2.7c.2 0 .5 0 .7.1V9.6a5.9 5.9 0 1 0 5.2 5.9V8.3a7.6 7.6 0 0 0 4.4 1.4V6.5a4.4 4.4 0 0 1-4.4-4.5z"/></svg>'};
+function socBtns(a,cls){ return SOC_K.map(function(k){ var u=socUrl(k,a[SOC_F[k]]); if(!u) return "";
+  var nm=GX("ag"+SOC_N[k]);
   return '<a class="'+cls+' soc '+k+'" href="'+esc(u)+'" target="_blank" rel="noopener nofollow" data-stop title="'+esc(nm)+'" aria-label="'+esc(nm+" — "+(a.name||""))+'">'+SOC_ICO[k]+(cls==="gh"?'<span>'+nm+'</span>':'')+'</a>' }).join("") }
 // 2026-12-15 — one clear box for the two links: the agency's own form and the admin panel's agency window draw the same thing.
 // Under each field a live line says what to type, that the link is wrong, or that it is right (with the link to try it).
-function socStatus(k,v){ v=String(v||"").trim(); if(!v) return '<span class="soc-how">'+GX(k==="fb"?"agSocHowFb":"agSocHowIg")+'</span>';
-  var u=socUrl(k,v); if(!u) return '<span class="soc-bad">'+GX(k==="fb"?"agFbBad":"agIgBad")+'</span>';
+function socStatus(k,v){ v=String(v||"").trim(); if(!v) return '<span class="soc-how">'+GX("agSocHow"+SOC_N[k])+'</span>';
+  var u=socUrl(k,v); if(!u) return '<span class="soc-bad">'+GX("ag"+SOC_N[k]+"Bad")+'</span>';
   return '<span class="soc-ok">'+GX("agSocOk")+' <a href="'+esc(u)+'" target="_blank" rel="noopener nofollow" dir="ltr">'+esc(u.replace(/^https:\/\/(www\.)?/,""))+'</a></span>' }
 function socFieldsHtml(a){ a=a||{};
-  var row=function(k){ var id=k==="fb"?"agFb":"agIg", v=unesc(k==="fb"?a.facebook_url:a.instagram_url);
-    return '<div class="fl socrow '+k+'"><label for="'+id+'">'+GX(k==="fb"?"f_agFb":"f_agIg")+'</label><div class="socin"><span class="socico '+k+'">'+SOC_ICO[k]+'</span>'+
-      '<input id="'+id+'" class="ltr" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" value="'+esc(v)+'" placeholder="'+(k==="fb"?"facebook.com/…":"instagram.com/…")+'"></div>'+
+  var row=function(k){ var id=SOC_ID[k], v=unesc(a[SOC_F[k]]);
+    return '<div class="fl socrow '+k+'"><label for="'+id+'">'+GX("f_ag"+SOC_N[k])+'</label><div class="socin"><span class="socico '+k+'">'+SOC_ICO[k]+'</span>'+
+      '<input id="'+id+'" class="ltr" dir="ltr" inputmode="url" autocomplete="off" autocapitalize="off" spellcheck="false" maxlength="300" value="'+esc(v)+'" placeholder="'+({fb:"facebook.com/…",ig:"instagram.com/…",tt:"tiktok.com/@…"}[k])+'"></div>'+
       '<div class="socst" id="'+id+'St" aria-live="polite">'+socStatus(k,v)+'</div></div>' };
   // the gold flash survives the form's redraws for a moment (the agency loads and redraws right after the jump)
-  return '<div class="socbox'+((window._socFlashTill||0)>Date.now()?' flash':'')+'" id="agSoc"><div class="socbox-h"><b>'+GX("agSocT")+'</b><span>'+GX("agSocSub")+'</span></div>'+row("fb")+row("ig")+'</div>' }
-function socWire(){ ["fb","ig"].forEach(function(k){ var i=$(k==="fb"?"#agFb":"#agIg"), s=$(k==="fb"?"#agFbSt":"#agIgSt"); if(!i||!s) return;
+  return '<div class="socbox'+((window._socFlashTill||0)>Date.now()?' flash':'')+'" id="agSoc"><div class="socbox-h"><b>'+GX("agSocT")+'</b><span>'+GX("agSocSub")+'</span></div>'+row("fb")+row("ig")+row("tt")+'</div>' }
+function socWire(){ SOC_K.forEach(function(k){ var i=$("#"+SOC_ID[k]), s=$("#"+SOC_ID[k]+"St"); if(!i||!s) return;
   i.oninput=function(){ s.innerHTML=socStatus(k,this.value) };
   i.onblur=function(){ var u=socUrl(k,this.value); if(u) this.value=u.replace(/^https:\/\//,""); s.innerHTML=socStatus(k,this.value) } }) }
 // «+ أضف فيسبوك وإنستغرام» on the owner's own agency page opens the form at this box (capture: runs before the data-go handler)
@@ -4905,7 +4910,7 @@ function agencyPage(id){
      '<div class="profstats"><div><b class="ltr">'+(a.live||0)+'</b><span>'+t("liveAds")+'</span></div><div><b class="ltr">'+(a.closed||0)+'</b><span>'+t("soldAds")+'</span></div><div><b class="ltr">'+((a.area_names||[]).length)+'</b><span>'+GX("f_agAreas")+'</span></div></div></div>'+
     '<div class="agcontact">'+(a.hide_phone?'<a class="btn-n" id="agInq" style="cursor:pointer">'+MI.msgs+GX("hpMessageAg")+'</a>':'')+(a.phone?'<a class="btn-n" id="agCallB" href="tel:'+esc(a.phone)+'">'+MI.phone+GX("agCall")+'</a>'+(wa?'':phAfter(AX,"agCallB")):'')+(wa?'<a class="btn-n wa" id="agWaB" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">'+MI.msgs+GX("agWa")+'</a>'+phAfter(AX,"agWaB"):'')+
       (a.email?'<a class="gh" href="mailto:'+esc(a.email)+'">'+MI.mail+GX("agEmail")+'</a>':'')+(a.website&&safeUrl(a.website)?'<a class="gh" href="'+esc(safeUrl(a.website))+'" target="_blank" rel="noopener">'+MI.about+GX("agWeb")+'</a>':'')+socBtns(a,"gh")+
-      (isSelf&&!socUrl("fb",unesc(a.facebook_url))&&!socUrl("ig",unesc(a.instagram_url))?'<a class="gh agsocadd" data-go="agencyform" data-socfocus>'+SOC_ICO.fb+SOC_ICO.ig+'<span>'+GX("agSocAdd")+'</span></a>':'')+
+      (isSelf&&!socUrl("fb",unesc(a.facebook_url))&&!socUrl("ig",unesc(a.instagram_url))&&!socUrl("tt",unesc(a.tiktok_url))?'<a class="gh agsocadd" data-go="agencyform" data-socfocus>'+SOC_ICO.fb+SOC_ICO.ig+SOC_ICO.tt+'<span>'+GX("agSocAdd")+'</span></a>':'')+
       '<a class="gh" href="/agency/'+a.id+'/" role="button" data-agshare="'+a.id+'" data-agname="'+esc(a.name||"")+'">'+LICON.share+'<span>'+GX("agShare")+'</span></a>'+
       folGhHtml(a.user_id)+blkButtons(a.user_id,a.name,"gh")+
       (USER&&USER.id===a.user_id?'<a class="gh agown" data-go="agencyform">'+GX("accManage")+'</a>':'')+'</div>'+   // the owner: straight to the edit page (Telegram link card lives there)
@@ -5774,7 +5779,7 @@ function wireAgencies(){
     if(VIEW==="account") wireAccountChannels();
     if(!$("#agName")) return;
     socWire();
-    var collectAg=function(){ MYAGENCY=Object.assign({},MYAGENCY||{},{name:$("#agName").value,phone:$("#agPhone").value,whatsapp:$("#agWa").value,email:$("#agEmail").value,website:$("#agWeb").value,facebook_url:($("#agFb")||{}).value||"",instagram_url:($("#agIg")||{}).value||"",address:$("#agAddress").value,description:$("#agDesc").value,
+    var collectAg=function(){ MYAGENCY=Object.assign({},MYAGENCY||{},{name:$("#agName").value,phone:$("#agPhone").value,whatsapp:$("#agWa").value,email:$("#agEmail").value,website:$("#agWeb").value,facebook_url:($("#agFb")||{}).value||"",instagram_url:($("#agIg")||{}).value||"",tiktok_url:($("#agTt")||{}).value||"",address:$("#agAddress").value,description:$("#agDesc").value,
       contact_person:($("#agContact")||{}).value||"",
       specialties:$$("#agSpecs .on").map(function(b){ return b.dataset.agspec }),gov_names:$$("#agGovs .on").map(function(b){ return b.dataset.aggov }),area_names:$$("#agAreas .on").map(function(b){ return b.dataset.agarea2 })}) };
     $$("[data-agspec],[data-agarea2]").forEach(function(b){ b.onclick=function(){ this.classList.toggle("on") } });
@@ -5783,14 +5788,19 @@ function wireAgencies(){
     if($("#agSave")) $("#agSave").onclick=async function(){ collectAg(); var m=$("#agMsg"), a=MYAGENCY, axr=xpCollect("a");
       if(axr.err){ if(m){ m.style.color="var(--danger)"; m.textContent=axr.err } var xb=$("#"+axr.bad); if(xb){ try{ xb.focus() }catch(e){} } return }
       if(!a.name||!a.name.trim()){ if(m){ m.style.color="var(--danger)"; m.textContent=GX("f_agName") } return }
-      var fbU=socUrl("fb",a.facebook_url), igU=socUrl("ig",a.instagram_url), socBad=(a.facebook_url||"").trim()&&!fbU ? "agFb" : (a.instagram_url||"").trim()&&!igU ? "agIg" : "";
-      if(socBad){ if(m){ m.style.color="var(--danger)"; m.textContent=GX(socBad==="agFb"?"agFbBad":"agIgBad") } var sb=$("#"+socBad); if(sb){ try{ sb.focus() }catch(e){} } return }
+      var fbU=socUrl("fb",a.facebook_url), igU=socUrl("ig",a.instagram_url), ttU=socUrl("tt",a.tiktok_url), socBad=(a.facebook_url||"").trim()&&!fbU ? "agFb" : (a.instagram_url||"").trim()&&!igU ? "agIg" : (a.tiktok_url||"").trim()&&!ttU ? "agTt" : "";
+      if(socBad){ if(m){ m.style.color="var(--danger)"; m.textContent=GX(socBad+"Bad") } var sb=$("#"+socBad); if(sb){ try{ sb.focus() }catch(e){} } return }
+      var tkA="a"+(a.id||"new"), ptS=ttlGet("agPhoneT",a.phone_title,tkA), wtS=ttlGet("agWaT",a.whatsapp_title,tkA);
+      if(ttlMissing([ptS,wtS])){ if(m){ m.style.color="var(--danger)"; m.textContent=GX("ttNeed") } var tb=$(ttlMissing([ptS])?"#agPhoneT":"#agWaT"); if(tb){ try{ tb.focus() }catch(e){} } return }
       this.disabled=true;
       ACC.agJustCreated=false;
       try{ var r=await DB.rpc("bk_agency_save",{p_token:USER.token||null,p_name:a.name,p_description:a.description||null,p_phone:a.phone||null,p_whatsapp:a.whatsapp||null,p_email:a.email||null,p_website:a.website||null,p_facebook:fbU,p_instagram:igU,p_address:a.address||null,p_govs:a.gov_names||[],p_areas:a.area_names||[],p_specialties:a.specialties||[],p_contact_person:a.contact_person||null});
         if(r.error) throw r.error; MYAGENCY=r.data||a;
+        // TikTok has its own call (bk_agency_save keeps its signature); sent only when it changed
+        if($("#agTt") && (ttU||"")!==(MYAGENCY.tiktok_url||"")){ var tr=await DB.rpc("bk_agency_set_tiktok",{p_token:USER.token||null,p_url:ttU||""}); if(tr.error) throw tr.error; MYAGENCY.tiktok_url=tr.data||null }
+        if(ttlOut(ptS)!==unesc(MYAGENCY.phone_title||"")||ttlOut(wtS)!==unesc(MYAGENCY.whatsapp_title||"")){ var tt2=await DB.rpc("bk_agency_set_titles",{p_token:USER.token||null,p_phone:ttlOut(ptS),p_wa:ttlOut(wtS)}); if(tt2.error) throw tt2.error; MYAGENCY.phone_title=(tt2.data||{}).phone_title||null; MYAGENCY.whatsapp_title=(tt2.data||{}).whatsapp_title||null }
         if(JSON.stringify(axr.list)!==ACC.agXp0){ var xr=await DB.rpc("bk_agency_set_phones",{p_token:USER.token||null,p_list:axr.list}); if(xr.error) throw xr.error; MYAGENCY.extra_phones=xr.data||[] }
-        ACC.agXp=null; AGENCIES=null; if(USER&&USER.account_type!=="agency"){ USER.account_type="agency"; saveSession(USER) } render(); var m2=$("#agMsg"); if(m2){ m2.style.color="var(--ok)"; m2.textContent = MYAGENCY.status==="approved" ? GX("agSavedOk") : GX("agSaved") } }
+        ACC.agXp=null; TTL={}; AGENCIES=null; if(USER&&USER.account_type!=="agency"){ USER.account_type="agency"; saveSession(USER) } render(); var m2=$("#agMsg"); if(m2){ m2.style.color="var(--ok)"; m2.textContent = MYAGENCY.status==="approved" ? GX("agSavedOk") : GX("agSaved") } }
       catch(e){ if(m){ m.style.color="var(--danger)"; m.textContent=e.message||"error" } this.disabled=false } };
   }
 }
@@ -8354,27 +8364,57 @@ function m2Txt(x,pre){ return x.m2?(pre||"")+'<span class="ltr">'+x.m2+'</span> 
 function typeNm(x){ var n=x&&D.TYPES[x.t]?D.TYPES[x.t][li()]:""; return n&&x.act?n+" ("+x.act+")":n }
 // 2026-12-16 extra numbers: a listing has its main number (tel / wa) and up to two more (xp = [{p,wa}], listings.extra_phones).
 // telList(x[,wa]) = the numbers a visitor may use; with more than one, the buttons open a small menu (listing page) or a sheet.
-function xpRows(a){ try{ if(typeof a==="string") a=JSON.parse(unesc(a)) }catch(e){ a=[] } return (Array.isArray(a)?a:[]).filter(function(o){ return o&&o.p }).slice(0,2).map(function(o){ return {p:String(o.p), wa:o.wa!==false&&o.wa!=="false", call:o.call!==false&&o.call!=="false"} }) }
+function xpRows(a){ try{ if(typeof a==="string") a=JSON.parse(unesc(a)) }catch(e){ a=[] } return (Array.isArray(a)?a:[]).filter(function(o){ return o&&o.p }).slice(0,2).map(function(o){ return {p:String(o.p), wa:o.wa!==false&&o.wa!=="false", call:o.call!==false&&o.call!=="false", t:o.t?String(o.t):""} }) }
+// 2026-12-16 a name for each number: «الإدارة» ('@adm'), «المبيعات» ('@sales') or the agency's own words (max 30).
+// In a form the state is '' / '@adm' / '@sales' / '*'+words («أخرى», even while still empty).
+var TTLP=["@adm","@sales"], TTL={};
+function phTitle(t){ t=String(t||""); return t==="@adm"?GX("ttAdm"):t==="@sales"?GX("ttSales"):t }
+function ttlIn(v){ v=String(v||""); return !v||TTLP.indexOf(v)>=0?v:"*"+v }
+function ttlOut(s){ s=String(s||""); return s.charAt(0)==="*"?s.slice(1).replace(/[<>"`\\]/g,"").replace(/\s+/g," ").trim().slice(0,30).trim():s }
+// main numbers keep their state in TTL (per form: key), extra-number rows in their row (o.t)
+function ttlGet(id,init,key){ if(key!=null&&TTL._for!==key) TTL={_for:key}; if(!(id in TTL)) TTL[id]=ttlIn(init); return TTL[id] }
+function ttlSet(id,s){ var m=/^([am])XpT(\d)$/.exec(id); if(m){ var r=xpState(m[1])[+m[2]]; if(r) r.t=s } else TTL[id]=s }
+function ttlHtml(id,s){ s=String(s||""); var cus=s.charAt(0)==="*", cur=cus?"*":s;
+  return '<div class="phtl" data-ttl="'+id+'" role="radiogroup" aria-label="'+esc(GX("ttL"))+'"><span class="phtl-l">'+GX("ttL")+'</span>'+
+    [["",GX("ttNone")],["@adm",GX("ttAdm")],["@sales",GX("ttSales")],["*",GX("ttOther")]].map(function(c){ var on=cur===c[0]; return '<button type="button" role="radio" aria-checked="'+on+'" class="phtl-c'+(on?' on':'')+'" data-ttlv="'+c[0]+'">'+c[1]+'</button>' }).join("")+
+    (cus?'<input type="text" class="phtl-in" id="'+id+'" maxlength="30" autocomplete="off" data-ttlin="'+id+'" value="'+escOnce(s.slice(1))+'" placeholder="'+esc(GX("ttPh"))+'">':'')+'</div>' }
+// «أخرى» chosen but nothing typed → the form says so before saving
+function ttlMissing(states){ return states.some(function(s){ s=String(s||""); return s.charAt(0)==="*"&&!ttlOut(s) }) }
+if(!window._ttlBound){ window._ttlBound=true;
+  // capture phase: the agency settings redraw on clicks, the state must change first
+  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-ttlv]"); if(!b) return; e.preventDefault(); var g=b.closest("[data-ttl]"); if(!g) return;
+    var id=g.dataset.ttl, v=b.dataset.ttlv, inp=g.querySelector(".phtl-in"), s=v==="*"?"*"+(inp?inp.value:""):v; ttlSet(id,s);
+    g.querySelectorAll("[data-ttlv]").forEach(function(c){ var on=c===b; c.classList.toggle("on",on); c.setAttribute("aria-checked",on) });
+    if(v==="*"&&!inp){ g.insertAdjacentHTML("beforeend",'<input type="text" class="phtl-in" id="'+id+'" maxlength="30" autocomplete="off" data-ttlin="'+id+'" value="" placeholder="'+esc(GX("ttPh"))+'">'); setTimeout(function(){ var f=document.getElementById(id); if(f) f.focus() },0) }
+    else if(v!=="*"&&inp) inp.remove() },true);
+  document.addEventListener("input",function(e){ var id=e.target&&e.target.dataset&&e.target.dataset.ttlin; if(id) ttlSet(id,"*"+e.target.value) },true) }
+// a listing of an agency: names of its main numbers come from the agency (fetched once, when a number list opens)
+var AGT={};
+function phDig(p){ var d=String(p||"").replace(/\D/g,"").replace(/^00/,""); if(d&&(/^0/.test(d)||d.length<=10)) d=phoneCC()+d.replace(/^0+/,""); return d }
+function phT(x,o){ if(o.t) return phTitle(o.t); var m=x&&x.oag&&AGT[x.oag]; return m&&m[phDig(o.p)]?phTitle(m[phDig(o.p)]):"" }
+function agtLoad(x){ var id=x&&x.oag; if(!id||!DB||AGT[id]!==undefined) return; AGT[id]=null;
+  DB.rpc("bk_agency_get",{p_id:+id}).then(function(r){ var m={}; agX((r&&r.data)||{}).list.forEach(function(o){ if(o.t) m[phDig(o.p)]=o.t }); AGT[id]=m;
+    if(Object.keys(m).length) document.querySelectorAll('.phmenu[data-lid="'+x.id+'"]').forEach(function(el){ el.outerHTML=phMenuHtml(x,el.classList.contains("wa")?"wa":"call") }) },function(){ AGT[id]=undefined }) }
 // each number says where it shows: under «واتساب» (wa) and/or under «اتصال / إظهار الرقم» (call; the main number always)
 function telList(x,wa){ if(!x||x.hidePhone) return []; var l=x.list||(x.tel?[{p:x.tel, wa:!!x.wa, call:true}].concat(x.xp||[]):[]); return l.filter(function(o){ return wa?o.wa:o.call!==false }) }
 // an agency's numbers as one list (agency page, and the picker on the post page): phone, a separate WhatsApp number, extras
 function agX(a){ a=a||{}; var l=[], seen={}; if(a.hide_phone) return {id:"ag"+a.id, list:l, waText:""};
-  var add=function(p,wa,call){ var d=String(p||"").replace(/\D/g,"").replace(/^00/,""); if(!d) return; if(/^0/.test(d)||d.length<=10) d=phoneCC()+d.replace(/^0+/,"");
-    if(seen[d]){ seen[d].wa=seen[d].wa||wa; seen[d].call=seen[d].call||call; return } seen[d]={p:"+"+d, wa:!!wa, call:!!call}; l.push(seen[d]) };
-  var wd=String(a.whatsapp||"").replace(/\D/g,""); add(a.phone, !wd, true); if(wd) add(a.whatsapp, true, false);
-  xpRows(a.extra_phones).forEach(function(o){ add(o.p, o.wa, o.call) });
+  var add=function(p,wa,call,tt){ var d=String(p||"").replace(/\D/g,"").replace(/^00/,""); if(!d) return; if(/^0/.test(d)||d.length<=10) d=phoneCC()+d.replace(/^0+/,"");
+    if(seen[d]){ seen[d].wa=seen[d].wa||wa; seen[d].call=seen[d].call||call; if(!seen[d].t&&tt) seen[d].t=String(tt); return } seen[d]={p:"+"+d, wa:!!wa, call:!!call, t:tt?String(tt):""}; l.push(seen[d]) };
+  var wd=String(a.whatsapp||"").replace(/\D/g,""); add(a.phone, !wd, true, a.phone_title); if(wd) add(a.whatsapp, true, false, a.whatsapp_title);
+  xpRows(a.extra_phones).forEach(function(o){ add(o.p, o.wa, o.call, o.t) });
   return {id:"ag"+a.id, list:l, waText:""} }
 function waCtxOf(x){ return t("waHi")+" "+unesc(typeNm(x))+" "+x.m2+" "+t("sqm")+" — "+unesc(locLine(x))+" (BK-"+x.id+")" }
 function waTo(p,x){ var tx=x.waText!=null?x.waText:waCtxOf(x); return "https://wa.me/"+String(p).replace(/\D/g,"")+(tx?"?text="+encodeURIComponent(tx):"") }
 function phMenuHtml(x,kind){ var l=telList(x,kind==="wa"); return '<div class="phmenu'+(kind==="wa"?" wa":"")+'" data-lid="'+x.id+'"><div class="phm-h">'+GX(kind==="wa"?"xpPickWa":"xpPickCall")+'</div>'+
-  l.map(function(o){ var d=String(o.p).replace(/\D/g,""); return '<a class="phm-i" data-phk="'+kind+'" href="'+(kind==="wa"?esc(waTo(d,x)):"tel:+"+d)+'"'+(kind==="wa"?' target="_blank" rel="noopener"':'')+'><span class="phm-ic">'+(kind==="wa"?LICON.wa:LICON.phone)+'</span><span class="phm-n">+'+d+'</span></a>' }).join("")+'</div>' }
+  l.map(function(o){ var d=String(o.p).replace(/\D/g,""); return '<a class="phm-i" data-phk="'+kind+'" href="'+(kind==="wa"?esc(waTo(d,x)):"tel:+"+d)+'"'+(kind==="wa"?' target="_blank" rel="noopener"':'')+'><span class="phm-ic">'+(kind==="wa"?LICON.wa:LICON.phone)+'</span>'+(function(tt){ return tt?'<span class="phm-tx"><span class="phm-t">'+escOnce(tt)+'</span><span class="phm-n">+'+d+'</span></span>':'<span class="phm-n">+'+d+'</span>' })(phT(x,o))+'</a>' }).join("")+'</div>' }
 // the open menu is page state (PHMENU), so a redraw of the listing page (similar listings, photos) keeps it open
 var PHMENU=null;
 function phAfter(x,bid){ return PHMENU&&String(PHMENU.id)===String(x.id)&&PHMENU.after===bid ? '<div class="phmenu-wrap" data-k="'+PHMENU.kind+'">'+phMenuHtml(x,PHMENU.kind)+'</div>' : "" }
-function phInline(btn,x,kind,afterEl){ var bid=afterEl?afterEl.id:btn.id, row=afterEl?afterEl.parentNode:(btn.closest(".lbtns")||btn.parentNode), old=row.querySelector(".phmenu-wrap"); if(old){ var same=old.dataset.k===kind&&PHMENU&&PHMENU.after===bid; old.remove(); PHMENU=null; if(same) return }
+function phInline(btn,x,kind,afterEl){ agtLoad(x);var bid=afterEl?afterEl.id:btn.id, row=afterEl?afterEl.parentNode:(btn.closest(".lbtns")||btn.parentNode), old=row.querySelector(".phmenu-wrap"); if(old){ var same=old.dataset.k===kind&&PHMENU&&PHMENU.after===bid; old.remove(); PHMENU=null; if(same) return }
   PHMENU={id:x.id, kind:kind, after:bid};
   var w=document.createElement("div"); w.className="phmenu-wrap"; w.dataset.k=kind; w.innerHTML=phMenuHtml(x,kind); (afterEl||btn).insertAdjacentElement("afterend",w) }
-function phSheet(x,kind){ var o=document.getElementById("phSheet"); if(o) o.remove(); o=document.createElement("div"); o.id="phSheet"; o.className="phsheet-ov";
+function phSheet(x,kind){ agtLoad(x);var o=document.getElementById("phSheet"); if(o) o.remove(); o=document.createElement("div"); o.id="phSheet"; o.className="phsheet-ov";
   o.innerHTML='<div class="phsheet" role="dialog" aria-modal="true">'+phMenuHtml(x,kind)+'<button type="button" class="phs-x">'+GX("xpCancel")+'</button></div>';
   o.addEventListener("click",function(e){ if(e.target===o||e.target.closest(".phs-x")) o.remove() }); document.body.appendChild(o) }
 if(!window._phmBound){ window._phmBound=true;
@@ -8389,30 +8429,32 @@ function xpPickHtml(){ var l=agNums(); if(l.length<2) return "";
   if(NEW.agPick==null&&!(NEW.xp||[]).length){ NEW.agPick="all"; NEW.tel0=l[0].p; NEW.xp=xpToRows(l.slice(1,3)) }
   var pk=NEW.agPick==null?"all":String(NEW.agPick);
   return '<div class="hintx" style="margin:2px 0 0">'+GX("xpPickL")+'</div><div class="xppick" id="xpPick"><button type="button" data-xppk="all"'+(pk==="all"?' class="on"':'')+'>'+GX("xpAll")+'</button>'+
-    l.map(function(o,i){ return '<button type="button" data-xppk="'+i+'"'+(pk===String(i)?' class="on"':'')+'>'+esc(o.p)+'</button>' }).join("")+'</div>' }
+    l.map(function(o,i){ return '<button type="button" data-xppk="'+i+'"'+(pk===String(i)?' class="on"':'')+'><span class="ltr">'+esc(o.p)+'</span>'+(o.t?'<small>'+escOnce(phTitle(o.t))+'</small>':'')+'</button>' }).join("")+'</div>' }
 function xpPickApply(pk){ var l=agNums(); if(l.length<2) return; var main=pk==="all"?l[0]:l[+pk]; if(!main) return; NEW.agPick=pk; NEW.tel0=main.p;
   NEW.xp=pk==="all"?xpToRows(l.slice(1,3)):[]; var w=$("#pWaok"); if(w) w.checked=!!main.wa; render();
   var n=$("#ptel"); if(n) n.dispatchEvent(new Event("input",{bubbles:true})) }
 if(!window._xppBound){ window._xppBound=true; document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-xppk]"); if(!b) return; e.preventDefault(); xpPickApply(b.dataset.xppk) }) }
-function xpToRows(l){ return xpRows(l).map(function(o){ return {cc:ccOf(o.p), n:ccStrip(o.p), wa:o.wa, call:o.call} }) }
-function xpKey(rows){ return JSON.stringify(rows.map(function(o){ return {p:"+"+String(o.cc).replace(/\D/g,"")+String(o.n).replace(/\D/g,""), wa:!!o.wa, call:o.call!==false} })) }
+function xpToRows(l){ return xpRows(l).map(function(o){ return {cc:ccOf(o.p), n:ccStrip(o.p), wa:o.wa, call:o.call, t:ttlIn(unesc(o.t||""))} }) }
+function xpOut(p,o){ var r={p:p, wa:!!o.wa, call:o.call!==false}, tt=ttlOut(o.t); if(tt) r.t=tt; return r }
+function xpKey(rows){ return JSON.stringify(rows.map(function(o){ return xpOut("+"+String(o.cc).replace(/\D/g,"")+String(o.n).replace(/\D/g,""),o) })) }
 function xpState(k){ if(k==="p"){ NEW.xp=NEW.xp||[]; return NEW.xp }
   if(k==="m"){ window.ADMXP=window.ADMXP||[]; return window.ADMXP }
   if(k==="a"){ var ag=MYAGENCY||{}; if(!ACC.agXp||ACC.agXpFor!==(ag.id||"new")){ ACC.agXpFor=ag.id||"new"; ACC.agXp=xpToRows(ag.extra_phones); ACC.agXp0=xpKey(ACC.agXp) } return ACC.agXp }
   if(!EDIT.xp||EDIT.xpFor!==EDIT.id){ var r=EDIT.row||{}; EDIT.xpFor=EDIT.id; EDIT.xp=xpToRows(r.xp); EDIT.xp0=xpKey(EDIT.xp) }
   return EDIT.xp }
-function xpRowsHtml(k){ var st=xpState(k); return st.map(function(o,i){ return '<div class="xprow"><div class="pw pw-fit">'+ccSelect(k+"XpC"+i, o.cc||phoneCC())+'<input id="'+k+'XpN'+i+'" class="ltr" inputmode="tel" autocomplete="off" data-xpk="'+k+'" value="'+esc(o.n||"")+'"></div>'+
-    '<div class="xpopts"><label class="xpwa"><input type="checkbox" id="'+k+'XpK'+i+'" data-xpk="'+k+'"'+(o.call!==false?" checked":"")+'> '+GX("xpCall")+'</label><label class="xpwa"><input type="checkbox" id="'+k+'XpW'+i+'" data-xpk="'+k+'"'+(o.wa!==false?" checked":"")+'> '+GX("xpWa")+'</label><button type="button" class="xpdel" data-xpdel="'+k+'" data-xpi="'+i+'" aria-label="'+esc(GX("xpDel"))+'">✕</button></div></div>' }).join("")+
+function xpRowsHtml(k){ var st=xpState(k), g=(k==="a"||k==="m")&&st.length; return (g?'<div class="xpgrid">':'')+st.map(function(o,i){ return '<div class="xprow"><div class="pw pw-fit">'+ccSelect(k+"XpC"+i, o.cc||phoneCC())+'<input id="'+k+'XpN'+i+'" class="ltr" inputmode="tel" autocomplete="off" data-xpk="'+k+'" value="'+esc(o.n||"")+'"></div>'+((k==="a"||k==="m")?ttlHtml(k+"XpT"+i,o.t):'')+
+    '<div class="xpopts"><label class="xpwa"><input type="checkbox" id="'+k+'XpK'+i+'" data-xpk="'+k+'"'+(o.call!==false?" checked":"")+'> '+GX("xpCall")+'</label><label class="xpwa"><input type="checkbox" id="'+k+'XpW'+i+'" data-xpk="'+k+'"'+(o.wa!==false?" checked":"")+'> '+GX("xpWa")+'</label><button type="button" class="xpdel" data-xpdel="'+k+'" data-xpi="'+i+'" aria-label="'+esc(GX("xpDel"))+'">✕</button></div></div>' }).join("")+(g?'</div>':'')+
     (st.length<2?'<button type="button" class="xpadd" data-xpadd="'+k+'">+ '+GX(st.length?"xpAdd2":"xpAdd")+'</button>':'')+(st.length?'<div class="hintx">'+GX(k==="a"||k==="m"?"xpAgHint":"xpHint")+'</div>':'') }
 function xpBoxHtml(k){ return '<div class="xpbox" id="'+k+'XpBox">'+xpRowsHtml(k)+'</div>' }
 function xpSync(k){ xpState(k).forEach(function(o,i){ var n=document.getElementById(k+"XpN"+i), c=document.getElementById(k+"XpC"+i), w=document.getElementById(k+"XpW"+i), q=document.getElementById(k+"XpK"+i); if(n) o.n=n.value; if(c) o.cc=c.value; if(w) o.wa=w.checked; if(q) o.call=q.checked }) }
-function xpRedraw(k){ var b=document.getElementById(k+"XpBox"); if(b) b.innerHTML=xpRowsHtml(k) }
+// a redrawn row needs its flag button hooked up again (2026-12-16: the flag did nothing after «+ أضف رقماً»)
+function xpRedraw(k){ var b=document.getElementById(k+"XpBox"); if(b){ b.innerHTML=xpRowsHtml(k); wireAllCCPickers() } }
 function xpCollect(k){ if(document.getElementById(k+"XpBox")) xpSync(k); var out=[], err="", bad=""; xpState(k).forEach(function(o,i){ var cc=String(o.cc||phoneCC()).replace(/\D/g,""), nat=phoneNat(cc,o.n); if(!nat) return;
-    var m=phoneLenMsg(cc,nat); if(m&&!err){ err=m; bad=k+"XpN"+i } if(!o.wa&&o.call===false&&!err){ err=GX("xpNone"); bad=k+"XpK"+i } out.push({p:"+"+cc+nat, wa:!!o.wa, call:o.call!==false}) }); return {list:out, err:err, bad:bad} }
+    var m=phoneLenMsg(cc,nat); if(m&&!err){ err=m; bad=k+"XpN"+i } if(!o.wa&&o.call===false&&!err){ err=GX("xpNone"); bad=k+"XpK"+i } if(ttlMissing([o.t])&&!err){ err=GX("ttNeed"); bad=k+"XpT"+i } out.push(xpOut("+"+cc+nat,o)) }); return {list:out, err:err, bad:bad} }
 if(!window._xpBound){ window._xpBound=true;
   document.addEventListener("click",function(e){ var a=e.target.closest&&e.target.closest("[data-xpadd],[data-xpdel]"); if(!a) return; e.preventDefault();
     var k=a.dataset.xpadd||a.dataset.xpdel; xpSync(k); var st=xpState(k);
-    if(a.dataset.xpadd){ if(st.length<2) st.push({cc:phoneCC(), n:"", wa:true, call:true}); xpRedraw(k); var f=document.getElementById(k+"XpN"+(st.length-1)); if(f) f.focus() }
+    if(a.dataset.xpadd){ if(st.length<2) st.push({cc:phoneCC(), n:"", wa:true, call:true, t:""}); xpRedraw(k); var f=document.getElementById(k+"XpN"+(st.length-1)); if(f) f.focus() }
     else { st.splice(+a.dataset.xpi,1); xpRedraw(k) } });
   // capture phase, and on click too: a page that redraws on any click (the agency settings) must see the new tick first
   ["input","change","click"].forEach(function(ev){ document.addEventListener(ev,function(e){ var k=e.target&&e.target.dataset&&e.target.dataset.xpk; if(k) xpSync(k); if(e.target&&/^[peam]XpC\d$/.test(e.target.id||"")) xpSync(e.target.id.charAt(0)) },true) }) }
@@ -9625,6 +9667,8 @@ function render(){
  huReveal();   // theme hu: every page reveals its blocks on scroll, as homeuae.ae does (titles 50px, content 30px, 1s ease-out)
  huPageIn(); rsMapAlign(); huRevealResults();
  document.body.classList.toggle("adm-mode", VIEW==="admin" && !!ADM.token);
+ // owner 2026-12-16: admins may select + copy the site's text (an admin account, or a panel session on this device); everyone else stays blocked
+ document.body.classList.toggle("bk-copy", mdIsAdmin());
  document.body.classList.toggle("has-bnav", !!document.querySelector(".bnav"));
  if(!window._curAskT && curAskDue()) window._curAskT=setTimeout(function(){ window._curAskT=null; curAsk(0) },2600);   // the currency question, a moment after the page is up
  (function(){ var ae=document.activeElement; if(!ae||ae===document.body||!ae.matches||!ae.matches("input,textarea,[contenteditable]")) document.body.classList.remove("kb-on") })();
@@ -10843,6 +10887,13 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   xpPickWa:{ar:"اختر الرقم للمراسلة على واتساب",en:"Choose a number for WhatsApp"},
   xpCancel:{ar:"إلغاء",en:"Cancel"},
   xpWa:{ar:"واتساب",en:"WhatsApp"},
+  ttL:{ar:"اسم الرقم",en:"Number name",fr:"Nom du numéro"},
+  ttNone:{ar:"بدون",en:"None",fr:"Aucun"},
+  ttAdm:{ar:"الإدارة",en:"Management",fr:"Direction"},
+  ttSales:{ar:"المبيعات",en:"Sales",fr:"Ventes"},
+  ttOther:{ar:"أخرى",en:"Other",fr:"Autre"},
+  ttPh:{ar:"اكتب الاسم، مثلاً: سامر أو فرع حلب",en:"Type a name, e.g. Sam or Aleppo branch",fr:"Saisissez un nom, ex. Sam ou agence d'Alep"},
+  ttNeed:{ar:"اكتب اسم الرقم أو اختر «بدون»",en:"Type the number's name or choose «None»",fr:"Saisissez le nom ou choisissez «Aucun»"},
   xpDel:{ar:"احذف هذا الرقم",en:"Remove this number"},
   xpAdd:{ar:"أضف رقماً آخر",en:"Add another number"},
   xpAdd2:{ar:"أضف رقماً ثالثاً",en:"Add a third number"},
@@ -11079,7 +11130,10 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   agSocHowFb:{ar:"افتح صفحة المكتب على فيسبوك وانسخ الرابط من شريط العنوان والصقه هنا، أو اكتب اسم الصفحة فقط.",en:"Open the agency's Facebook page, copy the link from the address bar and paste it here — or type just the page name.",fr:"Ouvrez la page Facebook de l'agence, copiez le lien dans la barre d'adresse et collez-le ici — ou tapez seulement le nom de la page."},
   agSocHowIg:{ar:"الصق رابط الحساب، أو اكتب اسم المستخدم فقط مثل ‎@balkoun",en:"Paste the account link, or type just the username, e.g. @balkoun",fr:"Collez le lien du compte, ou tapez seulement le nom d'utilisateur, ex. @balkoun"},
   agSocOk:{ar:"✓ صحيح — الزر يفتح:",en:"✓ Looks right — the button opens:",fr:"✓ Correct — le bouton ouvre :"},
-  agSocAdd:{ar:"أضف فيسبوك وإنستغرام",en:"Add Facebook & Instagram",fr:"Ajouter Facebook et Instagram"},
+  agSocAdd:{ar:"أضف فيسبوك وإنستغرام وتيك توك",en:"Add Facebook, Instagram & TikTok",fr:"Ajouter Facebook, Instagram et TikTok"},
+  f_agTt:{ar:"حساب تيك توك",en:"TikTok account",fr:"Compte TikTok"}, agTt:{ar:"تيك توك",en:"TikTok",fr:"TikTok"},
+  agSocHowTt:{ar:"الصق رابط الحساب، أو اكتب اسم المستخدم فقط مثل ‎@balkoun.sy",en:"Paste the account link, or type just the username, e.g. @balkoun.sy",fr:"Collez le lien du compte, ou tapez seulement le nom d'utilisateur, ex. @balkoun.sy"},
+  agTtBad:{ar:"رابط تيك توك غير صحيح — يجب أن يبدأ بـ tiktok.com/",en:"That is not a TikTok link — it must start with tiktok.com/",fr:"Ce n'est pas un lien TikTok — il doit commencer par tiktok.com/"},
   agIgBad:{ar:"رابط إنستغرام غير صحيح — يجب أن يبدأ بـ instagram.com/",en:"That is not an Instagram link — it must start with instagram.com/",fr:"Ce n'est pas un lien Instagram — il doit commencer par instagram.com/"}, f_agAddress:{ar:"العنوان",en:"Address"},
   f_agGovs:{ar:"المحافظات التي تعمل فيها",en:"Governorates you work in"}, f_agAreas:{ar:"المناطق",en:"Areas"}, f_agSpecs:{ar:"التخصص",en:"Specialties"},
   agSaved:{ar:"تم الحفظ. سيراجع فريق بلكون البيانات ويعتمد المكتب قريباً.",en:"Saved. The Balkoun team will review and approve the agency soon."}, agSavedOk:{ar:"تم الحفظ.",en:"Saved."},
