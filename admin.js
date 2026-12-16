@@ -360,9 +360,9 @@ async function admAgencyEdit(o){
   var close=function(){ ov.remove() };
   var dirty=function(){ var n=$("#agName"); return !!(n && (n.value.trim() || $("#agDesc").value.trim() || $$("#admDm .ag-pills .on").length)) && !a.id };
   ov.querySelector(".admdm-x").onclick=async function(){ if(dirty() && !(await admAsk(GX("dlgDiscardQ")))) return; close() };
-  var body=ov.querySelector(".admdm-b"), uid=o.user_id||"", a={}, logoUrl=null;
+  var body=ov.querySelector(".admdm-b"), uid=o.user_id||"", a={}, logoUrl=null, tkM="m";   // tkM: this window's number-name state (TTL)
   var members=((ADM.data&&ADM.data.users)||[]).filter(function(u){ return u.role!=="admin" });
-  var load=async function(){ if(!uid){ a={}; return } var r=await DB.rpc("bk_admin_agency_get",{p_token:ADM.token,p_user:uid}); a=(r&&r.data)||{}; if(r&&r.error) throw r.error; logoUrl=a.avatar_url||null; window.ADMXP=typeof xpToRows==="function"?xpToRows(a.extra_phones):[] };
+  var load=async function(){ if(!uid){ a={}; return } var r=await DB.rpc("bk_admin_agency_get",{p_token:ADM.token,p_user:uid}); a=(r&&r.data)||{}; if(r&&r.error) throw r.error; logoUrl=a.avatar_url||null; window.ADMXP=typeof xpToRows==="function"?xpToRows(a.extra_phones):[]; tkM="m"+uid+"-"+Date.now() };
   var draw=function(){
     var govs=Object.keys(D.GEO), selG=a.gov_names||[], selA=a.area_names||[], specs=a.specialties||[];
     var areaOpts=selG.reduce(function(acc,g){ return acc.concat((D.GEO[g]||[]).map(function(x){ return [g,x] })) },[]);
@@ -371,8 +371,9 @@ async function admAgencyEdit(o){
       '<div id="agmUList" style="display:flex;flex-direction:column;gap:4px;margin-top:8px;max-height:52vh;overflow:auto"></div></div>')+
       (uid?'<div class="hintx" style="margin-bottom:8px">'+(a.id?GX("agEditExisting").replace("{s}",GX("st_"+(a.status||"pending"))):GX("agEditNew"))+'</div>'+
       '<div class="aclogo">'+avatar(logo,a.name||o.name||"?",64,"big")+'<div class="aclogo-t"><b>'+GX("accLogo")+'</b><div class="aclogo-b"><button type="button" class="ab" id="agmLogoPick">'+t("uploadPhoto")+'</button><input type="file" id="agmLogoFile" accept="image/*" hidden><span class="hintx" id="agmLogoMsg"></span></div></div></div>'+
-      '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input id="agName" data-allow-autofill value="'+escOnce(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input id="agPhone" class="ltr" data-allow-autofill value="'+escOnce(a.phone||"")+'"></div></div>'+
-      '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input id="agWa" class="ltr" data-allow-autofill value="'+escOnce(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input id="agEmail" class="ltr" data-allow-autofill value="'+escOnce(a.email||"")+'"></div></div>'+
+      // 2026-12-16 the numbers side by side, each with its name (الإدارة / المبيعات / أخرى); name + email above
+      '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input id="agName" data-allow-autofill value="'+escOnce(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input id="agEmail" class="ltr" data-allow-autofill value="'+escOnce(a.email||"")+'"></div></div>'+
+      '<div class="row"><div class="fl"><label>'+GX("f_agPhone")+'</label><input id="agPhone" class="ltr" data-allow-autofill value="'+escOnce(a.phone||"")+'">'+(typeof ttlHtml==="function"?ttlHtml("agPhoneT",ttlGet("agPhoneT",unesc(a.phone_title||""),tkM)):'')+'</div><div class="fl"><label>'+GX("f_agWa")+'</label><input id="agWa" class="ltr" data-allow-autofill value="'+escOnce(a.whatsapp||"")+'">'+(typeof ttlHtml==="function"?ttlHtml("agWaT",ttlGet("agWaT",unesc(a.whatsapp_title||""),tkM)):'')+'</div></div>'+
       (typeof xpBoxHtml==="function"?'<div class="fl"><label>'+GX("xpAgL")+'</label>'+xpBoxHtml("m")+'</div>':'')+
       '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input id="agWeb" class="ltr" data-allow-autofill value="'+escOnce(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input id="agAddress" data-allow-autofill value="'+escOnce(a.address||"")+'"></div></div>'+
       (typeof socFieldsHtml==="function"?socFieldsHtml(a):'')+   // 2026-12-15: Facebook / Instagram, same box as the agency's own form
@@ -414,9 +415,11 @@ async function admAgencyEdit(o){
       if(socBad){ m.style.color="var(--danger)"; m.textContent=GX(socBad+"Bad"); try{ $("#"+socBad).focus() }catch(e){} return }
       var axr=(typeof xpCollect==="function"&&$("#mXpBox"))?xpCollect("m"):null;
       if(axr&&axr.err){ m.style.color="var(--danger)"; m.textContent=axr.err; try{ $("#"+axr.bad).focus() }catch(e){} return }
+      var ttOk=typeof ttlGet==="function"&&!!$("[data-ttl=agPhoneT]"), ptS=ttOk?ttlGet("agPhoneT",unesc(a.phone_title||""),tkM):"", wtS=ttOk?ttlGet("agWaT",unesc(a.whatsapp_title||""),tkM):"";
+      if(ttOk&&ttlMissing([ptS,wtS])){ m.style.color="var(--danger)"; m.textContent=GX("ttNeed"); try{ $(ttlMissing([ptS])?"#agPhoneT":"#agWaT").focus() }catch(e){} return }
       this.disabled=true; m.style.color=""; m.textContent=t("saving");
       try{ var patch={name:a.name,description:a.description,phone:a.phone,whatsapp:a.whatsapp,email:a.email,website:a.website,address:a.address,gov_names:a.gov_names,area_names:a.area_names,specialties:a.specialties,status:a.status,contact_person:a.contact_person||""}; if(a._newLogo) patch.avatar_url=a._newLogo;
-        if(socOn){ patch.facebook_url=fbU; patch.instagram_url=igU } if(ttOn) patch.tiktok_url=ttU; if(axr) patch.extra_phones=axr.list;
+        if(socOn){ patch.facebook_url=fbU; patch.instagram_url=igU } if(ttOn) patch.tiktok_url=ttU; if(axr) patch.extra_phones=axr.list; if(ttOk){ patch.phone_title=ttlOut(ptS); patch.whatsapp_title=ttlOut(wtS) }
         var r=await DB.rpc("bk_admin_agency_save",{p_token:ADM.token,p_user:uid,p_patch:patch}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="noname"?GX("f_agName"):d.error==="badfb"?GX("agFbBad"):d.error==="badig"?GX("agIgBad"):d.error==="badtt"?GX("agTtBad"):d.error);
         admToast(GX("agSavedAdmin")); close(); ADM._agLoaded=false; AGENCIES=null; ADM_AG=null; ADM._agOwn=false; adminLoad() }
       catch(e){ this.disabled=false; m.style.color="var(--danger)"; m.textContent=e.message||"error" } };
