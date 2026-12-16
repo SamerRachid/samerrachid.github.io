@@ -1849,7 +1849,7 @@ function card(x,i,isListView){
  // search results: WhatsApp and call straight from the card (owner 2026-11-11, seen on dalelook.sy). Not on a sold / rented listing,
  // and not when the advertiser hides the number: then only the listing page's request form reaches them. The number is not written
  // into the page; the click looks the listing up (the listener below card()). Shown only in the search results (theme-hu.css).
- var cacts = (!closed && !x.hidePhone && x.tel) ? '<div class="cacts">'+(x.wa?'<button type="button" class="cact wa" data-cact="wa" data-cid="'+x.id+'">'+I.wa+'<span>'+GX("cWa")+'</span></button>':'')+
+ var cacts = (!closed && !x.hidePhone && x.tel) ? '<div class="cacts">'+(telList(x,1).length?'<button type="button" class="cact wa" data-cact="wa" data-cid="'+x.id+'">'+I.wa+'<span>'+GX("cWa")+'</span></button>':'')+
    '<button type="button" class="cact tel" data-cact="call" data-cid="'+x.id+'">'+I.phone+'<span>'+GX("cCall")+'</span></button></div>' : '';
 
  return '<a class="card c2'+(isListView?' c2-list':'')+(x.featured?' card-featured':'')+'"'+(x.featured?' style="--feat-bright:'+featBright+'%"':'')+' data-open="'+x.id+'">'+
@@ -1870,6 +1870,7 @@ if(!window._cardActBound){ window._cardActBound=true;
     var id=String(b.dataset.cid), find=function(a){ return (a||[]).filter(function(l){ return String(l.id)===id })[0] }, x=find(D.LIST)||find(MYLIST)||find(SAVEDFULL);
     if(!x||x.hidePhone||!x.tel) return;
     var kind=b.dataset.cact==="wa"?"whatsapp":"call", dig=String(x.tel).replace(/\D/g,"");
+    var tl=telList(x, kind==="whatsapp"); if(tl.length>1){ phSheet(x, kind==="whatsapp"?"wa":"call"); return } if(tl.length===1) dig=String(tl[0].p).replace(/\D/g,"");
     if(!dig) return;
     if(DB) DB.rpc("bk_contact",{p_listing:x.id,p_user:(USER&&USER.id)||null,p_kind:kind}).then(null,function(){});
     if(kind==="call"){ location.href="tel:"+String(x.tel).replace(/\s/g,""); return }
@@ -2455,9 +2456,9 @@ function listing(id){
      ? '<div class="hidephone-note">'+GX("hpNote")+'</div>'+
        '<button class="lbtn navy" id="reqv">'+I.cal+t("reqVisit")+'</button>'+
        '<button class="lbtn line" id="inqMsg">'+I.wa+GX("hpMessage")+'</button>'
-     : '<button class="lbtn navy" id="ph">'+I.phone+t("showPhone")+'</button>'+
-       (x.tel?'<a class="lbtn line" id="callBtn" href="tel:'+x.tel.replace(/\s/g,"")+'">'+I.phone+t("callBtn")+'</a>':'')+
-       (x.wa?'<button class="lbtn wa" id="wab">'+I.wa+t("waMsg")+'</button>':'')+
+     : '<button class="lbtn navy" id="ph">'+I.phone+t("showPhone")+'</button>'+phAfter(x,"ph")+
+       (x.tel?'<a class="lbtn line" id="callBtn" href="tel:'+x.tel.replace(/\s/g,"")+'">'+I.phone+t("callBtn")+'</a>'+phAfter(x,"callBtn"):'')+
+       (telList(x,1).length?'<button class="lbtn wa" id="wab">'+I.wa+t("waMsg")+'</button>'+phAfter(x,"wab"):'')+
        '<button class="lbtn line" id="reqv">'+I.cal+t("reqVisit")+'</button>')+'</div>'+
    '<div class="lacts">'+
     '<button id="savl">'+I.heart+'<span>'+(SAVED.indexOf(String(x.id))>-1?t("savedL"):t("saveL"))+'</span></button>'+
@@ -2481,7 +2482,7 @@ function listing(id){
   (x.hidePhone
     ? '<button class="cb-call" id="inqMsg2">'+GX("hpMessage")+'</button><button class="cb-wa" id="reqv2">'+t("reqVisit")+'</button>'
     : (x.tel?'<a class="cb-call" id="callBtn2" href="tel:'+x.tel.replace(/\s/g,"")+'">'+t("callBtn")+'</a>':'')+
-      (x.wa?'<button class="cb-wa" id="wab2">'+t("waMsg")+'</button>':'<button class="cb-wa" id="ph2">'+t("showPhone")+'</button>'))+
+      (telList(x,1).length?'<button class="cb-wa" id="wab2">'+t("waMsg")+'</button>':'<button class="cb-wa" id="ph2">'+t("showPhone")+'</button>'))+
  '</div>')+
  similarListingsSection(x)}
 
@@ -2729,10 +2730,12 @@ function post(){
    'style="background:var(--page);color:var(--grey);cursor:not-allowed">'+
    '<div class="hintx">'+t("nameFromAccount")+'</div></div></div>'+
   '<div class="row"><div class="fl"><label class="req">'+t("tel")+'</label>'+
-   '<div class="pw">'+ccSelect("pcc", USER&&USER.phone?ccOf(USER.phone):phoneCC())+
-   '<input id="ptel" autocomplete="off" placeholder="" value="'+(USER&&USER.phone?ccStrip(USER.phone):"")+'"></div>'+
+   xpPickHtml()+
+   '<div class="pw">'+ccSelect("pcc", NEW.tel0?ccOf(NEW.tel0):USER&&USER.phone?ccOf(USER.phone):phoneCC())+
+   '<input id="ptel" autocomplete="off" placeholder="" value="'+(NEW.tel0?ccStrip(NEW.tel0):USER&&USER.phone?ccStrip(USER.phone):"")+'"></div>'+
    '<div class="hintx">'+t("telFromAccount")+'</div>'+
    '<div class="hintx ltr" id="telPreview" style="font-weight:600;color:var(--ok);direction:ltr;text-align:start"></div>'+
+   xpBoxHtml("p")+
    '</div></div>'+
   '<div class="chkgrid"><label><input type="checkbox" id="pNegot"> '+t("negot")+'</label>'+
   '<label><input type="checkbox" id="pWaok" checked> '+t("waok")+'</label>'+
@@ -2804,7 +2807,7 @@ function editView(){
   '<div class="fl"><label>'+t("directionL")+'</label>'+dirPickHtml("eDir",x.dir)+'</div>'+
   (EDIT.isAdmin ? '' : (function(){ var cur=x.tel||(x.hidePhone&&USER?USER.phone:"")||(USER&&USER.phone)||"";   // a hidden number is not sent to the page: the account's stands in
     return '<div class="fl"><label>'+GX("eTelL")+'</label><div class="pw pw-fit">'+ccSelect("eCC", cur?ccOf(cur):phoneCC())+'<input id="eTelM" class="ltr" inputmode="tel" autocomplete="off" value="'+esc(cur?ccStrip(cur):"")+'"></div>'+
-      '<div class="hintx">'+GX(x.hidePhone?"eTelHidden":"eTelHint")+'</div></div>' })())+
+      '<div class="hintx">'+GX(x.hidePhone?"eTelHidden":"eTelHint")+'</div>'+xpBoxHtml("e")+'</div>' })())+
   '</div>'+
   '<div class="fl"><div class="chkgrid">'+
    // the admin edits someone else's listing, so the two labels speak about the advertiser, not «I»
@@ -2833,7 +2836,7 @@ function editView(){
    '<div class="row"><div class="fl"><label>'+t("forsale")+' / '+t("forrent")+'</label><select id="eDeal"><option value="sale"'+(x.d==="sale"?" selected":"")+'>'+t("forsale")+'</option><option value="rent"'+(x.d==="rent"?" selected":"")+'>'+t("forrent")+'</option></select></div>'+
    '<div class="fl"><label>'+t("ptype")+'</label><select id="eType">'+Object.keys(D.TYPES).map(function(k){ return '<option value="'+k+'"'+(x.t===k?" selected":"")+'>'+D.TYPES[k][li()]+'</option>' }).join("")+'</select></div></div>'+
    '<div class="row"><div class="fl"><label>'+t("gov")+'</label><select id="eGov" data-cur="'+esc(x.g||"")+'"></select></div><div class="fl"><label>'+t("area")+'</label><select id="eAreaSel" data-cur="'+esc(x.a||"")+'"></select></div></div>'+
-   '<div class="row"><div class="fl"><label>'+GX("ik_f_landmark")+'</label><input id="eLandmark" value="'+esc(x.lm||"")+'" autocomplete="off"></div><div class="fl"><label>'+GX("ik_f_phone")+'</label><input id="ePhone" class="ltr" value="'+esc(x.tel||"")+'" autocomplete="off"></div></div>'+
+   '<div class="row"><div class="fl"><label>'+GX("ik_f_landmark")+'</label><input id="eLandmark" value="'+esc(x.lm||"")+'" autocomplete="off"></div><div class="fl"><label>'+GX("ik_f_phone")+'</label><input id="ePhone" class="ltr" value="'+esc(x.tel||"")+'" autocomplete="off">'+xpBoxHtml("e")+'</div></div>'+
    '<div class="fl"><label>'+GX("edOwnerL")+'</label><select id="eOwner" data-cur="'+esc(String(x.uid||""))+'">'+
      '<option value="'+esc(String(x.uid||""))+'">'+GX("edOwnerCur")+': '+esc(((EDIT.agencies||[]).filter(function(a){ return String(a.user_id)===String(x.uid||"") }).map(function(a){ return a.name })[0])||x.oagName||x.who||"")+'</option>'+
      (EDIT.agencies||[]).filter(function(a){ return a.user_id && String(a.user_id)!==String(x.uid||"") }).map(function(a){ return '<option value="'+esc(String(a.user_id))+'">'+esc(a.name)+(a.user_name?' — '+esc(a.user_name):'')+'</option>' }).join("")+
@@ -3528,6 +3531,7 @@ function agencyFormFields(){
   var areaOpts=selG.reduce(function(acc,g){ return acc.concat((D.GEO[g]||[]).map(function(x){ return [g,x] })) },[]);
   return '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input data-allow-autofill id="agName" value="'+esc(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input data-allow-autofill id="agPhone" class="ltr" value="'+esc(a.phone||USER.phone||"")+'"></div></div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input data-allow-autofill id="agWa" class="ltr" value="'+esc(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input data-allow-autofill id="agEmail" class="ltr" value="'+esc(a.email||"")+'"></div></div>'+
+    '<div class="fl"><label>'+GX("xpAgL")+'</label>'+xpBoxHtml("a")+'</div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input data-allow-autofill id="agWeb" class="ltr" value="'+esc(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input data-allow-autofill id="agAddress" value="'+esc(a.address||"")+'"></div></div>'+
     socFieldsHtml(a)+
     '<div class="fl"><label>'+GX("f_agDesc")+'</label><textarea id="agDesc" maxlength="2000" rows="6">'+esc(a.description||"")+'</textarea><div class="hintx">'+GX("bioLimitHint").replace("{n}","2000")+'</div></div>'+
@@ -3776,43 +3780,68 @@ function areaCombo(as){
 }
 
 function checkPost(){
- var need=[],v=function(id){return ($("#"+id)||{}).value||""};
+ var need=[],needAt=[],v=function(id){return ($("#"+id)||{}).value||""};
+ var add=function(lbl,id){ need.push(lbl); needAt.push(id) };   // each missing field with the element to colour red and jump to
  var telPrev=$("#telPreview");
  if(telPrev){
    var dRaw=v("ptel").replace(/\D/g,"");
    var ccRaw=v("pcc")||(USER&&USER.phone?ccOf(USER.phone):phoneCC());
    telPrev.textContent = dRaw ? ("→ +"+ccRaw+" "+dRaw) : "";
  }
- if((!v("pa") || v("pa")==="__other__") && v("plm").trim().length<3) need.push(GX("needPlace"));   // 2026-12-14: the area or, without one, the street / nearest landmark
+ // the area and the street / nearest landmark are both optional (owner 2026-12-15); only the governorate is required
  var isLand = secOf(v("ptype"))==="land", isHomes = secOf(v("ptype"))==="homes";
  var isRent = ($('input[name=dl]:checked')||{}).value==="rent";
  // the size is required for a sale only (owner 2026-11-01: never for any rental)
- if(!isRent && !(+v("pm2")>0)) need.push(t("areaM"));
+ if(!isRent && !(+v("pm2")>0)) add(t("areaM"),"pm2");
  var m2Lbl=$("#pm2")&&$("#pm2").closest(".fl")&&$("#pm2").closest(".fl").querySelector("label"); if(m2Lbl) m2Lbl.classList.toggle("req",!isRent);
  // rooms, baths and condition are optional on the site (owner, 2026-10-15); a missing condition is published as the
  // bot does it: «سليم» for a home or shop, «فارغة» for land
  // the deed and the price are optional (2026-10-02): a listing without them publishes with "السعر عند التواصل" and no deed pill
  // the description is optional too (owner, 2026-10-15): an empty or short one is completed from the listing's own facts
  // at publish (the database keeps its 30-character minimum)
- if(priceReq() && !(+v("pp")>0)) need.push(t("price"));
+ if(priceReq() && !(+v("pp")>0)) add(t("price"),"pp");
  // a typed price must be a real one: at least PRICE_MIN after a per-metre / per-dunam price is multiplied out
  if(+v("pp")>0 && $("#ppm")){ var totUsd=toUsdFrom(priceTotal(v("pp"), perOf("pper"), (parseFloat(v("pm2"))||0)*(parseInt(v("pUnit"),10)||1)), v("pcur"));
-   if(perOf("pper")==="whole" || (parseFloat(v("pm2"))||0)>0){ if(priceMinBad(totUsd, isRent)){ need.push(t("price")); var pmEl=$("#ppm"); pmEl.textContent=GX("priceMinMsg").replace("{min}",PRICE_MIN[isRent?"rent":"sale"]); pmEl.style.color="var(--danger)" } } }
- if(tabuReq() && !isRent && !$('input[name=tb2]:checked')) need.push(t("deed"));   // owner 2026-11-01: no sale without its deed (rent has none)
+   if(perOf("pper")==="whole" || (parseFloat(v("pm2"))||0)>0){ if(priceMinBad(totUsd, isRent)){ add(t("price"),"pp"); var pmEl=$("#ppm"); pmEl.textContent=GX("priceMinMsg").replace("{min}",PRICE_MIN[isRent?"rent":"sale"]); pmEl.style.color="var(--danger)" } } }
+ if(tabuReq() && !isRent && !$('input[name=tb2]:checked')) add(t("deed"),"ptabu");   // owner 2026-11-01: no sale without its deed (rent has none)
  var needPh = 0;   // photos and videos are optional (listings with photos get more views; the hint says so)
- if(NEW.photos.length<needPh)need.push(t("photos"));
+ if(NEW.photos.length<needPh) add(t("photos"),"drop");
  // the number after the country code: 9 digits for Syria (+963 9xx…), 7–8 elsewhere (Lebanon +961 70 123456 / 3 123456);
  // a leading 0 typed out of habit does not count (owner, 2026-10-22: a Lebanese number was refused as «missing»)
  var telCC=v("pcc")||(USER&&USER.phone?ccOf(USER.phone):phoneCC()), telD=phoneNat(telCC,v("ptel")), telBad=phoneLenMsg(telCC,telD);
- if(telBad) need.push(t("tel"));
+ if(telBad) add(t("tel"),"ptel");
+ var xpc=xpCollect("p"); if(xpc.err) add(t("tel"),xpc.bad);
  if(telPrev && v("ptel").replace(/\D/g,"")){ telPrev.style.color=telBad?"var(--danger)":""; if(telBad) telPrev.textContent=telBad }
  [["k1",true],["k2",!!v("pg")||true],["k3",!!v("pm2")||isRent],
   ["k4",isRent||!!$('input[name=tb2]:checked')],["k5",NEW.photos.length>=needPh],["k6",!!v("pp")]]
   .forEach(function(p){var e=$("#"+p[0]); if(e)e.classList.toggle("done",p[1])});
+ window._postNeed=needAt.slice(); postMarkMiss(needAt);
  var m=$("#msg"),b=$("#pub"); if(!m)return;
- if(need.length){m.className="msg bad";m.textContent=t("missing")+" "+need.slice(0,3).join("، ")+(need.length>3?" …":"");
-   b.disabled=true;b.style.opacity=".45"}
- else{m.className="msg";m.textContent=t("ready");b.disabled=false;b.style.opacity="1"}}
+ // owner 2026-12-15: the button stays pressable; pressing it with a required field missing colours that field red and
+ // takes the visitor straight to it, and every name in the «ناقص:» line jumps to its field too
+ if(need.length){m.className="msg bad";var mh=esc(t("missing"))+" "+need.slice(0,3).map(function(l,i){ return '<button type="button" class="msgjump" data-pj="'+needAt[i]+'">'+esc(l)+'</button>' }).join("، ")+(need.length>3?" …":"");
+   if(m.innerHTML!==mh) m.innerHTML=mh;   // same line → leave it: a field losing focus re-checks mid-click, and a redrawn link would swallow that click
+   b.disabled=false;b.classList.add("pubmiss");b.style.opacity=""}
+ else{m.className="msg";m.textContent=t("ready");b.disabled=false;b.classList.remove("pubmiss");b.style.opacity="1"}}
+// red frame + «هذا الحقل مطلوب» on each required field still missing — only after the first try to publish, so a half-filled
+// form is not all red while the visitor is still typing
+function postMarkMiss(ids){
+ $$(".fl.fmiss").forEach(function(f){ f.classList.remove("fmiss"); $$(".fmiss-t",f).forEach(function(x){ x.parentNode.removeChild(x) }) }); $$(".fmissel").forEach(function(e){ e.classList.remove("fmissel") });
+ if(!NEW.tried) return;
+ (ids||[]).forEach(function(id){ var el=$("#"+id), fl=el&&(el.closest(".fl")||el.closest(".blk")); if(!fl||fl.classList.contains("fmiss")) return;
+   fl.classList.add("fmiss"); el.classList.add("fmissel");   // only the missing control itself goes red (not the currency or the phone code next to it)
+   if(id==="pp" && +(el.value)>0) return;   // a price under the minimum: the line under the price already says why
+   var d=document.createElement("div"); d.className="fmiss-t"; d.textContent=GX("fieldReq");
+   var w=el; while(w.parentNode && w.parentNode!==fl) w=w.parentNode; fl.insertBefore(d, w.nextSibling) }) }   // right under the field, above its hints
+function postJump(id){
+ var el=$("#"+id); if(!el) return; var fl=el.closest(".fl")||el;
+ var still=window.matchMedia&&matchMedia("(prefers-reduced-motion: reduce)").matches;
+ fl.scrollIntoView({behavior:still?"auto":"smooth", block:"center"});
+ setTimeout(function(){ var f=el.matches("input,select,textarea")?el:el.querySelector("input,select,textarea,button");
+   try{ if(f) f.focus({preventScroll:true}) }catch(e){}
+   fl.classList.remove("fmiss-pulse"); void fl.offsetWidth; fl.classList.add("fmiss-pulse") }, still?0:380) }
+if(!window._pjWired){ window._pjWired=true; document.addEventListener("click",function(e){ var j=e.target.closest&&e.target.closest("[data-pj]"); if(!j) return;
+  e.preventDefault(); NEW.tried=true; checkPost(); postJump(j.dataset.pj) }) }
 
 // the order bar under photo i of n: move earlier / later and «make it the cover»; the first photo shows «cover»
 function shotOrd(i, n){
@@ -4862,7 +4891,7 @@ function agencyPage(id){
   if(a.country_code && a.country_code!==COUNTRY){ var gate=itemCountryGate(a.country_code); if(gate) return gate }
   if(a.missing) return '<div class="wrap" style="max-width:520px;padding:56px 18px 80px"><div class="done2"><b style="font-size:18px">'+t("notFound")+'</b><div style="margin-top:18px"><button class="btn-n" data-go="agencies">'+GX("agDirShort")+'</button></div></div></div>';
   var mine=srvOn() ? srvList(SRV.ag, String(a.user_id), {uid:a.user_id}, "recent", 200, /^agency:/) : D.LIST.filter(function(x){ return x.uid===a.user_id && (!x.status||x.status==="live") });
-  var wa=(a.whatsapp||a.phone||"").replace(/\D/g,"");
+  var wa=(a.whatsapp||a.phone||"").replace(/\D/g,""), AX=agX(a);
   var rv=a.reviews||{avg:null,count:0,list:[]}, isSelf=!!(USER&&USER.id===a.user_id);
   BYUSER=BYUSER||{}; BYUSER.id=a.user_id;   // the rate box targets the account behind the agency
   return '<div class="crumb"><div class="wrap"><a data-go="home">'+t("home")+'</a><i>›</i><a data-go="agencies">'+GX("agDirShort")+'</a><i>›</i>'+esc(a.name)+'</div></div>'+
@@ -4874,7 +4903,7 @@ function agencyPage(id){
       (a.address?'<div class="pl">'+esc(a.address)+'</div>':'')+(a.member_since?'<div class="pl">'+GX("agSince").replace("{y}",'<span class="ltr">'+new Date(a.member_since).getFullYear()+'</span>')+'</div>':'')+
       (a.description?'<p class="bio">'+esc(a.description)+'</p>':'')+'</div>'+
      '<div class="profstats"><div><b class="ltr">'+(a.live||0)+'</b><span>'+t("liveAds")+'</span></div><div><b class="ltr">'+(a.closed||0)+'</b><span>'+t("soldAds")+'</span></div><div><b class="ltr">'+((a.area_names||[]).length)+'</b><span>'+GX("f_agAreas")+'</span></div></div></div>'+
-    '<div class="agcontact">'+(a.hide_phone?'<a class="btn-n" id="agInq" style="cursor:pointer">'+MI.msgs+GX("hpMessageAg")+'</a>':'')+(a.phone?'<a class="btn-n" href="tel:'+esc(a.phone)+'">'+MI.phone+GX("agCall")+'</a>':'')+(wa?'<a class="btn-n wa" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">'+MI.msgs+GX("agWa")+'</a>':'')+
+    '<div class="agcontact">'+(a.hide_phone?'<a class="btn-n" id="agInq" style="cursor:pointer">'+MI.msgs+GX("hpMessageAg")+'</a>':'')+(a.phone?'<a class="btn-n" id="agCallB" href="tel:'+esc(a.phone)+'">'+MI.phone+GX("agCall")+'</a>'+(wa?'':phAfter(AX,"agCallB")):'')+(wa?'<a class="btn-n wa" id="agWaB" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">'+MI.msgs+GX("agWa")+'</a>'+phAfter(AX,"agWaB"):'')+
       (a.email?'<a class="gh" href="mailto:'+esc(a.email)+'">'+MI.mail+GX("agEmail")+'</a>':'')+(a.website&&safeUrl(a.website)?'<a class="gh" href="'+esc(safeUrl(a.website))+'" target="_blank" rel="noopener">'+MI.about+GX("agWeb")+'</a>':'')+socBtns(a,"gh")+
       (isSelf&&!socUrl("fb",unesc(a.facebook_url))&&!socUrl("ig",unesc(a.instagram_url))?'<a class="gh agsocadd" data-go="agencyform" data-socfocus>'+SOC_ICO.fb+SOC_ICO.ig+'<span>'+GX("agSocAdd")+'</span></a>':'')+
       '<a class="gh" href="/agency/'+a.id+'/" role="button" data-agshare="'+a.id+'" data-agname="'+esc(a.name||"")+'">'+LICON.share+'<span>'+GX("agShare")+'</span></a>'+
@@ -5751,14 +5780,17 @@ function wireAgencies(){
     $$("[data-agspec],[data-agarea2]").forEach(function(b){ b.onclick=function(){ this.classList.toggle("on") } });
     if($("#agAreaQ")) $("#agAreaQ").oninput=function(){ var q=agNorm(this.value); $$("[data-agarea2]").forEach(function(b){ b.style.display=(!q||b.classList.contains("on")||agNorm(b.textContent).indexOf(q)>-1||agNorm(b.dataset.agarea2).indexOf(q)>-1)?"":"none" }) };
     $$("[data-aggov]").forEach(function(b){ b.onclick=function(){ this.classList.toggle("on"); collectAg(); render() } });
-    if($("#agSave")) $("#agSave").onclick=async function(){ collectAg(); var m=$("#agMsg"), a=MYAGENCY;
+    if($("#agSave")) $("#agSave").onclick=async function(){ collectAg(); var m=$("#agMsg"), a=MYAGENCY, axr=xpCollect("a");
+      if(axr.err){ if(m){ m.style.color="var(--danger)"; m.textContent=axr.err } var xb=$("#"+axr.bad); if(xb){ try{ xb.focus() }catch(e){} } return }
       if(!a.name||!a.name.trim()){ if(m){ m.style.color="var(--danger)"; m.textContent=GX("f_agName") } return }
       var fbU=socUrl("fb",a.facebook_url), igU=socUrl("ig",a.instagram_url), socBad=(a.facebook_url||"").trim()&&!fbU ? "agFb" : (a.instagram_url||"").trim()&&!igU ? "agIg" : "";
       if(socBad){ if(m){ m.style.color="var(--danger)"; m.textContent=GX(socBad==="agFb"?"agFbBad":"agIgBad") } var sb=$("#"+socBad); if(sb){ try{ sb.focus() }catch(e){} } return }
       this.disabled=true;
       ACC.agJustCreated=false;
       try{ var r=await DB.rpc("bk_agency_save",{p_token:USER.token||null,p_name:a.name,p_description:a.description||null,p_phone:a.phone||null,p_whatsapp:a.whatsapp||null,p_email:a.email||null,p_website:a.website||null,p_facebook:fbU,p_instagram:igU,p_address:a.address||null,p_govs:a.gov_names||[],p_areas:a.area_names||[],p_specialties:a.specialties||[],p_contact_person:a.contact_person||null});
-        if(r.error) throw r.error; MYAGENCY=r.data||a; AGENCIES=null; if(USER&&USER.account_type!=="agency"){ USER.account_type="agency"; saveSession(USER) } render(); var m2=$("#agMsg"); if(m2){ m2.style.color="var(--ok)"; m2.textContent = MYAGENCY.status==="approved" ? GX("agSavedOk") : GX("agSaved") } }
+        if(r.error) throw r.error; MYAGENCY=r.data||a;
+        if(JSON.stringify(axr.list)!==ACC.agXp0){ var xr=await DB.rpc("bk_agency_set_phones",{p_token:USER.token||null,p_list:axr.list}); if(xr.error) throw xr.error; MYAGENCY.extra_phones=xr.data||[] }
+        ACC.agXp=null; AGENCIES=null; if(USER&&USER.account_type!=="agency"){ USER.account_type="agency"; saveSession(USER) } render(); var m2=$("#agMsg"); if(m2){ m2.style.color="var(--ok)"; m2.textContent = MYAGENCY.status==="approved" ? GX("agSavedOk") : GX("agSaved") } }
       catch(e){ if(m){ m.style.color="var(--danger)"; m.textContent=e.message||"error" } this.disabled=false } };
   }
 }
@@ -7099,22 +7131,26 @@ function wire(){
 
    if($("#ph")) $("#ph").onclick=function(){
      if(!tel){ this.textContent=t("noPhone"); this.disabled=true; return }
+     if(telList(LX).length>1){ phInline(this,LX,"call"); log("reveal_phone"); return }
      // keep the theme's button colours: a hard-coded navy background hid the navy number (2026-11-02)
      this.innerHTML='<span class="ltr">'+tel+'</span>';
      log("reveal_phone") };
 
    if($("#wab")) $("#wab").onclick=function(){
      if(!dig){ alert(t("noPhone")); return }
+     var wl=telList(LX,1); if(wl.length>1){ phInline(this,LX,"wa"); return } if(wl.length===1&&!LX.wa){ log("whatsapp"); window.open(waTo(wl[0].p,LX),"_blank"); return }
      log("whatsapp"); window.open(waLink(t("waHi")+" "+ctx),"_blank") };
 
-   if($("#callBtn")) $("#callBtn").onclick=function(){ log("call") };
+   if($("#callBtn")) $("#callBtn").onclick=function(e){ if(telList(LX).length>1){ e.preventDefault(); phInline(this,LX,"call"); return } log("call") };
    // the phone-only fixed contact bar mirrors the sidebar buttons
-   if($("#callBtn2")) $("#callBtn2").onclick=function(){ log("call") };
+   if($("#callBtn2")) $("#callBtn2").onclick=function(e){ if(telList(LX).length>1){ e.preventDefault(); phSheet(LX,"call"); return } log("call") };
    if($("#wab2")) $("#wab2").onclick=function(){
      if(!dig){ alert(t("noPhone")); return }
+     var wl2=telList(LX,1); if(wl2.length>1){ phSheet(LX,"wa"); return } if(wl2.length===1&&!LX.wa){ log("whatsapp"); window.open(waTo(wl2[0].p,LX),"_blank"); return }
      log("whatsapp"); window.open(waLink(t("waHi")+" "+ctx),"_blank") };
    if($("#ph2")) $("#ph2").onclick=function(){
      if(!tel){ this.textContent=t("noPhone"); return }
+     if(telList(LX).length>1){ phSheet(LX,"call"); log("reveal_phone"); return }
      this.innerHTML='<span class="ltr">'+tel+'</span>'; log("reveal_phone") };
 
    // a hidden number: the visit request and the message both go through the in-site form (the owner is reached by
@@ -7228,6 +7264,7 @@ function wire(){
      if($("#eFurn")) patch.furnished = !!$("#eFurn").checked;
      if($$(".eamen").length) patch.amenities = $$(".eamen:checked").map(function(c){return c.value});
      if(EDIT.locTouched){ patch.lat=EDIT.lat; patch.lng=EDIT.lng; }
+     if($("#eXpBox")){ var exr=xpCollect("e"); if(exr.err) throw new Error(exr.err); if(JSON.stringify(exr.list)!==EDIT.xp0) patch.extra_phones=exr.list }
      if(EDIT.isAdmin){
               if($("#eDeal")){
          patch.deal=v("eDeal"); patch.property_type=v("eType");
@@ -7342,6 +7379,9 @@ function wire(){
  if($("#rptOv")) $("#rptOv").onclick=function(ev){ if(ev.target.id==="rptOv"){RPT.open=false;render()} };
  wireInquiry();
  // agency page / directory card of an agency whose owner hides the number: "message the agency" → the same request form
+ if($("#agCallB")||$("#agWaB")){ var _ax=agX(AGENCY||{}), _axl=$("#agWaB")||$("#agCallB");
+   if($("#agCallB")) $("#agCallB").onclick=function(e){ if(telList(_ax).length>1){ e.preventDefault(); phInline(this,_ax,"call",_axl) } };
+   if($("#agWaB")) $("#agWaB").onclick=function(e){ if(telList(_ax,1).length>1){ e.preventDefault(); phInline(this,_ax,"wa",_axl) } } }
  if($("#agInq")) $("#agInq").onclick=function(){ var a=AGENCY||{}; INQ={open:true,listing:null,toUser:a.user_id||null,ref:a.name||"",kind:"message",sent:false,msg:""}; render() };
  $$("[data-aginq]").forEach(function(b){ b.onclick=function(ev){ ev.stopPropagation(); ev.preventDefault(); var ag=(AGENCIES||[]).find(function(x){ return String(x.id)===String(b.dataset.aginq) })||{}; INQ={open:true,listing:null,toUser:b.dataset.aguser||ag.user_id||null,ref:ag.name||"",kind:"message",sent:false,msg:""}; render() } });
  if($("#rptSend")) $("#rptSend").onclick=async function(){
@@ -7393,6 +7433,8 @@ function wire(){
    LOADED.mine=true; loadMyListings().then(function(){render()}) }
 
  if(VIEW==="post"&&USER&&!NEW.done&&!needsVerify()){
+   // an agency: its profile numbers fill the form once (all of them), the chips above the number change that
+   if(USER.account_type==="agency"&&MYAGENCY===null&&!window._agLoading){ window._agLoading=true; loadMyAgency().then(function(){ window._agLoading=false; if(VIEW==="post") render() }) }
    fillGeo($("#pg"),$("#pa"),false);
    var syncForm=function(){
      // a rent-only type (serviced apartment) locks the deal to rent
@@ -8310,6 +8352,70 @@ function photoAddRpc(a){
 function m2Txt(x,pre){ return x.m2?(pre||"")+'<span class="ltr">'+x.m2+'</span> '+t("sqm"):"" }
 // «النشاط» (owner 2026-12-03): free text that follows the type in every title — «محل تجاري (صيدلية)». x.act is boundary-escaped already
 function typeNm(x){ var n=x&&D.TYPES[x.t]?D.TYPES[x.t][li()]:""; return n&&x.act?n+" ("+x.act+")":n }
+// 2026-12-16 extra numbers: a listing has its main number (tel / wa) and up to two more (xp = [{p,wa}], listings.extra_phones).
+// telList(x[,wa]) = the numbers a visitor may use; with more than one, the buttons open a small menu (listing page) or a sheet.
+function xpRows(a){ try{ if(typeof a==="string") a=JSON.parse(unesc(a)) }catch(e){ a=[] } return (Array.isArray(a)?a:[]).filter(function(o){ return o&&o.p }).slice(0,2).map(function(o){ return {p:String(o.p), wa:o.wa!==false&&o.wa!=="false", call:o.call!==false&&o.call!=="false"} }) }
+// each number says where it shows: under «واتساب» (wa) and/or under «اتصال / إظهار الرقم» (call; the main number always)
+function telList(x,wa){ if(!x||x.hidePhone) return []; var l=x.list||(x.tel?[{p:x.tel, wa:!!x.wa, call:true}].concat(x.xp||[]):[]); return l.filter(function(o){ return wa?o.wa:o.call!==false }) }
+// an agency's numbers as one list (agency page, and the picker on the post page): phone, a separate WhatsApp number, extras
+function agX(a){ a=a||{}; var l=[], seen={}; if(a.hide_phone) return {id:"ag"+a.id, list:l, waText:""};
+  var add=function(p,wa,call){ var d=String(p||"").replace(/\D/g,"").replace(/^00/,""); if(!d) return; if(/^0/.test(d)||d.length<=10) d=phoneCC()+d.replace(/^0+/,"");
+    if(seen[d]){ seen[d].wa=seen[d].wa||wa; seen[d].call=seen[d].call||call; return } seen[d]={p:"+"+d, wa:!!wa, call:!!call}; l.push(seen[d]) };
+  var wd=String(a.whatsapp||"").replace(/\D/g,""); add(a.phone, !wd, true); if(wd) add(a.whatsapp, true, false);
+  xpRows(a.extra_phones).forEach(function(o){ add(o.p, o.wa, o.call) });
+  return {id:"ag"+a.id, list:l, waText:""} }
+function waCtxOf(x){ return t("waHi")+" "+unesc(typeNm(x))+" "+x.m2+" "+t("sqm")+" — "+unesc(locLine(x))+" (BK-"+x.id+")" }
+function waTo(p,x){ var tx=x.waText!=null?x.waText:waCtxOf(x); return "https://wa.me/"+String(p).replace(/\D/g,"")+(tx?"?text="+encodeURIComponent(tx):"") }
+function phMenuHtml(x,kind){ var l=telList(x,kind==="wa"); return '<div class="phmenu'+(kind==="wa"?" wa":"")+'" data-lid="'+x.id+'"><div class="phm-h">'+GX(kind==="wa"?"xpPickWa":"xpPickCall")+'</div>'+
+  l.map(function(o){ var d=String(o.p).replace(/\D/g,""); return '<a class="phm-i" data-phk="'+kind+'" href="'+(kind==="wa"?esc(waTo(d,x)):"tel:+"+d)+'"'+(kind==="wa"?' target="_blank" rel="noopener"':'')+'><span class="phm-ic">'+(kind==="wa"?LICON.wa:LICON.phone)+'</span><span class="phm-n">+'+d+'</span></a>' }).join("")+'</div>' }
+// the open menu is page state (PHMENU), so a redraw of the listing page (similar listings, photos) keeps it open
+var PHMENU=null;
+function phAfter(x,bid){ return PHMENU&&String(PHMENU.id)===String(x.id)&&PHMENU.after===bid ? '<div class="phmenu-wrap" data-k="'+PHMENU.kind+'">'+phMenuHtml(x,PHMENU.kind)+'</div>' : "" }
+function phInline(btn,x,kind,afterEl){ var bid=afterEl?afterEl.id:btn.id, row=afterEl?afterEl.parentNode:(btn.closest(".lbtns")||btn.parentNode), old=row.querySelector(".phmenu-wrap"); if(old){ var same=old.dataset.k===kind&&PHMENU&&PHMENU.after===bid; old.remove(); PHMENU=null; if(same) return }
+  PHMENU={id:x.id, kind:kind, after:bid};
+  var w=document.createElement("div"); w.className="phmenu-wrap"; w.dataset.k=kind; w.innerHTML=phMenuHtml(x,kind); (afterEl||btn).insertAdjacentElement("afterend",w) }
+function phSheet(x,kind){ var o=document.getElementById("phSheet"); if(o) o.remove(); o=document.createElement("div"); o.id="phSheet"; o.className="phsheet-ov";
+  o.innerHTML='<div class="phsheet" role="dialog" aria-modal="true">'+phMenuHtml(x,kind)+'<button type="button" class="phs-x">'+GX("xpCancel")+'</button></div>';
+  o.addEventListener("click",function(e){ if(e.target===o||e.target.closest(".phs-x")) o.remove() }); document.body.appendChild(o) }
+if(!window._phmBound){ window._phmBound=true;
+  document.addEventListener("click",function(e){ var a=e.target.closest&&e.target.closest(".phm-i"); if(!a) return; var m=a.closest(".phmenu");
+    if(DB&&m&&/^\d+$/.test(m.dataset.lid||"")) DB.rpc("bk_contact",{p_listing:+m.dataset.lid,p_user:(USER&&USER.id)||null,p_kind:a.dataset.phk==="wa"?"whatsapp":"call"}).then(null,function(){});
+    var sh=document.getElementById("phSheet"); if(sh) setTimeout(function(){ sh.remove() },50) },true) }
+// the form rows: post page (k="p", NEW.xp) and edit page (k="e", EDIT.xp); kept in state so a redraw does not lose them
+// the post page for an agency with 2+ numbers: «كل الأرقام» (main + extras) or exactly one of them
+function agNums(){ if(!USER||USER.account_type!=="agency"||!MYAGENCY||!MYAGENCY.id) return []; return agX(Object.assign({},MYAGENCY,{phone:MYAGENCY.phone||USER.phone,hide_phone:false})).list }
+function xpPickHtml(){ var l=agNums(); if(l.length<2) return "";
+  // first time: «كل الأرقام» is filled in here, before the number box below is drawn (no second render)
+  if(NEW.agPick==null&&!(NEW.xp||[]).length){ NEW.agPick="all"; NEW.tel0=l[0].p; NEW.xp=xpToRows(l.slice(1,3)) }
+  var pk=NEW.agPick==null?"all":String(NEW.agPick);
+  return '<div class="hintx" style="margin:2px 0 0">'+GX("xpPickL")+'</div><div class="xppick" id="xpPick"><button type="button" data-xppk="all"'+(pk==="all"?' class="on"':'')+'>'+GX("xpAll")+'</button>'+
+    l.map(function(o,i){ return '<button type="button" data-xppk="'+i+'"'+(pk===String(i)?' class="on"':'')+'>'+esc(o.p)+'</button>' }).join("")+'</div>' }
+function xpPickApply(pk){ var l=agNums(); if(l.length<2) return; var main=pk==="all"?l[0]:l[+pk]; if(!main) return; NEW.agPick=pk; NEW.tel0=main.p;
+  NEW.xp=pk==="all"?xpToRows(l.slice(1,3)):[]; var w=$("#pWaok"); if(w) w.checked=!!main.wa; render();
+  var n=$("#ptel"); if(n) n.dispatchEvent(new Event("input",{bubbles:true})) }
+if(!window._xppBound){ window._xppBound=true; document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-xppk]"); if(!b) return; e.preventDefault(); xpPickApply(b.dataset.xppk) }) }
+function xpToRows(l){ return xpRows(l).map(function(o){ return {cc:ccOf(o.p), n:ccStrip(o.p), wa:o.wa, call:o.call} }) }
+function xpKey(rows){ return JSON.stringify(rows.map(function(o){ return {p:"+"+String(o.cc).replace(/\D/g,"")+String(o.n).replace(/\D/g,""), wa:!!o.wa, call:o.call!==false} })) }
+function xpState(k){ if(k==="p"){ NEW.xp=NEW.xp||[]; return NEW.xp }
+  if(k==="m"){ window.ADMXP=window.ADMXP||[]; return window.ADMXP }
+  if(k==="a"){ var ag=MYAGENCY||{}; if(!ACC.agXp||ACC.agXpFor!==(ag.id||"new")){ ACC.agXpFor=ag.id||"new"; ACC.agXp=xpToRows(ag.extra_phones); ACC.agXp0=xpKey(ACC.agXp) } return ACC.agXp }
+  if(!EDIT.xp||EDIT.xpFor!==EDIT.id){ var r=EDIT.row||{}; EDIT.xpFor=EDIT.id; EDIT.xp=xpToRows(r.xp); EDIT.xp0=xpKey(EDIT.xp) }
+  return EDIT.xp }
+function xpRowsHtml(k){ var st=xpState(k); return st.map(function(o,i){ return '<div class="xprow"><div class="pw pw-fit">'+ccSelect(k+"XpC"+i, o.cc||phoneCC())+'<input id="'+k+'XpN'+i+'" class="ltr" inputmode="tel" autocomplete="off" data-xpk="'+k+'" value="'+esc(o.n||"")+'"></div>'+
+    '<div class="xpopts"><label class="xpwa"><input type="checkbox" id="'+k+'XpK'+i+'" data-xpk="'+k+'"'+(o.call!==false?" checked":"")+'> '+GX("xpCall")+'</label><label class="xpwa"><input type="checkbox" id="'+k+'XpW'+i+'" data-xpk="'+k+'"'+(o.wa!==false?" checked":"")+'> '+GX("xpWa")+'</label><button type="button" class="xpdel" data-xpdel="'+k+'" data-xpi="'+i+'" aria-label="'+esc(GX("xpDel"))+'">✕</button></div></div>' }).join("")+
+    (st.length<2?'<button type="button" class="xpadd" data-xpadd="'+k+'">+ '+GX(st.length?"xpAdd2":"xpAdd")+'</button>':'')+(st.length?'<div class="hintx">'+GX(k==="a"||k==="m"?"xpAgHint":"xpHint")+'</div>':'') }
+function xpBoxHtml(k){ return '<div class="xpbox" id="'+k+'XpBox">'+xpRowsHtml(k)+'</div>' }
+function xpSync(k){ xpState(k).forEach(function(o,i){ var n=document.getElementById(k+"XpN"+i), c=document.getElementById(k+"XpC"+i), w=document.getElementById(k+"XpW"+i), q=document.getElementById(k+"XpK"+i); if(n) o.n=n.value; if(c) o.cc=c.value; if(w) o.wa=w.checked; if(q) o.call=q.checked }) }
+function xpRedraw(k){ var b=document.getElementById(k+"XpBox"); if(b) b.innerHTML=xpRowsHtml(k) }
+function xpCollect(k){ if(document.getElementById(k+"XpBox")) xpSync(k); var out=[], err="", bad=""; xpState(k).forEach(function(o,i){ var cc=String(o.cc||phoneCC()).replace(/\D/g,""), nat=phoneNat(cc,o.n); if(!nat) return;
+    var m=phoneLenMsg(cc,nat); if(m&&!err){ err=m; bad=k+"XpN"+i } if(!o.wa&&o.call===false&&!err){ err=GX("xpNone"); bad=k+"XpK"+i } out.push({p:"+"+cc+nat, wa:!!o.wa, call:o.call!==false}) }); return {list:out, err:err, bad:bad} }
+if(!window._xpBound){ window._xpBound=true;
+  document.addEventListener("click",function(e){ var a=e.target.closest&&e.target.closest("[data-xpadd],[data-xpdel]"); if(!a) return; e.preventDefault();
+    var k=a.dataset.xpadd||a.dataset.xpdel; xpSync(k); var st=xpState(k);
+    if(a.dataset.xpadd){ if(st.length<2) st.push({cc:phoneCC(), n:"", wa:true, call:true}); xpRedraw(k); var f=document.getElementById(k+"XpN"+(st.length-1)); if(f) f.focus() }
+    else { st.splice(+a.dataset.xpi,1); xpRedraw(k) } });
+  // capture phase, and on click too: a page that redraws on any click (the agency settings) must see the new tick first
+  ["input","change","click"].forEach(function(ev){ document.addEventListener(ev,function(e){ var k=e.target&&e.target.dataset&&e.target.dataset.xpk; if(k) xpSync(k); if(e.target&&/^[peam]XpC\d$/.test(e.target.id||"")) xpSync(e.target.id.charAt(0)) },true) }) }
 function fromRow(r){
   var txt = r.description || "";
   return {id:r.id, ref:r.ref, cc:r.country_code||"SY", g:r.governorate_ar, a:r.area_ar||"",
@@ -8333,7 +8439,7 @@ function fromRow(r){
     rentalPeriod:r.rental_period||null, featured:!!r.is_featured,
     am:r.amenities||[],
     photos:null,
-    tel:r.contact_phone||"", waok:r.accepts_whatsapp!==false, wa:r.accepts_whatsapp!==false && !r.owner_hide_phone, hidePhone:!!r.owner_hide_phone, negot:r.price_negotiable!==false,
+    tel:r.contact_phone||"", xp:xpRows(r.extra_phones), waok:r.accepts_whatsapp!==false, wa:r.accepts_whatsapp!==false && !r.owner_hide_phone, hidePhone:!!r.owner_hide_phone, negot:r.price_negotiable!==false,
     cover:r.cover_url||null,
     who:r.contact_name||r.owner_name||"",
     ds:[txt,txt,txt]};
@@ -8826,6 +8932,7 @@ async function loadMyListings(){
 }
 
 async function savePost(){
+  checkPost(); if(window._postNeed && window._postNeed.length){ NEW.tried=true; checkPost(); postJump(window._postNeed[0]); return }   // a press with a required field missing goes to it
   var val=function(id){var e=$("#"+id);return e?e.value:""};
   var btn=$("#pub"); btn.disabled=true; btn.textContent=t("saving");
   NEW.photoErr=""; NEW.okPhotos=0; NEW.tryPhotos=NEW.photos.length;
@@ -8892,6 +8999,7 @@ async function savePost(){
         return "+"+cc+d;
       })(),
       contact_name: fullName(USER)||null,
+      extra_phones: xpCollect("p").list,
       landmark: val("plm").trim().slice(0,90) || null,
       lease_months:   ($('input[name=dl]:checked')||{}).value==="rent" ? (parseInt(val("pLease"),10)||null) : null,
       advance_months: ($('input[name=dl]:checked')||{}).value==="rent" ? (parseInt(val("pAdv"),10)||null)   : null,
@@ -10725,6 +10833,20 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   priceMinMsg:{ar:"السعر أقل من الحد الأدنى ({min}$) — اكتب السعر الحقيقي",en:"The price is below the minimum (${min}) — enter the real price",fr:"Le prix est inférieur au minimum ({min} $) — saisissez le vrai prix"},
   navBack:{ar:"رجوع",en:"Back"},
   eTelL:{ar:"رقم التواصل لهذا الإعلان",en:"Contact number for this listing"},
+  xpCall:{ar:"اتصال",en:"Calls"},
+  xpNone:{ar:"اختر «اتصال» أو «واتساب» أو الاثنين لكل رقم",en:"Tick «Calls», «WhatsApp» or both for each number"},
+  xpAgL:{ar:"أرقام إضافية للمكتب",en:"More agency numbers"},
+  xpAgHint:{ar:"تظهر في صفحة المكتب، وتُعبّأ في كل إعلان جديد تنشره (وتستطيع اختيار رقم واحد منها للإعلان).",en:"Shown on the agency page and filled into each new listing (you can pick one of them for a listing)."},
+  xpPickL:{ar:"أي رقم يظهر في هذا الإعلان؟",en:"Which number does this listing show?"},
+  xpAll:{ar:"كل الأرقام",en:"All numbers"},
+  xpPickCall:{ar:"اختر الرقم للاتصال",en:"Choose a number to call"},
+  xpPickWa:{ar:"اختر الرقم للمراسلة على واتساب",en:"Choose a number for WhatsApp"},
+  xpCancel:{ar:"إلغاء",en:"Cancel"},
+  xpWa:{ar:"واتساب",en:"WhatsApp"},
+  xpDel:{ar:"احذف هذا الرقم",en:"Remove this number"},
+  xpAdd:{ar:"أضف رقماً آخر",en:"Add another number"},
+  xpAdd2:{ar:"أضف رقماً ثالثاً",en:"Add a third number"},
+  xpHint:{ar:"عند الضغط على «إظهار الرقم» أو «واتساب» يختار الزائر الرقم الذي يناسبه.",en:"When visitors tap «Show number» or «WhatsApp» they pick one of these numbers."},
   eTelHint:{ar:"الرقم الذي يتصل عليه الزوار ويراسلونه على واتساب لهذا الإعلان.",en:"The number visitors call or message on WhatsApp for this listing."},
   eTelHidden:{ar:"رقمك مخفي عن الزوار حسب إعداداتك؛ يصلك التواصل عبر الرسائل، ويُحفظ هذا الرقم للإعلان.",en:"Your number is hidden from visitors (your settings); this number is kept for the listing."},
   psyncQ:{ar:"لديك {n} إعلان برقم تواصل مختلف عن رقم حسابك. هل تريد وضع رقمك الحالي {p} عليها؟",en:"{n} of your listings show another number than your account's. Put your current number {p} on them?"},
@@ -11132,6 +11254,7 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   secTop:{ar:"إلى الأعلى",en:"Back to top"},
   priceOnRequest:{ar:"السعر عند التواصل",en:"Price on request",fr:"Prix sur demande"},
   areaSearchPH:{ar:"🔍 اكتب أول حروف الحي أو القرية…",en:"🔍 Type the first letters of the area…",fr:"🔍 Premières lettres du quartier…"},
+  fieldReq:{ar:"هذا الحقل مطلوب",en:"This field is required",fr:"Champ obligatoire"},
   areaFreeHint:{ar:"اختياري. لا تعرف اسم الحي أو لم تجده؟ اتركه فارغاً واكتب الشارع أو أقرب معلم في الحقل التالي.",en:"Optional. Don't know the area or can't find it? Leave it empty and write the street or nearest landmark in the next field.",fr:"Facultatif. Quartier inconnu ou introuvable ? Laissez vide et écrivez la rue ou le repère le plus proche dans le champ suivant."},
   areaMoved:{ar:"«{x}» غير موجودة في قائمتنا — نقلناها إلى حقل «أقرب معلم أو شارع» وستظهر في عنوان إعلانك.",en:"«{x}» is not in our list — we moved it to the landmark / street field and it will show in your listing's title.",fr:"«{x}» n'est pas dans notre liste — déplacé dans le champ « rue / repère » ; il apparaîtra dans le titre de l'annonce."},
   lmFreePH:{ar:"مثال: خلف جامع الرحمن، شارع النيل",en:"e.g. behind Al-Rahman mosque, Nile St.",fr:"ex. derrière la mosquée Al-Rahman"},

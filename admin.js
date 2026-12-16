@@ -362,16 +362,18 @@ async function admAgencyEdit(o){
   ov.querySelector(".admdm-x").onclick=async function(){ if(dirty() && !(await admAsk(GX("dlgDiscardQ")))) return; close() };
   var body=ov.querySelector(".admdm-b"), uid=o.user_id||"", a={}, logoUrl=null;
   var members=((ADM.data&&ADM.data.users)||[]).filter(function(u){ return u.role!=="admin" });
-  var load=async function(){ if(!uid){ a={}; return } var r=await DB.rpc("bk_admin_agency_get",{p_token:ADM.token,p_user:uid}); a=(r&&r.data)||{}; if(r&&r.error) throw r.error; logoUrl=a.avatar_url||null };
+  var load=async function(){ if(!uid){ a={}; return } var r=await DB.rpc("bk_admin_agency_get",{p_token:ADM.token,p_user:uid}); a=(r&&r.data)||{}; if(r&&r.error) throw r.error; logoUrl=a.avatar_url||null; window.ADMXP=typeof xpToRows==="function"?xpToRows(a.extra_phones):[] };
   var draw=function(){
     var govs=Object.keys(D.GEO), selG=a.gov_names||[], selA=a.area_names||[], specs=a.specialties||[];
     var areaOpts=selG.reduce(function(acc,g){ return acc.concat((D.GEO[g]||[]).map(function(x){ return [g,x] })) },[]);
     var logo=logoUrl||(uid?(members.filter(function(u){ return u.id===uid })[0]||{}).avatar_url:null);
-    body.innerHTML=(uid?'':'<div class="fl"><label>'+GX("agPickMember")+'</label><select id="agmUser"><option value="">—</option>'+members.map(function(u){ return '<option value="'+u.id+'">'+esc(((u.name||"")+" "+(u.family_name||"")).trim())+' · '+esc(u.member_no||"")+' · '+esc(u.phone||"")+'</option>' }).join("")+'</select></div>')+
+    body.innerHTML=(uid?'':'<div class="fl"><label>'+GX("agPickMember")+'</label><input id="agmUserQ" type="search" dir="auto" class="agq" placeholder="'+esc(GX("agPickSearch"))+'" autocomplete="off" data-allow-autofill>'+
+      '<div id="agmUList" style="display:flex;flex-direction:column;gap:4px;margin-top:8px;max-height:52vh;overflow:auto"></div></div>')+
       (uid?'<div class="hintx" style="margin-bottom:8px">'+(a.id?GX("agEditExisting").replace("{s}",GX("st_"+(a.status||"pending"))):GX("agEditNew"))+'</div>'+
       '<div class="aclogo">'+avatar(logo,a.name||o.name||"?",64,"big")+'<div class="aclogo-t"><b>'+GX("accLogo")+'</b><div class="aclogo-b"><button type="button" class="ab" id="agmLogoPick">'+t("uploadPhoto")+'</button><input type="file" id="agmLogoFile" accept="image/*" hidden><span class="hintx" id="agmLogoMsg"></span></div></div></div>'+
       '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input id="agName" data-allow-autofill value="'+escOnce(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input id="agPhone" class="ltr" data-allow-autofill value="'+escOnce(a.phone||"")+'"></div></div>'+
       '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input id="agWa" class="ltr" data-allow-autofill value="'+escOnce(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input id="agEmail" class="ltr" data-allow-autofill value="'+escOnce(a.email||"")+'"></div></div>'+
+      (typeof xpBoxHtml==="function"?'<div class="fl"><label>'+GX("xpAgL")+'</label>'+xpBoxHtml("m")+'</div>':'')+
       '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input id="agWeb" class="ltr" data-allow-autofill value="'+escOnce(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input id="agAddress" data-allow-autofill value="'+escOnce(a.address||"")+'"></div></div>'+
       (typeof socFieldsHtml==="function"?socFieldsHtml(a):'')+   // 2026-12-15: Facebook / Instagram, same box as the agency's own form
       '<div class="fl"><label>'+GX("f_agDesc")+'</label><textarea id="agDesc" maxlength="2000" rows="6" data-allow-autofill>'+escOnce(a.description||"")+'</textarea></div>'+
@@ -382,7 +384,18 @@ async function admAgencyEdit(o){
       '<div class="row"><div class="fl"><label>'+t("status")+'</label><select id="agmStatus">'+["approved","pending","hidden"].map(function(s){ return '<option value="'+s+'"'+((a.status||"approved")===s?' selected':'')+'>'+GX("st_"+s)+'</option>' }).join("")+'</select></div></div>'+
       '<div class="xactions"><button type="button" class="ab ok" id="agmSave">'+t("saveChanges")+'</button><span class="xmsg" id="agmMsg"></span></div>':'');
     if(typeof socWire==="function") socWire();
-    if($("#agmUser")) $("#agmUser").onchange=async function(){ uid=this.value; o.name=(this.options[this.selectedIndex]||{}).text||""; try{ await load(); draw() }catch(e){ admToast(e.message||"error","bad") } };
+    // 2026-12-16 owner: "put a search field to find a user by name or phone number"
+    if($("#agmUserQ")){ var nd=function(x){ return String(x||"").replace(/[٠-٩]/g,function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d) }).replace(/[۰-۹]/g,function(d){ return "۰۱۲۳۴۵۶۷۸۹".indexOf(d) }) };
+      var uLabel=function(u){ return ((u.name||"")+" "+(u.family_name||"")).trim() };
+      var uList=function(){ var raw=$("#agmUserQ").value, q=agNorm(nd(raw)), qd=nd(raw).replace(/\D/g,"").replace(/^0+/,""), box=$("#agmUList");
+        var hit=members.filter(function(u){ if(!q) return true; var dg=String(u.phone||"").replace(/\D/g,"");
+          return agNorm(uLabel(u)+" "+(u.member_no||"")).indexOf(q)>-1 || (qd.length>=3&&dg.indexOf(qd)>-1) });
+        box.innerHTML=hit.slice(0,40).map(function(u){ return '<button type="button" class="ab" data-agmu="'+esc(u.id)+'" style="display:flex;justify-content:space-between;gap:10px;width:100%;text-align:start;padding:10px 12px">'+
+            '<span>'+esc(uLabel(u)||"—")+' <small style="color:var(--grey)">'+esc(u.member_no||"")+'</small></span><span class="ltr" style="color:var(--grey)">'+esc(u.phone||"")+'</span></button>' }).join("")+
+          (hit.length?(hit.length>40?'<div class="hintx">'+GX("agPickMore").replace("{n}",hit.length-40)+'</div>':''):'<div class="hintx">'+GX("agPickNone")+'</div>');
+        $$("#agmUList [data-agmu]").forEach(function(b){ b.onclick=async function(){ var u=members.filter(function(x){ return String(x.id)===this.dataset.agmu },this)[0]||{}; uid=u.id; o.name=uLabel(u);
+          try{ await load(); draw() }catch(e){ admToast(e.message||"error","bad") } } }) };
+      $("#agmUserQ").oninput=uList; uList(); try{ $("#agmUserQ").focus() }catch(e){} }
     var countAreas=function(){ var n=$("#agmAreaN"); if(n) n.textContent=$$("#admDm [data-agarea2].on").length };
     $$("#admDm [data-agspec],#admDm [data-agarea2]").forEach(function(b){ b.onclick=function(){ this.classList.toggle("on"); countAreas() } });
     // type to filter the area pills (selected ones always stay visible); Enter picks the single remaining match
@@ -398,9 +411,11 @@ async function admAgencyEdit(o){
       var socOn=!!$("#agFb")&&typeof socUrl==="function", fbU=socOn?socUrl("fb",a.facebook_url):"", igU=socOn?socUrl("ig",a.instagram_url):"";
       var socBad=socOn&&String(a.facebook_url||"").trim()&&!fbU?"agFb":socOn&&String(a.instagram_url||"").trim()&&!igU?"agIg":"";
       if(socBad){ m.style.color="var(--danger)"; m.textContent=GX(socBad==="agFb"?"agFbBad":"agIgBad"); try{ $("#"+socBad).focus() }catch(e){} return }
+      var axr=(typeof xpCollect==="function"&&$("#mXpBox"))?xpCollect("m"):null;
+      if(axr&&axr.err){ m.style.color="var(--danger)"; m.textContent=axr.err; try{ $("#"+axr.bad).focus() }catch(e){} return }
       this.disabled=true; m.style.color=""; m.textContent=t("saving");
       try{ var patch={name:a.name,description:a.description,phone:a.phone,whatsapp:a.whatsapp,email:a.email,website:a.website,address:a.address,gov_names:a.gov_names,area_names:a.area_names,specialties:a.specialties,status:a.status,contact_person:a.contact_person||""}; if(a._newLogo) patch.avatar_url=a._newLogo;
-        if(socOn){ patch.facebook_url=fbU; patch.instagram_url=igU }
+        if(socOn){ patch.facebook_url=fbU; patch.instagram_url=igU } if(axr) patch.extra_phones=axr.list;
         var r=await DB.rpc("bk_admin_agency_save",{p_token:ADM.token,p_user:uid,p_patch:patch}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="noname"?GX("f_agName"):d.error==="badfb"?GX("agFbBad"):d.error==="badig"?GX("agIgBad"):d.error);
         admToast(GX("agSavedAdmin")); close(); ADM._agLoaded=false; AGENCIES=null; ADM_AG=null; ADM._agOwn=false; adminLoad() }
       catch(e){ this.disabled=false; m.style.color="var(--danger)"; m.textContent=e.message||"error" } };
@@ -5304,6 +5319,9 @@ function ikChatsWire(){
 Object.assign(GX_T,{
   // 2026-12-16 extra listing numbers
   ik_f_xp:{ar:"أرقام إضافية (تُقرأ من الرسالة إن تُركت فارغة)",en:"Extra numbers (read from the message if empty)",de:"Weitere Nummern (sonst aus der Nachricht)"},
+  agPickSearch:{ar:"ابحث بالاسم أو رقم الهاتف أو رقم العضوية",en:"Search by name, phone or member number",de:"Nach Name, Telefon oder Mitgliedsnummer suchen"},
+  agPickNone:{ar:"لا يوجد عضو بهذا البحث",en:"No member matches",de:"Kein Mitglied gefunden"},
+  agPickMore:{ar:"و{n} آخرون — اكتب أكثر لتضييق البحث",en:"and {n} more — type more to narrow it",de:"und {n} weitere — weiter tippen zum Eingrenzen"},
   lfXp:{ar:"أرقام إضافية",en:"Extra numbers",de:"Weitere Nummern"},
   desc_bot_chats:{ar:"محادثات رقم بلكون على واتساب. اقرأ وردّ، أو تولَّ المحادثة ليسكت البوت مع هذا الرقم.",en:"Balkoun's WhatsApp chats. Read and reply, or take a chat over so the bot stays quiet with that number.",de:"Balkouns WhatsApp-Chats. Lesen und antworten oder übernehmen, damit der Bot schweigt."},
   desc_intake:{ar:"إعلانات وصلت برسالة (واتساب، تيليغرام، أو نص ملصوق في الموقع) وقرأها البوت. راجعها وانشرها من هنا.",en:"Listings that arrived by message (WhatsApp, Telegram or text pasted on the site), read by the bot. Review and publish them here.",de:"Per Nachricht eingegangene Anzeigen, vom Bot gelesen. Hier prüfen und veröffentlichen."},
@@ -5921,7 +5939,7 @@ function admListingDrawer(l,ls){
       (cond?'<dt>'+GX("ik_f_cond")+'</dt><dd>'+esc(cond)+'</dd>':'')+
       '<dt>'+GX("lfPlace")+'</dt><dd>'+esc([l.gov,l.area].filter(Boolean).join(" – ")||"—")+'</dd>'+
       (function(){ var ou=ownUser(l.poster_id), op=(ou&&ou.phone)||l.poster_phone||""; return l.contact_phone&&String(l.contact_phone).replace(/\D/g,"")!==String(op).replace(/\D/g,"")?'<dt>'+GX("lfPhone")+'</dt><dd class="ltr">'+esc(l.contact_phone)+'</dd>':'' })()+
-      (Array.isArray(l.extra_phones)&&l.extra_phones.length?'<dt>'+GX("lfXp")+'</dt><dd class="ltr">'+l.extra_phones.map(function(o){ return esc(String(o&&o.p||''))+(o&&o.wa?' · WhatsApp':'') }).join('<br>')+'</dd>':'')+
+      (Array.isArray(l.extra_phones)&&l.extra_phones.length?'<dt>'+GX("lfXp")+'</dt><dd class="ltr">'+l.extra_phones.map(function(o){ return esc(String(o&&o.p||''))+' · '+[o&&o.call!==false?GX("xpCall"):"",o&&o.wa?"WhatsApp":""].filter(Boolean).join(" + ") }).join('<br>')+'</dd>':'')+
       '<dt>'+t("photos")+'</dt><dd class="ltr">'+(l.photos||0)+'</dd>'+
       '<dt>'+GX("lfCreated")+'</dt><dd><span class="ltr">'+admWhen(l.created_at)+'</span></dd>'+
     '</dl>'+

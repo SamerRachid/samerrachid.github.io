@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-xtzVYPw4tMogGTb+pp8IfEFK1gYtzBpIUid217eD768=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-sJ2m7oRU+PQvu+BxyDdM+UOad52mUC8bqUVl/8TEwHc=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -5191,6 +5191,9 @@ html.adm-dark .adm .hs-ver>i{background:hsla(220,8%,26%,1)}
 .phm-h{font-size:12.5px;color:var(--grey);padding:10px 14px 6px}
 .phm-i{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-size:16px;font-weight:700}
 .phm-i:hover{background:rgba(196,136,31,.10)}
+/* the agency page styles its links as round buttons: the list items stay list rows there */
+.agcontact .phmenu a.phm-i{display:flex;flex:none;width:auto;justify-content:flex-start;white-space:nowrap;border:0;border-top:1px solid var(--line);border-radius:0;padding:12px 14px;margin:0;background:transparent;color:inherit}
+.agcontact .phmenu a.phm-i:hover{background:rgba(196,136,31,.10)}
 .phm-n{flex:1;direction:ltr;unicode-bidi:isolate;text-align:right}
 [dir=ltr] .phm-n{text-align:left}
 .phm-ic{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;border:1px solid var(--line)}
@@ -5202,7 +5205,10 @@ html.adm-dark .adm .hs-ver>i{background:hsla(220,8%,26%,1)}
 @media(min-width:701px){.phsheet-ov{align-items:center}.phsheet{border-radius:18px;padding-bottom:14px}}
 .phs-x{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
 .xpbox{display:flex;flex-direction:column;gap:8px;margin-top:8px}
-.xprow{display:flex;align-items:center;gap:8px}.xprow .pw{flex:1;min-width:0}
+.xprow{display:flex;flex-direction:column;gap:6px;padding:8px;border:1px solid var(--line);border-radius:12px}.xprow .pw{width:100%;min-width:0}
+.xpopts{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding:0 2px}.xpopts .xpdel{margin-inline-start:auto}
+.xppick{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 8px}.xppick button{border:1px solid var(--line);background:transparent;color:inherit;border-radius:999px;padding:7px 12px;font:inherit;font-size:13px;cursor:pointer;direction:ltr}
+.xppick button.on{border-color:var(--gold,#C4881F);background:rgba(196,136,31,.14);color:var(--gold,#C4881F);font-weight:700}
 .xpwa{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap;cursor:pointer}
 .xpdel{border:0;background:transparent;color:var(--danger,#c0392b);font:inherit;font-weight:800;font-size:15px;padding:6px 4px;cursor:pointer}
 .xpadd{align-self:flex-start;border:1.5px dashed var(--gold,#C4881F);background:transparent;color:var(--gold,#C4881F);border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
@@ -7940,8 +7946,9 @@ function post(){
    'style="background:var(--page);color:var(--grey);cursor:not-allowed">'+
    '<div class="hintx">'+t("nameFromAccount")+'</div></div></div>'+
   '<div class="row"><div class="fl"><label class="req">'+t("tel")+'</label>'+
-   '<div class="pw">'+ccSelect("pcc", USER&&USER.phone?ccOf(USER.phone):phoneCC())+
-   '<input id="ptel" autocomplete="off" placeholder="" value="'+(USER&&USER.phone?ccStrip(USER.phone):"")+'"></div>'+
+   xpPickHtml()+
+   '<div class="pw">'+ccSelect("pcc", NEW.tel0?ccOf(NEW.tel0):USER&&USER.phone?ccOf(USER.phone):phoneCC())+
+   '<input id="ptel" autocomplete="off" placeholder="" value="'+(NEW.tel0?ccStrip(NEW.tel0):USER&&USER.phone?ccStrip(USER.phone):"")+'"></div>'+
    '<div class="hintx">'+t("telFromAccount")+'</div>'+
    '<div class="hintx ltr" id="telPreview" style="font-weight:600;color:var(--ok);direction:ltr;text-align:start"></div>'+
    xpBoxHtml("p")+
@@ -8740,6 +8747,7 @@ function agencyFormFields(){
   var areaOpts=selG.reduce(function(acc,g){ return acc.concat((D.GEO[g]||[]).map(function(x){ return [g,x] })) },[]);
   return '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input data-allow-autofill id="agName" value="'+esc(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input data-allow-autofill id="agPhone" class="ltr" value="'+esc(a.phone||USER.phone||"")+'"></div></div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input data-allow-autofill id="agWa" class="ltr" value="'+esc(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input data-allow-autofill id="agEmail" class="ltr" value="'+esc(a.email||"")+'"></div></div>'+
+    '<div class="fl"><label>'+GX("xpAgL")+'</label>'+xpBoxHtml("a")+'</div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input data-allow-autofill id="agWeb" class="ltr" value="'+esc(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input data-allow-autofill id="agAddress" value="'+esc(a.address||"")+'"></div></div>'+
     socFieldsHtml(a)+
     '<div class="fl"><label>'+GX("f_agDesc")+'</label><textarea id="agDesc" maxlength="2000" rows="6">'+esc(a.description||"")+'</textarea><div class="hintx">'+GX("bioLimitHint").replace("{n}","2000")+'</div></div>'+
@@ -10099,7 +10107,7 @@ function agencyPage(id){
   if(a.country_code && a.country_code!==COUNTRY){ var gate=itemCountryGate(a.country_code); if(gate) return gate }
   if(a.missing) return '<div class="wrap" style="max-width:520px;padding:56px 18px 80px"><div class="done2"><b style="font-size:18px">'+t("notFound")+'</b><div style="margin-top:18px"><button class="btn-n" data-go="agencies">'+GX("agDirShort")+'</button></div></div></div>';
   var mine=srvOn() ? srvList(SRV.ag, String(a.user_id), {uid:a.user_id}, "recent", 200, /^agency:/) : D.LIST.filter(function(x){ return x.uid===a.user_id && (!x.status||x.status==="live") });
-  var wa=(a.whatsapp||a.phone||"").replace(/\D/g,"");
+  var wa=(a.whatsapp||a.phone||"").replace(/\D/g,""), AX=agX(a);
   var rv=a.reviews||{avg:null,count:0,list:[]}, isSelf=!!(USER&&USER.id===a.user_id);
   BYUSER=BYUSER||{}; BYUSER.id=a.user_id;   // the rate box targets the account behind the agency
   return '<div class="crumb"><div class="wrap"><a data-go="home">'+t("home")+'</a><i>›</i><a data-go="agencies">'+GX("agDirShort")+'</a><i>›</i>'+esc(a.name)+'</div></div>'+
@@ -10111,7 +10119,7 @@ function agencyPage(id){
       (a.address?'<div class="pl">'+esc(a.address)+'</div>':'')+(a.member_since?'<div class="pl">'+GX("agSince").replace("{y}",'<span class="ltr">'+new Date(a.member_since).getFullYear()+'</span>')+'</div>':'')+
       (a.description?'<p class="bio">'+esc(a.description)+'</p>':'')+'</div>'+
      '<div class="profstats"><div><b class="ltr">'+(a.live||0)+'</b><span>'+t("liveAds")+'</span></div><div><b class="ltr">'+(a.closed||0)+'</b><span>'+t("soldAds")+'</span></div><div><b class="ltr">'+((a.area_names||[]).length)+'</b><span>'+GX("f_agAreas")+'</span></div></div></div>'+
-    '<div class="agcontact">'+(a.hide_phone?'<a class="btn-n" id="agInq" style="cursor:pointer">'+MI.msgs+GX("hpMessageAg")+'</a>':'')+(a.phone?'<a class="btn-n" href="tel:'+esc(a.phone)+'">'+MI.phone+GX("agCall")+'</a>':'')+(wa?'<a class="btn-n wa" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">'+MI.msgs+GX("agWa")+'</a>':'')+
+    '<div class="agcontact">'+(a.hide_phone?'<a class="btn-n" id="agInq" style="cursor:pointer">'+MI.msgs+GX("hpMessageAg")+'</a>':'')+(a.phone?'<a class="btn-n" id="agCallB" href="tel:'+esc(a.phone)+'">'+MI.phone+GX("agCall")+'</a>'+(wa?'':phAfter(AX,"agCallB")):'')+(wa?'<a class="btn-n wa" id="agWaB" href="https://wa.me/'+wa+'" target="_blank" rel="noopener">'+MI.msgs+GX("agWa")+'</a>'+phAfter(AX,"agWaB"):'')+
       (a.email?'<a class="gh" href="mailto:'+esc(a.email)+'">'+MI.mail+GX("agEmail")+'</a>':'')+(a.website&&safeUrl(a.website)?'<a class="gh" href="'+esc(safeUrl(a.website))+'" target="_blank" rel="noopener">'+MI.about+GX("agWeb")+'</a>':'')+socBtns(a,"gh")+
       (isSelf&&!socUrl("fb",unesc(a.facebook_url))&&!socUrl("ig",unesc(a.instagram_url))?'<a class="gh agsocadd" data-go="agencyform" data-socfocus>'+SOC_ICO.fb+SOC_ICO.ig+'<span>'+GX("agSocAdd")+'</span></a>':'')+
       '<a class="gh" href="/agency/'+a.id+'/" role="button" data-agshare="'+a.id+'" data-agname="'+esc(a.name||"")+'">'+LICON.share+'<span>'+GX("agShare")+'</span></a>'+
@@ -10988,14 +10996,17 @@ function wireAgencies(){
     $$("[data-agspec],[data-agarea2]").forEach(function(b){ b.onclick=function(){ this.classList.toggle("on") } });
     if($("#agAreaQ")) $("#agAreaQ").oninput=function(){ var q=agNorm(this.value); $$("[data-agarea2]").forEach(function(b){ b.style.display=(!q||b.classList.contains("on")||agNorm(b.textContent).indexOf(q)>-1||agNorm(b.dataset.agarea2).indexOf(q)>-1)?"":"none" }) };
     $$("[data-aggov]").forEach(function(b){ b.onclick=function(){ this.classList.toggle("on"); collectAg(); render() } });
-    if($("#agSave")) $("#agSave").onclick=async function(){ collectAg(); var m=$("#agMsg"), a=MYAGENCY;
+    if($("#agSave")) $("#agSave").onclick=async function(){ collectAg(); var m=$("#agMsg"), a=MYAGENCY, axr=xpCollect("a");
+      if(axr.err){ if(m){ m.style.color="var(--danger)"; m.textContent=axr.err } var xb=$("#"+axr.bad); if(xb){ try{ xb.focus() }catch(e){} } return }
       if(!a.name||!a.name.trim()){ if(m){ m.style.color="var(--danger)"; m.textContent=GX("f_agName") } return }
       var fbU=socUrl("fb",a.facebook_url), igU=socUrl("ig",a.instagram_url), socBad=(a.facebook_url||"").trim()&&!fbU ? "agFb" : (a.instagram_url||"").trim()&&!igU ? "agIg" : "";
       if(socBad){ if(m){ m.style.color="var(--danger)"; m.textContent=GX(socBad==="agFb"?"agFbBad":"agIgBad") } var sb=$("#"+socBad); if(sb){ try{ sb.focus() }catch(e){} } return }
       this.disabled=true;
       ACC.agJustCreated=false;
       try{ var r=await DB.rpc("bk_agency_save",{p_token:USER.token||null,p_name:a.name,p_description:a.description||null,p_phone:a.phone||null,p_whatsapp:a.whatsapp||null,p_email:a.email||null,p_website:a.website||null,p_facebook:fbU,p_instagram:igU,p_address:a.address||null,p_govs:a.gov_names||[],p_areas:a.area_names||[],p_specialties:a.specialties||[],p_contact_person:a.contact_person||null});
-        if(r.error) throw r.error; MYAGENCY=r.data||a; AGENCIES=null; if(USER&&USER.account_type!=="agency"){ USER.account_type="agency"; saveSession(USER) } render(); var m2=$("#agMsg"); if(m2){ m2.style.color="var(--ok)"; m2.textContent = MYAGENCY.status==="approved" ? GX("agSavedOk") : GX("agSaved") } }
+        if(r.error) throw r.error; MYAGENCY=r.data||a;
+        if(JSON.stringify(axr.list)!==ACC.agXp0){ var xr=await DB.rpc("bk_agency_set_phones",{p_token:USER.token||null,p_list:axr.list}); if(xr.error) throw xr.error; MYAGENCY.extra_phones=xr.data||[] }
+        ACC.agXp=null; AGENCIES=null; if(USER&&USER.account_type!=="agency"){ USER.account_type="agency"; saveSession(USER) } render(); var m2=$("#agMsg"); if(m2){ m2.style.color="var(--ok)"; m2.textContent = MYAGENCY.status==="approved" ? GX("agSavedOk") : GX("agSaved") } }
       catch(e){ if(m){ m.style.color="var(--danger)"; m.textContent=e.message||"error" } this.disabled=false } };
   }
 }
@@ -12584,6 +12595,9 @@ function wire(){
  if($("#rptOv")) $("#rptOv").onclick=function(ev){ if(ev.target.id==="rptOv"){RPT.open=false;render()} };
  wireInquiry();
  // agency page / directory card of an agency whose owner hides the number: "message the agency" → the same request form
+ if($("#agCallB")||$("#agWaB")){ var _ax=agX(AGENCY||{}), _axl=$("#agWaB")||$("#agCallB");
+   if($("#agCallB")) $("#agCallB").onclick=function(e){ if(telList(_ax).length>1){ e.preventDefault(); phInline(this,_ax,"call",_axl) } };
+   if($("#agWaB")) $("#agWaB").onclick=function(e){ if(telList(_ax,1).length>1){ e.preventDefault(); phInline(this,_ax,"wa",_axl) } } }
  if($("#agInq")) $("#agInq").onclick=function(){ var a=AGENCY||{}; INQ={open:true,listing:null,toUser:a.user_id||null,ref:a.name||"",kind:"message",sent:false,msg:""}; render() };
  $$("[data-aginq]").forEach(function(b){ b.onclick=function(ev){ ev.stopPropagation(); ev.preventDefault(); var ag=(AGENCIES||[]).find(function(x){ return String(x.id)===String(b.dataset.aginq) })||{}; INQ={open:true,listing:null,toUser:b.dataset.aguser||ag.user_id||null,ref:ag.name||"",kind:"message",sent:false,msg:""}; render() } });
  if($("#rptSend")) $("#rptSend").onclick=async function(){
@@ -12635,6 +12649,8 @@ function wire(){
    LOADED.mine=true; loadMyListings().then(function(){render()}) }
 
  if(VIEW==="post"&&USER&&!NEW.done&&!needsVerify()){
+   // an agency: its profile numbers fill the form once (all of them), the chips above the number change that
+   if(USER.account_type==="agency"&&MYAGENCY===null&&!window._agLoading){ window._agLoading=true; loadMyAgency().then(function(){ window._agLoading=false; if(VIEW==="post") render() }) }
    fillGeo($("#pg"),$("#pa"),false);
    var syncForm=function(){
      // a rent-only type (serviced apartment) locks the deal to rent
@@ -13554,44 +13570,68 @@ function m2Txt(x,pre){ return x.m2?(pre||"")+'<span class="ltr">'+x.m2+'</span> 
 function typeNm(x){ var n=x&&D.TYPES[x.t]?D.TYPES[x.t][li()]:""; return n&&x.act?n+" ("+x.act+")":n }
 // 2026-12-16 extra numbers: a listing has its main number (tel / wa) and up to two more (xp = [{p,wa}], listings.extra_phones).
 // telList(x[,wa]) = the numbers a visitor may use; with more than one, the buttons open a small menu (listing page) or a sheet.
-function xpRows(a){ try{ if(typeof a==="string") a=JSON.parse(unesc(a)) }catch(e){ a=[] } return (Array.isArray(a)?a:[]).filter(function(o){ return o&&o.p }).slice(0,2).map(function(o){ return {p:String(o.p), wa:o.wa!==false&&o.wa!=="false"} }) }
-function telList(x,wa){ if(!x||x.hidePhone||!x.tel) return []; var l=[{p:x.tel, wa:!!x.wa}].concat(x.xp||[]); return wa?l.filter(function(o){ return o.wa }):l }
+function xpRows(a){ try{ if(typeof a==="string") a=JSON.parse(unesc(a)) }catch(e){ a=[] } return (Array.isArray(a)?a:[]).filter(function(o){ return o&&o.p }).slice(0,2).map(function(o){ return {p:String(o.p), wa:o.wa!==false&&o.wa!=="false", call:o.call!==false&&o.call!=="false"} }) }
+// each number says where it shows: under «واتساب» (wa) and/or under «اتصال / إظهار الرقم» (call; the main number always)
+function telList(x,wa){ if(!x||x.hidePhone) return []; var l=x.list||(x.tel?[{p:x.tel, wa:!!x.wa, call:true}].concat(x.xp||[]):[]); return l.filter(function(o){ return wa?o.wa:o.call!==false }) }
+// an agency's numbers as one list (agency page, and the picker on the post page): phone, a separate WhatsApp number, extras
+function agX(a){ a=a||{}; var l=[], seen={}; if(a.hide_phone) return {id:"ag"+a.id, list:l, waText:""};
+  var add=function(p,wa,call){ var d=String(p||"").replace(/\D/g,"").replace(/^00/,""); if(!d) return; if(/^0/.test(d)||d.length<=10) d=phoneCC()+d.replace(/^0+/,"");
+    if(seen[d]){ seen[d].wa=seen[d].wa||wa; seen[d].call=seen[d].call||call; return } seen[d]={p:"+"+d, wa:!!wa, call:!!call}; l.push(seen[d]) };
+  var wd=String(a.whatsapp||"").replace(/\D/g,""); add(a.phone, !wd, true); if(wd) add(a.whatsapp, true, false);
+  xpRows(a.extra_phones).forEach(function(o){ add(o.p, o.wa, o.call) });
+  return {id:"ag"+a.id, list:l, waText:""} }
 function waCtxOf(x){ return t("waHi")+" "+unesc(typeNm(x))+" "+x.m2+" "+t("sqm")+" — "+unesc(locLine(x))+" (BK-"+x.id+")" }
-function waTo(p,x){ return "https://wa.me/"+String(p).replace(/\D/g,"")+"?text="+encodeURIComponent(waCtxOf(x)) }
+function waTo(p,x){ var tx=x.waText!=null?x.waText:waCtxOf(x); return "https://wa.me/"+String(p).replace(/\D/g,"")+(tx?"?text="+encodeURIComponent(tx):"") }
 function phMenuHtml(x,kind){ var l=telList(x,kind==="wa"); return '<div class="phmenu'+(kind==="wa"?" wa":"")+'" data-lid="'+x.id+'"><div class="phm-h">'+GX(kind==="wa"?"xpPickWa":"xpPickCall")+'</div>'+
   l.map(function(o){ var d=String(o.p).replace(/\D/g,""); return '<a class="phm-i" data-phk="'+kind+'" href="'+(kind==="wa"?esc(waTo(d,x)):"tel:+"+d)+'"'+(kind==="wa"?' target="_blank" rel="noopener"':'')+'><span class="phm-ic">'+(kind==="wa"?LICON.wa:LICON.phone)+'</span><span class="phm-n">+'+d+'</span></a>' }).join("")+'</div>' }
 // the open menu is page state (PHMENU), so a redraw of the listing page (similar listings, photos) keeps it open
 var PHMENU=null;
 function phAfter(x,bid){ return PHMENU&&String(PHMENU.id)===String(x.id)&&PHMENU.after===bid ? '<div class="phmenu-wrap" data-k="'+PHMENU.kind+'">'+phMenuHtml(x,PHMENU.kind)+'</div>' : "" }
-function phInline(btn,x,kind){ var row=btn.closest(".lbtns")||btn.parentNode, old=row.querySelector(".phmenu-wrap"); if(old){ var same=old.dataset.k===kind&&PHMENU&&PHMENU.after===btn.id; old.remove(); PHMENU=null; if(same) return }
-  PHMENU={id:x.id, kind:kind, after:btn.id};
-  var w=document.createElement("div"); w.className="phmenu-wrap"; w.dataset.k=kind; w.innerHTML=phMenuHtml(x,kind); btn.insertAdjacentElement("afterend",w) }
+function phInline(btn,x,kind,afterEl){ var bid=afterEl?afterEl.id:btn.id, row=afterEl?afterEl.parentNode:(btn.closest(".lbtns")||btn.parentNode), old=row.querySelector(".phmenu-wrap"); if(old){ var same=old.dataset.k===kind&&PHMENU&&PHMENU.after===bid; old.remove(); PHMENU=null; if(same) return }
+  PHMENU={id:x.id, kind:kind, after:bid};
+  var w=document.createElement("div"); w.className="phmenu-wrap"; w.dataset.k=kind; w.innerHTML=phMenuHtml(x,kind); (afterEl||btn).insertAdjacentElement("afterend",w) }
 function phSheet(x,kind){ var o=document.getElementById("phSheet"); if(o) o.remove(); o=document.createElement("div"); o.id="phSheet"; o.className="phsheet-ov";
   o.innerHTML='<div class="phsheet" role="dialog" aria-modal="true">'+phMenuHtml(x,kind)+'<button type="button" class="phs-x">'+GX("xpCancel")+'</button></div>';
   o.addEventListener("click",function(e){ if(e.target===o||e.target.closest(".phs-x")) o.remove() }); document.body.appendChild(o) }
 if(!window._phmBound){ window._phmBound=true;
   document.addEventListener("click",function(e){ var a=e.target.closest&&e.target.closest(".phm-i"); if(!a) return; var m=a.closest(".phmenu");
-    if(DB&&m) DB.rpc("bk_contact",{p_listing:+m.dataset.lid,p_user:(USER&&USER.id)||null,p_kind:a.dataset.phk==="wa"?"whatsapp":"call"}).then(null,function(){});
+    if(DB&&m&&/^\d+$/.test(m.dataset.lid||"")) DB.rpc("bk_contact",{p_listing:+m.dataset.lid,p_user:(USER&&USER.id)||null,p_kind:a.dataset.phk==="wa"?"whatsapp":"call"}).then(null,function(){});
     var sh=document.getElementById("phSheet"); if(sh) setTimeout(function(){ sh.remove() },50) },true) }
 // the form rows: post page (k="p", NEW.xp) and edit page (k="e", EDIT.xp); kept in state so a redraw does not lose them
+// the post page for an agency with 2+ numbers: «كل الأرقام» (main + extras) or exactly one of them
+function agNums(){ if(!USER||USER.account_type!=="agency"||!MYAGENCY||!MYAGENCY.id) return []; return agX(Object.assign({},MYAGENCY,{phone:MYAGENCY.phone||USER.phone,hide_phone:false})).list }
+function xpPickHtml(){ var l=agNums(); if(l.length<2) return "";
+  // first time: «كل الأرقام» is filled in here, before the number box below is drawn (no second render)
+  if(NEW.agPick==null&&!(NEW.xp||[]).length){ NEW.agPick="all"; NEW.tel0=l[0].p; NEW.xp=xpToRows(l.slice(1,3)) }
+  var pk=NEW.agPick==null?"all":String(NEW.agPick);
+  return '<div class="hintx" style="margin:2px 0 0">'+GX("xpPickL")+'</div><div class="xppick" id="xpPick"><button type="button" data-xppk="all"'+(pk==="all"?' class="on"':'')+'>'+GX("xpAll")+'</button>'+
+    l.map(function(o,i){ return '<button type="button" data-xppk="'+i+'"'+(pk===String(i)?' class="on"':'')+'>'+esc(o.p)+'</button>' }).join("")+'</div>' }
+function xpPickApply(pk){ var l=agNums(); if(l.length<2) return; var main=pk==="all"?l[0]:l[+pk]; if(!main) return; NEW.agPick=pk; NEW.tel0=main.p;
+  NEW.xp=pk==="all"?xpToRows(l.slice(1,3)):[]; var w=$("#pWaok"); if(w) w.checked=!!main.wa; render();
+  var n=$("#ptel"); if(n) n.dispatchEvent(new Event("input",{bubbles:true})) }
+if(!window._xppBound){ window._xppBound=true; document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-xppk]"); if(!b) return; e.preventDefault(); xpPickApply(b.dataset.xppk) }) }
+function xpToRows(l){ return xpRows(l).map(function(o){ return {cc:ccOf(o.p), n:ccStrip(o.p), wa:o.wa, call:o.call} }) }
+function xpKey(rows){ return JSON.stringify(rows.map(function(o){ return {p:"+"+String(o.cc).replace(/\D/g,"")+String(o.n).replace(/\D/g,""), wa:!!o.wa, call:o.call!==false} })) }
 function xpState(k){ if(k==="p"){ NEW.xp=NEW.xp||[]; return NEW.xp }
-  if(!EDIT.xp||EDIT.xpFor!==EDIT.id){ var r=EDIT.row||{}; EDIT.xpFor=EDIT.id; EDIT.xp=(r.xp||[]).map(function(o){ return {cc:ccOf(o.p), n:ccStrip(o.p), wa:o.wa!==false} });
-    EDIT.xp0=JSON.stringify(EDIT.xp.map(function(o){ return {p:"+"+String(o.cc).replace(/\D/g,"")+String(o.n).replace(/\D/g,""), wa:o.wa} })) }
+  if(k==="m"){ window.ADMXP=window.ADMXP||[]; return window.ADMXP }
+  if(k==="a"){ var ag=MYAGENCY||{}; if(!ACC.agXp||ACC.agXpFor!==(ag.id||"new")){ ACC.agXpFor=ag.id||"new"; ACC.agXp=xpToRows(ag.extra_phones); ACC.agXp0=xpKey(ACC.agXp) } return ACC.agXp }
+  if(!EDIT.xp||EDIT.xpFor!==EDIT.id){ var r=EDIT.row||{}; EDIT.xpFor=EDIT.id; EDIT.xp=xpToRows(r.xp); EDIT.xp0=xpKey(EDIT.xp) }
   return EDIT.xp }
 function xpRowsHtml(k){ var st=xpState(k); return st.map(function(o,i){ return '<div class="xprow"><div class="pw pw-fit">'+ccSelect(k+"XpC"+i, o.cc||phoneCC())+'<input id="'+k+'XpN'+i+'" class="ltr" inputmode="tel" autocomplete="off" data-xpk="'+k+'" value="'+esc(o.n||"")+'"></div>'+
-    '<label class="xpwa"><input type="checkbox" id="'+k+'XpW'+i+'" data-xpk="'+k+'"'+(o.wa!==false?" checked":"")+'> '+GX("xpWa")+'</label><button type="button" class="xpdel" data-xpdel="'+k+'" data-xpi="'+i+'" aria-label="'+esc(GX("xpDel"))+'">✕</button></div>' }).join("")+
-    (st.length<2?'<button type="button" class="xpadd" data-xpadd="'+k+'">+ '+GX(st.length?"xpAdd2":"xpAdd")+'</button>':'')+(st.length?'<div class="hintx">'+GX("xpHint")+'</div>':'') }
+    '<div class="xpopts"><label class="xpwa"><input type="checkbox" id="'+k+'XpK'+i+'" data-xpk="'+k+'"'+(o.call!==false?" checked":"")+'> '+GX("xpCall")+'</label><label class="xpwa"><input type="checkbox" id="'+k+'XpW'+i+'" data-xpk="'+k+'"'+(o.wa!==false?" checked":"")+'> '+GX("xpWa")+'</label><button type="button" class="xpdel" data-xpdel="'+k+'" data-xpi="'+i+'" aria-label="'+esc(GX("xpDel"))+'">✕</button></div></div>' }).join("")+
+    (st.length<2?'<button type="button" class="xpadd" data-xpadd="'+k+'">+ '+GX(st.length?"xpAdd2":"xpAdd")+'</button>':'')+(st.length?'<div class="hintx">'+GX(k==="a"||k==="m"?"xpAgHint":"xpHint")+'</div>':'') }
 function xpBoxHtml(k){ return '<div class="xpbox" id="'+k+'XpBox">'+xpRowsHtml(k)+'</div>' }
-function xpSync(k){ xpState(k).forEach(function(o,i){ var n=document.getElementById(k+"XpN"+i), c=document.getElementById(k+"XpC"+i), w=document.getElementById(k+"XpW"+i); if(n) o.n=n.value; if(c) o.cc=c.value; if(w) o.wa=w.checked }) }
+function xpSync(k){ xpState(k).forEach(function(o,i){ var n=document.getElementById(k+"XpN"+i), c=document.getElementById(k+"XpC"+i), w=document.getElementById(k+"XpW"+i), q=document.getElementById(k+"XpK"+i); if(n) o.n=n.value; if(c) o.cc=c.value; if(w) o.wa=w.checked; if(q) o.call=q.checked }) }
 function xpRedraw(k){ var b=document.getElementById(k+"XpBox"); if(b) b.innerHTML=xpRowsHtml(k) }
 function xpCollect(k){ if(document.getElementById(k+"XpBox")) xpSync(k); var out=[], err="", bad=""; xpState(k).forEach(function(o,i){ var cc=String(o.cc||phoneCC()).replace(/\D/g,""), nat=phoneNat(cc,o.n); if(!nat) return;
-    var m=phoneLenMsg(cc,nat); if(m&&!err){ err=m; bad=k+"XpN"+i } out.push({p:"+"+cc+nat, wa:!!o.wa}) }); return {list:out, err:err, bad:bad} }
+    var m=phoneLenMsg(cc,nat); if(m&&!err){ err=m; bad=k+"XpN"+i } if(!o.wa&&o.call===false&&!err){ err=GX("xpNone"); bad=k+"XpK"+i } out.push({p:"+"+cc+nat, wa:!!o.wa, call:o.call!==false}) }); return {list:out, err:err, bad:bad} }
 if(!window._xpBound){ window._xpBound=true;
   document.addEventListener("click",function(e){ var a=e.target.closest&&e.target.closest("[data-xpadd],[data-xpdel]"); if(!a) return; e.preventDefault();
     var k=a.dataset.xpadd||a.dataset.xpdel; xpSync(k); var st=xpState(k);
-    if(a.dataset.xpadd){ if(st.length<2) st.push({cc:phoneCC(), n:"", wa:true}); xpRedraw(k); var f=document.getElementById(k+"XpN"+(st.length-1)); if(f) f.focus() }
+    if(a.dataset.xpadd){ if(st.length<2) st.push({cc:phoneCC(), n:"", wa:true, call:true}); xpRedraw(k); var f=document.getElementById(k+"XpN"+(st.length-1)); if(f) f.focus() }
     else { st.splice(+a.dataset.xpi,1); xpRedraw(k) } });
-  ["input","change"].forEach(function(ev){ document.addEventListener(ev,function(e){ var k=e.target&&e.target.dataset&&e.target.dataset.xpk; if(k) xpSync(k); if(e.target&&/^[pe]XpC\d$/.test(e.target.id||"")) xpSync(e.target.id.charAt(0)) }) }) }
+  // capture phase, and on click too: a page that redraws on any click (the agency settings) must see the new tick first
+  ["input","change","click"].forEach(function(ev){ document.addEventListener(ev,function(e){ var k=e.target&&e.target.dataset&&e.target.dataset.xpk; if(k) xpSync(k); if(e.target&&/^[peam]XpC\d$/.test(e.target.id||"")) xpSync(e.target.id.charAt(0)) },true) }) }
 function fromRow(r){
   var txt = r.description || "";
   return {id:r.id, ref:r.ref, cc:r.country_code||"SY", g:r.governorate_ar, a:r.area_ar||"",
@@ -16038,6 +16078,12 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   priceMinMsg:{ar:"السعر أقل من الحد الأدنى ({min}$) — اكتب السعر الحقيقي",en:"The price is below the minimum (${min}) — enter the real price",de:"Der Preis liegt unter dem Minimum ({min} $) — bitte den echten Preis eintragen",fr:"Le prix est inférieur au minimum ({min} $) — saisissez le vrai prix"},
   navBack:{ar:"رجوع",en:"Back",de:"Zurück"},
   eTelL:{ar:"رقم التواصل لهذا الإعلان",en:"Contact number for this listing",de:"Kontaktnummer dieser Anzeige"},
+  xpCall:{ar:"اتصال",en:"Calls",de:"Anrufe"},
+  xpNone:{ar:"اختر «اتصال» أو «واتساب» أو الاثنين لكل رقم",en:"Tick «Calls», «WhatsApp» or both for each number",de:"Für jede Nummer «Anrufe», «WhatsApp» oder beides ankreuzen"},
+  xpAgL:{ar:"أرقام إضافية للمكتب",en:"More agency numbers",de:"Weitere Nummern des Büros"},
+  xpAgHint:{ar:"تظهر في صفحة المكتب، وتُعبّأ في كل إعلان جديد تنشره (وتستطيع اختيار رقم واحد منها للإعلان).",en:"Shown on the agency page and filled into each new listing (you can pick one of them for a listing).",de:"Auf der Büroseite sichtbar und in jede neue Anzeige übernommen (pro Anzeige ist auch eine einzelne Nummer wählbar)."},
+  xpPickL:{ar:"أي رقم يظهر في هذا الإعلان؟",en:"Which number does this listing show?",de:"Welche Nummer zeigt diese Anzeige?"},
+  xpAll:{ar:"كل الأرقام",en:"All numbers",de:"Alle Nummern"},
   xpPickCall:{ar:"اختر الرقم للاتصال",en:"Choose a number to call",de:"Nummer zum Anrufen wählen"},
   xpPickWa:{ar:"اختر الرقم للمراسلة على واتساب",en:"Choose a number for WhatsApp",de:"Nummer für WhatsApp wählen"},
   xpCancel:{ar:"إلغاء",en:"Cancel",de:"Abbrechen"},
