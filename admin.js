@@ -62,10 +62,14 @@ var AA_LVK=["","view","edit","delete"];
 var ADM_PAGES=[
   [{ar:"الإعلانات",en:"Listings",de:"Anzeigen"},[
     ["listings",3,{ar:"كل الإعلانات",en:"All listings",de:"Alle Anzeigen"},{ar:"تعديل = قبول، رفض، تعديل، إخفاء",en:"Edit = approve, reject, edit, hide",de:"Bearbeiten = freigeben, ablehnen, ändern"}],
-    ["intake",3,{ar:"مسودات البوت",en:"Bot drafts",de:"Bot-Entwürfe"},{ar:"الإعلانات الواصلة بالرسائل. تعديل = نشرها",en:"Listings sent by message. Edit = publish",de:"Per Nachricht gesendet"}],
     ["wanted",3,{ar:"الطلبات (مطلوب)",en:"Wanted requests",de:"Gesuche"},null],
     ["reports",3,{ar:"البلاغات",en:"Reports",de:"Meldungen"},{ar:"تعديل = الرد والإغلاق",en:"Edit = reply and close",de:"Bearbeiten = antworten"}],
     ["photos",3,{ar:"مكتبة الوسائط (الاستوديو)",en:"Media library",de:"Medienbibliothek"},{ar:"حذف = حذف صور وفيديو الإعلانات",en:"Delete = delete listing photos and videos",de:"Löschen = Fotos und Videos löschen"}]]],
+  // 2026-12-15 (owner): the bot's three pages, each given to an admin on its own
+  [{ar:"البوت",en:"Bot",de:"Bot"},[
+    ["botchat",2,{ar:"محادثات واتساب",en:"WhatsApp chats",de:"WhatsApp-Chats"},{ar:"عرض = قراءة المحادثات. تعديل = الرد، وتولّي المحادثة وإرجاعها للبوت",en:"View = read the chats. Edit = reply, take a chat over and hand it back",de:"Ansehen = Chats lesen. Bearbeiten = antworten, übernehmen, zurückgeben"}],
+    ["intake",3,{ar:"مسودّات البوت",en:"Bot drafts",de:"Bot-Entwürfe"},{ar:"الإعلانات الواصلة بالرسائل. تعديل = نشرها",en:"Listings sent by message. Edit = publish",de:"Per Nachricht gesendet. Bearbeiten = veröffentlichen"}],
+    ["bot",2,{ar:"إعدادات البوت",en:"Bot settings",de:"Bot-Einstellungen"},{ar:"تعديل = تشغيل البوت وإيقافه وتغيير إعداداته ورسائله",en:"Edit = start/stop the bot, change its settings and messages",de:"Bearbeiten = Bot starten/stoppen, Einstellungen"}]]],
   [{ar:"الأشخاص",en:"People",de:"Personen"},[
     ["users",3,{ar:"الأعضاء",en:"Members",de:"Mitglieder"},{ar:"عرض = بيانات الأعضاء وأرقامهم",en:"View = member details and phones",de:"Ansehen = Daten und Nummern"}],
     ["agencies",2,{ar:"المكاتب العقارية",en:"Agencies",de:"Büros"},{ar:"تعديل = قبول وتوثيق",en:"Edit = approve and verify",de:"Bearbeiten = freigeben"}],
@@ -96,7 +100,6 @@ var ADM_PAGES=[
     ["contact",2,{ar:"بيانات التواصل",en:"Contact details",de:"Kontaktdaten"},null]]],
   [{ar:"الإعدادات",en:"Settings",de:"Einstellungen"},[
     ["settings",2,{ar:"الإعدادات العامة",en:"General settings",de:"Allgemein"},null],
-    ["bot",2,{ar:"البوت (النشر بالرسائل)",en:"Bot (posting by message)",de:"Bot"},null],
     ["geo",3,{ar:"المناطق والخرائط",en:"Areas and maps",de:"Gebiete und Karten"},null],
     ["types",2,{ar:"أنواع العقارات",en:"Property types",de:"Immobilienarten"},null]]],
   [{ar:"النظام",en:"System",de:"System"},[
@@ -112,7 +115,7 @@ var AA_X=[
 var AA_PAGE_KEYS=[].concat.apply([],ADM_PAGES.map(function(s){ return s[1].map(function(r){ return r[0] }) }));
 // templates: a starting point; every row can still be changed
 ADM_ROLES={content:["listings.edit","intake.edit","wanted.edit","reports.edit","reviews.edit","photos.edit"],
-  support:["listings.view","users.edit","feedback.edit","tickets.edit","msgs.edit","inquiries.view"],
+  support:["listings.view","users.edit","feedback.edit","tickets.edit","msgs.edit","inquiries.view","botchat.edit"],
   marketing:["listings.view","featured.edit","social.edit","ads.edit","engage.edit","projects.edit","campaigns.edit","homepage.edit","stats.view"],
   analyst:["listings.view","stats.view","lperf.view"],
   manager:AA_PAGE_KEYS.filter(function(k){ return ["audit","storage","house"].indexOf(k)<0 }).map(function(k){ var r=null; ADM_PAGES.forEach(function(s){ s[1].forEach(function(x){ if(x[0]===k) r=x }) }); return k+"."+(r&&r[1]>=2?"edit":"view") })};
@@ -127,7 +130,7 @@ function aaExpand(list){ var out={}; (list||[]).forEach(function(k){ out[k]=1; v
 window.can=function(p){ if(p==="dashboard"||ADM.isSuper) return true; var pm=ADM.perms||[];
   if(String(p).indexOf(".")>-1) return pm.indexOf(p)>-1;
   return (AA_LEGACY[p]||[p]).some(function(k){ return pm.indexOf(k)>-1 }) };
-TAB_PERM={dashboard:"dashboard",listings:"listings.view",intake:"intake.view",wanted_adm:"wanted.view",reports:"reports.view",photos:"photos.view",
+TAB_PERM={dashboard:"dashboard",listings:"listings.view",intake:"intake.view",bot_chats:["botchat.view","botchat.edit"],wanted_adm:"wanted.view",reports:"reports.view",photos:"photos.view",
   users:["users.view","x.verify"],agencies_adm:"agencies.view",services_adm:"services.view",reviews:"reviews.view",inquiries_adm:"inquiries.view",
   feedback:"feedback.view",tickets:"tickets.view",msgs:"msgs.view",campaigns:"campaigns.view",outreach:"outreach.view",social:"social.view",
   featured:["featured.view","rewards.view"],ads:"ads.view",promopage:"ads.view",banners:"homepage.view",engage:"engage.view",placements:"engage.view",
@@ -152,9 +155,9 @@ function permPicker(sel,cls){ sel=sel||[];
 // (bookings · featured, squares and banners · the promote page); each card opens its pages, the real page keys are unchanged
 var BKH_CARDS=[["book",["placements","engage"]],["feat",["featured","ads","banners"]],["page",["promopage"]]];
 var BKH_TABS=["placements","engage","featured","ads","banners","promopage"];
-var ADM_GROUPS={g_listings:["listings","intake","wanted_adm","reports","photos"],g_people:["users","agencies_adm","services_adm","reviews"],
+var ADM_GROUPS={g_listings:["listings","wanted_adm","reports","photos"],g_bot:["bot_chats","intake","intake_cfg"],g_people:["users","agencies_adm","services_adm","reviews"],
   g_msgs:["inquiries_adm","feedback","tickets","msgs"],g_support:["sup_inbox","sup_team","sup_cfg"],g_mkt:["campaigns","outreach","social","bookhub","projects_adm"],
-  g_site:["mainpage","design","contact","guides"],g_settings:["settings","countries","intake_cfg","types","geo","maps"],g_system:["admins","audit","storage","danger","house"],g_stats:["stats","lperf"]};
+  g_site:["mainpage","design","contact","guides"],g_settings:["settings","countries","types","geo","maps"],g_system:["admins","audit","storage","danger","house"],g_stats:["stats","lperf"]};
 var ADM_GROUP_ALIAS={inbox:"g_msgs",promo:"g_mkt",system:"g_system"};   // the old section keys (bell links, saved state)
 function admGroupOf(tab){ if(BKH_TABS.indexOf(tab)>-1) return "g_mkt"; for(var g in ADM_GROUPS){ if(ADM_GROUPS[g].indexOf(tab)>-1) return g } return null }
 // one section open at a time (owner 2026-12-15): the section the admin opened by hand, valid on the page it was opened on;
@@ -175,6 +178,21 @@ function admNavCss(){ if(document.getElementById("admNavCss")) return; var st=do
     "html body .adm .ikbulk.on,html.adm-dark body .adm .ikbulk.on{background:var(--page)!important}@media (min-width:701px){html body .adm .ikbulk.on{position:sticky;top:var(--ikbulk-top,0px);z-index:6;box-shadow:0 6px 12px -10px rgba(0,0,0,.35)}}"+
     ".adm .ikbulk0{display:flex;align-items:center;gap:12px;padding:8px 20px;border-bottom:1px solid var(--line);font-size:13px}.adm .ikbulk0 .xcheck{margin:0}"+
     ".adm .ikfilters .ab .ikfn{display:inline-block;min-width:18px;margin-inline-start:6px;padding:0 6px;border-radius:999px;background:rgba(127,127,127,.16);font-size:11.5px;line-height:18px;text-align:center}"+
+    // chats: solid bubbles (the bot's was a dashed empty-looking frame), green unread count, taller thread on desktop
+    "html body .adm .ikc-msg.ikc-bot{border:0!important;background:rgba(59,130,246,.12)!important}html.adm-dark body .adm .ikc-msg.ikc-bot{background:rgba(140,170,235,.14)!important}"+
+    "html body .adm .ikc-row .abadge2{background:#25D366!important;color:#fff!important;border-radius:999px;min-width:20px;height:20px;padding:0 6px;display:inline-flex;align-items:center;justify-content:center;font-size:11.5px;font-weight:700;line-height:1;flex:none}"+
+    "@media (min-width:701px){.adm .ikc-msgs{max-height:calc(100vh - 330px)!important;min-height:300px}}"+
+    // phone: an open chat takes the whole screen like WhatsApp (back arrow, messages, reply box at the bottom)
+    "@media (max-width:700px){html body .adm .ikchat.has-sel .ikc-thread{position:fixed;inset:0;z-index:950;margin:0;background:#fff;display:flex;flex-direction:column;gap:8px;padding:calc(var(--safe-area-inset-top,0px) + 10px) 12px calc(var(--safe-area-inset-bottom,0px) + 10px)}"+
+    "html.adm-dark body .adm .ikchat.has-sel .ikc-thread{background:rgb(24,30,42)}"+
+    ".adm .ikchat.has-sel .ikc-msgs{max-height:none!important;flex:1 1 auto;min-height:0}"+
+    ".adm .ikchat.has-sel .ikc-head{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto;column-gap:10px;row-gap:0;align-items:center;flex:none}"+
+    ".adm .ikchat.has-sel .ikc-head>.ikc-back{grid-row:1/3;grid-column:1}.adm .ikchat.has-sel .ikc-head>b{grid-column:2;grid-row:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}"+
+    ".adm .ikchat.has-sel .ikc-head>.hintx{grid-column:2;grid-row:2;font-size:12px}.adm .ikchat.has-sel .ikc-head>.st{grid-column:3;grid-row:1/3}"+
+    ".adm .ikchat.has-sel .ikc-head>[data-ikchathold]{grid-column:4;grid-row:1/3;margin:0!important;white-space:nowrap}"+
+    ".adm .ikchat.has-sel .ikc-reply{flex:none}.adm .ikchat.has-sel .ikc-reply textarea{resize:none;max-height:120px}.adm .ikchat.has-sel .ikc-rhint{flex:none;font-size:11.5px;margin:0}"+
+    // phone: the page description shows its first line; a tap opens the rest
+    ".adm .apage-h p{display:-webkit-box;-webkit-line-clamp:1;-webkit-box-orient:vertical;overflow:hidden;cursor:pointer}.adm .apage-h p.open{display:block;-webkit-line-clamp:unset}}"+
     ".adm .ikdup{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:4px;color:#B45309;font-weight:700;font-size:12.5px}html.adm-dark .adm .ikdup{color:#F5B454}.adm .ikdup .ab{height:26px;padding:0 10px;font-size:12px}";
   document.head.appendChild(st) }
 // night mode (owner, 2026-10-16): "dark" / "light" / "" = follow the phone or computer
@@ -1082,6 +1100,7 @@ function adminView(){
  else if(ADM.tab==="campaigns"){ body = adminCampaignsBody(); }
  else if(ADM.tab==="intake"){ body = adminIntakeBody("drafts"); }
  else if(ADM.tab==="intake_cfg"){ body = adminIntakeBody("cfg"); }
+ else if(ADM.tab==="bot_chats"){ body = ikChatsBlock(); }
  else if(ADM.tab==="agencies_adm"){ body = adminAgenciesBody(); }
  else if(ADM.tab==="projects_adm"){ body = adminProjectsBody(); }
  else if(ADM.tab==="wanted_adm"){ body = adminWantedBody(); }
@@ -1183,17 +1202,17 @@ function adminView(){
  // tabs over the page (phone). Every page key is unchanged.
  var openTk=(ADM.tickets||[]).filter(function(x){ return x.status!=="done" }).length, td=ADM.todo||{};
  var dueOut=(ADM.out||[]).filter(function(o){ return o.next_at&&new Date(o.next_at)<=new Date()&&o.stage!=="active"&&o.stage!=="declined" }).length||null;
- var LBL={dashboard:t("dashboardTab"), listings:GX("navAllListings"), intake:GX("navBotDrafts"), reports:t("reportsTab"), photos:GX("tMedia"),
+ var LBL={dashboard:t("dashboardTab"), listings:GX("navAllListings"), intake:aaL({ar:"المسودّات",en:"Drafts",de:"Entwürfe"}), bot_chats:aaL({ar:"محادثات واتساب",en:"WhatsApp chats",de:"WhatsApp-Chats"}), reports:t("reportsTab"), photos:GX("tMedia"),
    wanted_adm:GX("tWanted"), users:t("usersTab"), agencies_adm:GX("tAgencies"), reviews:t("reviewsTab"), house:GX("tHouse"),
    inquiries_adm:admInqT("tab"), lperf:admLpT("tab"), feedback:t("feedbackTab"), tickets:GX("ticketsTab"), msgs:t("msgsNotifTab"), campaigns:GX("tCampaigns"), outreach:GX("tOutreach"),
    featured:GX("tPromote"), ads:t("adsTab"), banners:GX("tBanners"), engage:GX("tEngage"), placements:GX("tPlacements"), promopage:GX("tPromoPage"), bookhub:aaL(BKH_NAME), services_adm:GX("tServicesAdm"), social:GX("tSocial"), projects_adm:GX("tProjects"),
    stats:GX("navAnalytics"), guides:GX("tGuides"), mainpage:t("mainPageTab"), design:GX("tDesign"), contact:GX("tContact"),
-   sup_inbox:supT("inbox"), sup_team:supT("team"), sup_cfg:supT("cfg"), settings:GX("navGeneral"), intake_cfg:GX("navBot"), countries:GX("countriesTab"), geo:GX("geoTab"), maps:GX("tMaps"), types:GX("ptTab"), admins:t("adminsTab"), audit:GX("tAudit"), storage:GX("tStorage"), danger:t("dangerTab")};
+   sup_inbox:supT("inbox"), sup_team:supT("team"), sup_cfg:supT("cfg"), settings:GX("navGeneral"), intake_cfg:aaL({ar:"إعدادات البوت",en:"Bot settings",de:"Bot-Einstellungen"}), countries:GX("countriesTab"), geo:GX("geoTab"), maps:GX("tMaps"), types:GX("ptTab"), admins:t("adminsTab"), audit:GX("tAudit"), storage:GX("tStorage"), danger:t("dangerTab")};
  ADM._LBL=LBL;   // the admins page lists the pages a set of permissions opens
  // badges count only what waits for the admin (pending, unread, due) — never totals
  var BADGE={listings:td.pending_listings||s.pending||null, intake:td.intake_review||null, reports:s.openReports||null, wanted_adm:td.pending_wanted||null, users:td.verify_pending||null,
    feedback:s.openFeedback||null, tickets:openTk||null, msgs:ADM.alertsUnread||null, outreach:dueOut, social:(ADM._promoDue||[]).length||null};
- var TOP=[["dashboard",LBL.dashboard,AICO.dash],["g_listings",GX("navListings"),AICO.listings],["g_people",t("navPeople"),AICO.users],
+ var TOP=[["dashboard",LBL.dashboard,AICO.dash],["g_listings",GX("navListings"),AICO.listings],["g_bot",aaL({ar:"البوت",en:"Bot",de:"Bot"}),AICO.contact||AICO.chat],["g_people",t("navPeople"),AICO.users],
    ["g_msgs",GX("navMsgs"),AICO.bell],["g_support",supT("sec"),AICO.chat],["g_mkt",{ar:"التسويق",en:"Marketing",de:"Marketing"}[L]||"Marketing",AICO.megaphone],["g_stats",LBL.stats,AICO.chart],["g_site",GX("navWebsite"),AICO.home2],["g_settings",GX("navSettings"),AICO.gear],["g_system",{ar:"النظام",en:"System",de:"System"}[L]||"System",AICO.shield]];
  var secBadge=function(k){ if(!ADM_GROUPS[k]) return BADGE[k]||null; var n=0; ADM_GROUPS[k].forEach(function(p){ if(p!=="social"&&canTab(p)&&BADGE[p]) n+=+BADGE[p]||0 }); return n||null };   // owner 2026-11-07: «403» on marketing was the social to-do list
  // the panel search's page index: every page, with its section as "where"
@@ -1211,12 +1230,12 @@ function adminView(){
      (grp?'<div class="asub'+(unf?' open':'')+'">'+grp.filter(canTab).map(function(k){ return '<a class="'+(bkhTabOn(k)?'on':'')+'" data-atab="'+k+'"><span>'+LBL[k]+'</span>'+(BADGE[k]?'<span class="abadge2">'+BADGE[k]+'</span>':'')+'</a>' }).join("")+'</div>':'') }).join("");
  // phone: a bottom bar with the four daily places + «المزيد» (the rest, the language, night mode, the site, sign out)
  var botTab=function(k,label,icon){ var on=k===ADM.tab||(k===curGroupKey&&ADM.tab!=="wanted_adm"), b=secBadge(k); return '<a class="'+(on?'on':'')+'" data-atab="'+k+'">'+icon+'<span>'+label+'</span>'+(b?'<i>'+b+'</i>':'')+'</a>' };
- var moreOn=["g_people","g_mkt","stats","g_site","g_settings","g_system"].indexOf(curGroupKey||ADM.tab)>-1;
+ var moreOn=["g_bot","g_people","g_mkt","stats","g_site","g_settings","g_system"].indexOf(curGroupKey||ADM.tab)>-1;
  var themeNow=admTheme();
  var bottomBar='<nav class="abot" aria-label="'+esc(GX("navMenu"))+'">'+botTab("dashboard",LBL.dashboard,AICO.dash)+botTab("g_listings",GX("navListings"),AICO.listings)+botTab("wanted_adm",GX("navRequestsShort"),AICO.search)+botTab("g_msgs",GX("navMsgs"),AICO.bell)+
    '<button type="button" id="aMoreBtn" class="'+(moreOn?'on':'')+'">'+AICO.more+'<span>'+GX("navMore")+'</span></button></nav>';
  var moreSheet='<div class="amore" id="aMore" hidden><div class="amore-in"><div class="amore-h"><b>'+GX("navMore")+'</b><button type="button" class="ab" id="aMoreX" aria-label="×">×</button></div>'+
-   '<div class="amore-list">'+TOP.filter(function(x){ return ["g_people","g_mkt","stats","g_site","g_settings","g_system"].indexOf(x[0])>-1 && canTab(x[0]) }).map(function(x){ var b=secBadge(x[0]); return '<a data-atab="'+x[0]+'"><span class="aicon">'+x[2]+'</span><span>'+x[1]+'</span>'+(b?'<span class="abadge2">'+b+'</span>':'')+'<span class="amore-chev">‹</span></a>' }).join("")+'</div>'+
+   '<div class="amore-list">'+TOP.filter(function(x){ return ["g_bot","g_people","g_mkt","stats","g_site","g_settings","g_system"].indexOf(x[0])>-1 && canTab(x[0]) }).map(function(x){ var b=secBadge(x[0]); return '<a data-atab="'+x[0]+'"><span class="aicon">'+x[2]+'</span><span>'+x[1]+'</span>'+(b?'<span class="abadge2">'+b+'</span>':'')+'<span class="amore-chev">‹</span></a>' }).join("")+'</div>'+
    '<div class="amore-h2">'+GX("themeL")+'</div><div class="aseg" id="aThemeSeg">'+[["light",GX("themeLight")],["dark",GX("themeDark")],["",GX("themeAuto")]].map(function(o){ return '<button type="button" data-theme="'+o[0]+'" class="'+(themeNow===o[0]?'on':'')+'">'+o[1]+'</button>' }).join("")+'</div>'+
    '<div class="amore-h2">'+GX("aLang")+'</div><div class="aseg">'+["ar","en","de"].map(function(k){ return '<button type="button" data-alang="'+k+'" class="'+(k===L?'on':'')+'">'+D.I18N[k].name+'</button>' }).join("")+'</div>'+
    '<div class="amore-acts"><button type="button" class="ab" data-moreclick="adViewSite">'+AICO.eye+'<span>'+t("viewSiteAsUser")+'</span></button><button type="button" class="ab" data-moreclick="adOut">'+AICO.out+'<span>'+t("logout")+'</span></button></div>'+
@@ -1690,6 +1709,7 @@ function wireAdmin(){
   if($("#aSidebarToggle")) $("#aSidebarToggle").onclick=function(e){
     e.stopPropagation(); var sb=$("#aSidebar"); if(sb) sb.classList.toggle("on");
   };
+  if(!window._admDescTap){ window._admDescTap=true; document.addEventListener("click",function(e){ var d0=e.target.closest&&e.target.closest(".adm .apage-h p"); if(d0 && matchMedia("(max-width:700px)").matches) d0.classList.toggle("open") }) }
   if(!window._admSbClose){ window._admSbClose=true;   // tap outside or Escape closes the phone sidebar (once per page, not per render)
     document.addEventListener("click",function(e){ var sb=$("#aSidebar"); if(sb && sb.classList.contains("on") && !e.target.closest("#aSidebar,#aSidebarToggle")) sb.classList.remove("on") });
     document.addEventListener("keydown",function(e){ if(e.key==="Escape"){ var sb=$("#aSidebar"); if(sb) sb.classList.remove("on") } }) }
@@ -2095,7 +2115,7 @@ function wireAdmin(){
           try{ await rpc("bk_admin_project_save",{p_token:ADM.token,p_id:P.id||null,p_data:data}); ADM.pjEdit=null; ADM._pjLoaded=false; PROJECTS=null; render() }catch(err){ if(m){ m.style.color="var(--danger)"; m.textContent=err.message||"error" } } } } }
   }
   if(ADM.tab!=="intake"&&ADM.tab!=="intake_cfg"){ ADM._ikLoaded=false }
-  if(ADM.tab==="intake"||ADM.tab==="intake_cfg"){ wireAdminIntake() }
+  if(ADM.tab==="intake"||ADM.tab==="intake_cfg"||ADM.tab==="bot_chats"){ wireAdminIntake() }
   if(ADM.tab!=="house"){ ADM._houseLoaded=false }
   if(ADM.tab==="house"){ wireAdminHouse() }
   if(ADM.tab!=="outreach"){ ADM._outLoaded=false }
@@ -5216,10 +5236,10 @@ function adminIntakeBody(mode){
       '<span class="hintx">'+GX("ikt_today").replace("{n}",+c.today||0)+' · '+GX("ik_readMode")+': '+GX(mode0==="mix"?"ik_readMix":mode0==="ai"?"ik_readAi":"ik_readFree").split(/[—:(]/)[0].trim()+'</span>'+
       '<button type="button" class="ab'+(on?' bad':' ok')+'" id="ikPower" style="margin-inline-start:auto">'+(on?GX("ikt_stop"):GX("ikt_start"))+'</button>'+
     '</div></div>';
-    var TABS=[["chats",GX("ikt_chats")],["run",GX("ikt_run")],["read",GX("ikt_read")],["limits",GX("ikt_limits")],["welcome",GX("ikt_welcome")],["notify",GX("ikt_notify")],["conn",GX("ikt_connT")],["log",GX("ik_logH")]];
-    var cur=ADM.ikTab; if(!TABS.some(function(x){ return x[0]===cur })) cur="chats";
+    var TABS=[["run",GX("ikt_run")],["read",GX("ikt_read")],["limits",GX("ikt_limits")],["welcome",GX("ikt_welcome")],["notify",GX("ikt_notify")],["conn",GX("ikt_connT")],["log",GX("ik_logH")]];
+    var cur=ADM.ikTab; if(!TABS.some(function(x){ return x[0]===cur })) cur="run";
     var tabsHtml='<div class="iktabs">'+TABS.map(function(x){ return '<button type="button" class="'+(x[0]===cur?'on':'')+'" data-iktab="'+x[0]+'">'+x[1]+'</button>' }).join("")+'</div>';
-    var body0={chats:'<div class="blk"><div class="in ikchat'+(ADM.ikChatSel?' has-sel':'')+'"><div class="ikc-list"><input id="ikChatQ" placeholder="'+esc(GX("ikt_chatQ"))+'" value="'+escOnce(ADM.ikChatQ||"")+'" data-allow-autofill><div id="ikChatList">'+ikChatListHtml()+'</div></div><div class="ikc-thread" id="ikThread">'+ikThreadHtml()+'</div></div></div>',run:tRun,read:tRead,limits:tLimits,welcome:tWelcome,notify:notify,conn:conn,log:logs}[cur];
+    var body0={run:tRun,read:tRead,limits:tLimits,welcome:tWelcome,notify:notify,conn:conn,log:logs}[cur];
     return bar+tabsHtml+body0;
   }
   return stats+drafts }
@@ -5243,7 +5263,8 @@ function ikThreadHtml(){ var T=ADM.ikThread, id=ADM.ikChatSel;
   if(T.error) return '<div class="hintx" style="color:var(--danger)">'+esc(T.error)+'</div>';
   var head='<div class="ikc-head"><button type="button" class="ab ikc-back" data-ikchatback aria-label="'+esc(t("back")||"back")+'">'+(L==="ar"?"→":"←")+'</button><b><bdi>'+esc(c.name||T.phone||"")+'</bdi></b><span class="ltr hintx">'+esc(T.phone||"")+'</span>'+
     '<span class="st st-'+(T.held?'pending':'live')+'">'+GX(T.held?"ikt_withAdmin":"ikt_withBot")+'</span>'+
-    (T.phone?'<button type="button" class="ab'+(T.held?'':' ok')+'" data-ikchathold="'+(T.held?0:1)+'" style="margin-inline-start:auto">'+GX(T.held?"ikt_release":"ikt_take")+'</button>':'')+'</div>';
+    (T.phone&&can("botchat.edit")?'<button type="button" class="ab'+(T.held?'':' ok')+'" data-ikchathold="'+(T.held?0:1)+'" style="margin-inline-start:auto">'+GX(T.held?"ikt_release":"ikt_take")+'</button>':'')+'</div>';
+  var canReply=can("botchat.edit");
   var msgs=(T.messages||[]).map(function(m){ var who=m.by==="them"?"":m.by==="bot"?GX("ikt_byBot"):GX("ikt_byYou"), body="";
     if(m.loc) body='<a class="elink" target="_blank" rel="noopener" href="https://www.google.com/maps?q='+(+m.loc.lat)+','+(+m.loc.lng)+'">📍 '+GX("ikt_loc")+'</a>';
     else if(m.media && (ADM.ikImgs||{})[m.id]) body='<img class="ikc-img" src="'+ADM.ikImgs[m.id]+'" alt="">';
@@ -5251,8 +5272,10 @@ function ikThreadHtml(){ var T=ADM.ikThread, id=ADM.ikChatSel;
     var txt0=m.body?'<div class="ikc-txt">'+esc(m.body).replace(/\n/g,"<br>")+'</div>':'';
     return '<div class="ikc-msg ikc-'+m.by+'">'+(who?'<small>'+who+'</small>':'')+body+txt0+'<small class="ltr">'+ikHm(m.at)+'</small></div>' }).join("");
   return head+'<div class="ikc-msgs" id="ikMsgs">'+(msgs||'<div class="hintx">'+GX("ikt_chatEmpty")+'</div>')+'</div>'+
-    '<div class="ikc-reply"><textarea id="ikReply" rows="2" placeholder="'+esc(GX("ikt_replyPH"))+'" data-allow-autofill>'+escOnce(ADM.ikReplyText||"")+'</textarea><button type="button" class="ab ok" id="ikReplySend">'+GX("ikt_send")+'</button></div>'+
-    '<div class="hintx">'+GX(T.phone?"ikt_replyHint":"ikt_replyNoNum")+'</div>' }
+    (canReply ? '<div class="ikc-reply"><textarea id="ikReply" rows="2" placeholder="'+esc(GX("ikt_replyPH"))+'" data-allow-autofill>'+escOnce(ADM.ikReplyText||"")+'</textarea><button type="button" class="ab ok" id="ikReplySend">'+GX("ikt_send")+'</button></div>'+
+    '<div class="hintx ikc-rhint">'+GX(T.phone?"ikt_replyHint":"ikt_replyNoNum")+'</div>' : '<div class="hintx ikc-rhint">'+aaL({ar:"تقدر تقرأ المحادثات فقط. الرد بدّه صلاحية «تعديل» على محادثات واتساب.",en:"You can read the chats only. Replying needs the «Edit» level on WhatsApp chats.",de:"Nur lesen. Antworten braucht «Bearbeiten» für WhatsApp-Chats."})+'</div>') }
+// «محادثات واتساب» is its own page since 2026-12-15 (permission botchat.*); it needs none of the drafts data
+function ikChatsBlock(){ return '<div class="blk"><div class="in ikchat'+(ADM.ikChatSel?' has-sel':'')+'"><div class="ikc-list"><input id="ikChatQ" placeholder="'+esc(GX("ikt_chatQ"))+'" value="'+escOnce(ADM.ikChatQ||"")+'" data-allow-autofill><div id="ikChatList">'+ikChatListHtml()+'</div></div><div class="ikc-thread" id="ikThread">'+ikThreadHtml()+'</div></div></div>' }
 // the WhatsApp server answers in a few seconds: only the newest answer is painted (an older poll never overwrites a newer state)
 async function ikChatsLoad(){ var seq=ADM._ikLSeq=(ADM._ikLSeq||0)+1; var out; try{ var r=await intakeAdmin("chats",{limit:40}); out={chats:r.chats||[]} }catch(e){ out={error:e.message||"error"} } if(seq!==ADM._ikLSeq) return; if(out.error&&ADM.ikChats&&ADM.ikChats.chats) return; ADM.ikChats=out; ikChatsPaint(false) }
 async function ikThreadLoad(){ var id=ADM.ikChatSel; if(!id) return; var seq=ADM._ikTSeq=(ADM._ikTSeq||0)+1; var out; try{ var r=await intakeAdmin("chat",{chat_id:id,limit:40}); out=Object.assign({id:id},r) }catch(e){ out={id:id,error:e.message||"error"} } if(seq!==ADM._ikTSeq||ADM.ikChatSel!==id) return; ADM.ikThread=out; ikChatsPaint(true) }
@@ -5279,6 +5302,9 @@ function ikChatsWire(){
     catch(e){ admToast(e.message||"error","bad") } this.disabled=false };
 }
 Object.assign(GX_T,{
+  desc_bot_chats:{ar:"محادثات رقم بلكون على واتساب. اقرأ وردّ، أو تولَّ المحادثة ليسكت البوت مع هذا الرقم.",en:"Balkoun's WhatsApp chats. Read and reply, or take a chat over so the bot stays quiet with that number.",de:"Balkouns WhatsApp-Chats. Lesen und antworten oder übernehmen, damit der Bot schweigt."},
+  desc_intake:{ar:"إعلانات وصلت برسالة (واتساب، تيليغرام، أو نص ملصوق في الموقع) وقرأها البوت. راجعها وانشرها من هنا.",en:"Listings that arrived by message (WhatsApp, Telegram or text pasted on the site), read by the bot. Review and publish them here.",de:"Per Nachricht eingegangene Anzeigen, vom Bot gelesen. Hier prüfen und veröffentlichen."},
+  desc_intake_cfg:{ar:"تشغيل البوت وإيقافه، طريقة القراءة، الحدود، رسائل الترحيب، إشعاراتك، الاتصال، والسجل.",en:"Start and stop the bot, how it reads, limits, welcome messages, your alerts, connection and log.",de:"Bot starten/stoppen, Lesemodus, Grenzen, Willkommensnachrichten, Hinweise, Verbindung, Protokoll."},
   ikt_chats:{ar:"المحادثات",en:"Chats",de:"Chats"}, ikt_chatQ:{ar:"ابحث بالاسم أو الرقم…",en:"Search by name or number…",de:"Nach Name oder Nummer suchen…"},
   ikt_chatNone:{ar:"لا توجد محادثات.",en:"No chats.",de:"Keine Chats."}, ikt_pick:{ar:"اختر محادثة من القائمة",en:"Pick a chat from the list",de:"Chat aus der Liste wählen"},
   ikt_withBot:{ar:"البوت",en:"Bot",de:"Bot"}, ikt_withAdmin:{ar:"المشرف",en:"Admin",de:"Admin"},
@@ -5357,7 +5383,7 @@ function wireAdminIntake(){
   $$("[data-ikrelease]").forEach(function(b){ b.onclick=async function(){ this.disabled=true;
     try{ await rpc("bk_admin_intake_hold",{p_token:ADM.token,p_chat_id:this.dataset.ikrelease,p_on:false}); admToast(GX("ikt_released")); ADM.ikHoldsLoaded=false; ADM._ikLoaded=false; render() }
     catch(e){ admToast(e.message||"error","bad"); this.disabled=false } } });
-  if(!ADM._ikLoaded){ ADM._ikLoaded=true; ADM.ikErr=null;
+  if(!ADM._ikLoaded && ADM.tab!=="bot_chats"){ ADM._ikLoaded=true; ADM.ikErr=null;
     rpcScoped("bk_admin_intake",{p_token:ADM.token,p_country:admScope()}).then(async function(r){ r=r||{};
       // the badge counts every waiting draft; the list holds the latest 200 — fetch the older waiting ones so the two agree
       try{ var cn=r.counts||{}, ds=r.drafts||[], have={}; ds.forEach(function(x){ have[x.id]=1 });
