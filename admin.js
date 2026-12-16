@@ -5044,7 +5044,7 @@ function ikFieldsForm(x){
     inp("rooms",GX("ik_f_rooms"),"number")+inp("baths",GX("ik_f_baths"),"number")+inp("living_rooms",GX("ik_f_living"),"number")+inp("floor",GX("ik_f_floor"),"number")+inp("year_built",GX("ik_f_year"),"number")+
     sel("tabu",GX("ik_f_tabu"),Object.keys(D.TABU).map(function(k){ return [k,D.TABU[k][li()]] }).concat([["none",({ar:"بدون طابو",en:"No deed",de:"Kein Grundbuch"})[L]||"بدون طابو"]]))+
     sel("condition",GX("ik_f_cond"),Object.keys(D.COND||{}).map(function(k){ return [k,D.COND[k][li()]] }).concat(Object.keys(D.LANDC||{}).map(function(k){ return [k,D.LANDC[k][li()]] })))+sel("rental_period",GX("ik_f_period"),[["yearly",t("periodYearly")],["monthly",t("periodMonthly")],["weekly",t("periodWeekly")],["daily",t("periodDaily")]])+
-    inp("contact_phone",GX("ik_f_phone"),"tel")+chk("furnished",GX("ik_f_furn"))+chk("negotiable",GX("ik_f_negot"))+
+    inp("contact_phone",GX("ik_f_phone"),"tel")+inp("extra_phones",GX("ik_f_xp"),"text")+chk("furnished",GX("ik_f_furn"))+chk("negotiable",GX("ik_f_negot"))+
     '<div class="fl wide"><label>'+GX("ik_f_desc")+'</label><textarea data-ikf="description">'+v("description")+'</textarea></div>'+
   '</div>' }
 // the one line that tells what the draft is: the summary's informative lines (place, size, price…), never the
@@ -5302,6 +5302,9 @@ function ikChatsWire(){
     catch(e){ admToast(e.message||"error","bad") } this.disabled=false };
 }
 Object.assign(GX_T,{
+  // 2026-12-16 extra listing numbers
+  ik_f_xp:{ar:"أرقام إضافية (تُقرأ من الرسالة إن تُركت فارغة)",en:"Extra numbers (read from the message if empty)",de:"Weitere Nummern (sonst aus der Nachricht)"},
+  lfXp:{ar:"أرقام إضافية",en:"Extra numbers",de:"Weitere Nummern"},
   desc_bot_chats:{ar:"محادثات رقم بلكون على واتساب. اقرأ وردّ، أو تولَّ المحادثة ليسكت البوت مع هذا الرقم.",en:"Balkoun's WhatsApp chats. Read and reply, or take a chat over so the bot stays quiet with that number.",de:"Balkouns WhatsApp-Chats. Lesen und antworten oder übernehmen, damit der Bot schweigt."},
   desc_intake:{ar:"إعلانات وصلت برسالة (واتساب، تيليغرام، أو نص ملصوق في الموقع) وقرأها البوت. راجعها وانشرها من هنا.",en:"Listings that arrived by message (WhatsApp, Telegram or text pasted on the site), read by the bot. Review and publish them here.",de:"Per Nachricht eingegangene Anzeigen, vom Bot gelesen. Hier prüfen und veröffentlichen."},
   desc_intake_cfg:{ar:"تشغيل البوت وإيقافه، طريقة القراءة، الحدود، رسائل الترحيب، إشعاراتك، الاتصال، والسجل.",en:"Start and stop the bot, how it reads, limits, welcome messages, your alerts, connection and log.",de:"Bot starten/stoppen, Lesemodus, Grenzen, Willkommensnachrichten, Hinweise, Verbindung, Protokoll."},
@@ -5918,6 +5921,7 @@ function admListingDrawer(l,ls){
       (cond?'<dt>'+GX("ik_f_cond")+'</dt><dd>'+esc(cond)+'</dd>':'')+
       '<dt>'+GX("lfPlace")+'</dt><dd>'+esc([l.gov,l.area].filter(Boolean).join(" – ")||"—")+'</dd>'+
       (function(){ var ou=ownUser(l.poster_id), op=(ou&&ou.phone)||l.poster_phone||""; return l.contact_phone&&String(l.contact_phone).replace(/\D/g,"")!==String(op).replace(/\D/g,"")?'<dt>'+GX("lfPhone")+'</dt><dd class="ltr">'+esc(l.contact_phone)+'</dd>':'' })()+
+      (Array.isArray(l.extra_phones)&&l.extra_phones.length?'<dt>'+GX("lfXp")+'</dt><dd class="ltr">'+l.extra_phones.map(function(o){ return esc(String(o&&o.p||''))+(o&&o.wa?' · WhatsApp':'') }).join('<br>')+'</dd>':'')+
       '<dt>'+t("photos")+'</dt><dd class="ltr">'+(l.photos||0)+'</dd>'+
       '<dt>'+GX("lfCreated")+'</dt><dd><span class="ltr">'+admWhen(l.created_at)+'</span></dd>'+
     '</dl>'+

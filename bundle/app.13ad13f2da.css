@@ -495,6 +495,14 @@ html.js .rv.in{opacity:1;transform:none}
 .bar2{display:flex;gap:10px;align-items:center;flex-wrap:wrap;background:#fff;border:1px solid var(--line);border-radius:8px;padding:14px 18px;position:sticky;bottom:12px;box-shadow:0 -2px 14px rgba(20,33,61,.09)}
 .bar2 .msg{flex:1 1 160px}.bar2 .gh{width:auto;padding:10px 18px;margin:0;border-radius:6px}   /* cancel sits beside save, not on its own full-width row */
 .bar2 .msg{font-size:13px;color:var(--grey);margin-inline-end:auto}
+.bar2 .msg .msgjump{background:none;border:0;padding:0;margin:0;font:inherit;color:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+html body .bar2 #pub.pubmiss{opacity:.62}
+html body .fl.fmiss>label{color:#FF8A80!important}
+html body .fl input.fmissel:not([type=checkbox]):not([type=radio]):not([type=range]):not([type=file]),html body .fl select.fmissel,html body .fl textarea.fmissel{border-color:#FF8A80!important;box-shadow:0 0 0 3px rgba(255,138,128,.25)!important;outline-color:#FF8A80!important}
+html body .fl .pick.fmissel{outline:2px solid #FF8A80;outline-offset:5px;border-radius:10px;box-shadow:none!important}
+.fmiss-t{color:#FF8A80;font-size:12.5px;font-weight:700;margin-top:6px}
+.fl.fmiss-pulse{animation:fmisspulse .7s ease-out 1}@keyframes fmisspulse{0%,100%{transform:none}20%{transform:translateX(-6px)}40%{transform:translateX(6px)}60%{transform:translateX(-3px)}80%{transform:translateX(2px)}}
+@media (prefers-reduced-motion:reduce){.fl.fmiss-pulse{animation:none}}
 .btn-n{background:var(--navy);color:#fff;border:none;padding:11px 26px;border-radius:6px;font-weight:600;font-size:15px;cursor:pointer}
 footer{background:var(--navy);color:rgba(255,255,255,.72);padding:36px 0 42px;font-size:13px;margin-top:26px}
 footer a{cursor:pointer}footer a:hover{color:var(--gold)}
@@ -5029,3 +5037,25 @@ html.adm-dark .adm .hs-tile-ic{background:hsla(39,39%,17%,1);color:hsla(38,79%,7
 html.adm-dark .adm .hs-ver>i{background:hsla(220,8%,26%,1)}
 /* ADM-DARK:END */
 .fl .flt-wrap{display:flex;align-items:center;gap:8px;margin-top:8px}.fl .flt-wrap[hidden]{display:none}.fl .flt-lbl{flex:0 0 auto;font-size:13px;opacity:.75;white-space:nowrap}.fl .flt-wrap .flt-box{flex:1 1 auto;min-width:0;width:auto}
+
+/* 2026-12-16 extra numbers: the menu under «إظهار الرقم» / «واتساب», the sheet on cards + the phone bar, the form rows */
+.phmenu-wrap{flex-basis:100%;width:100%;grid-column:1/-1}
+.phmenu{border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card,#fff);color:var(--ink);margin:2px 0 4px}
+.phm-h{font-size:12.5px;color:var(--grey);padding:10px 14px 6px}
+.phm-i{display:flex;align-items:center;gap:12px;padding:12px 14px;border-top:1px solid var(--line);color:inherit;text-decoration:none;font-size:16px;font-weight:700}
+.phm-i:hover{background:rgba(196,136,31,.10)}
+.phm-n{flex:1;direction:ltr;unicode-bidi:isolate;text-align:right}
+[dir=ltr] .phm-n{text-align:left}
+.phm-ic{width:38px;height:38px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;flex:none;border:1px solid var(--line)}
+.phm-ic svg{width:18px;height:18px}
+.phmenu.wa .phm-ic{background:var(--wa,#25D366);border-color:var(--wa,#25D366);color:#fff}
+.phsheet-ov{position:fixed;inset:0;z-index:1200;background:rgba(9,14,26,.55);display:flex;align-items:flex-end;justify-content:center}
+.phsheet{width:100%;max-width:480px;background:var(--page,#fff);color:var(--ink);border-radius:18px 18px 0 0;
+  padding:12px 14px calc(14px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)))}
+@media(min-width:701px){.phsheet-ov{align-items:center}.phsheet{border-radius:18px;padding-bottom:14px}}
+.phs-x{width:100%;margin-top:8px;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font:inherit;font-weight:700;cursor:pointer}
+.xpbox{display:flex;flex-direction:column;gap:8px;margin-top:8px}
+.xprow{display:flex;align-items:center;gap:8px}.xprow .pw{flex:1;min-width:0}
+.xpwa{display:inline-flex;align-items:center;gap:5px;font-size:13px;white-space:nowrap;cursor:pointer}
+.xpdel{border:0;background:transparent;color:var(--danger,#c0392b);font:inherit;font-weight:800;font-size:15px;padding:6px 4px;cursor:pointer}
+.xpadd{align-self:flex-start;border:1.5px dashed var(--gold,#C4881F);background:transparent;color:var(--gold,#C4881F);border-radius:10px;padding:8px 14px;font:inherit;font-weight:700;font-size:13.5px;cursor:pointer}
