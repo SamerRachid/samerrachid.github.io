@@ -384,6 +384,7 @@ async function admAgencyEdit(o){
       '<div class="row"><div class="fl"><label>'+t("status")+'</label><select id="agmStatus">'+["approved","pending","hidden"].map(function(s){ return '<option value="'+s+'"'+((a.status||"approved")===s?' selected':'')+'>'+GX("st_"+s)+'</option>' }).join("")+'</select></div></div>'+
       '<div class="xactions"><button type="button" class="ab ok" id="agmSave">'+t("saveChanges")+'</button><span class="xmsg" id="agmMsg"></span></div>':'');
     if(typeof socWire==="function") socWire();
+    if(typeof wireAllCCPickers==="function") wireAllCCPickers();   // the flag of the extra numbers
     // 2026-12-16 owner: "put a search field to find a user by name or phone number"
     if($("#agmUserQ")){ var nd=function(x){ return String(x||"").replace(/[٠-٩]/g,function(d){ return "٠١٢٣٤٥٦٧٨٩".indexOf(d) }).replace(/[۰-۹]/g,function(d){ return "۰۱۲۳۴۵۶۷۸۹".indexOf(d) }) };
       var uLabel=function(u){ return ((u.name||"")+" "+(u.family_name||"")).trim() };
@@ -408,20 +409,20 @@ async function admAgencyEdit(o){
         logoUrl=DB.storage.from("photos").getPublicUrl(path).data.publicUrl; a._newLogo=logoUrl; collect(); draw(); m.textContent="" }catch(e){ m.textContent=e.message||"error" } };
     if($("#agmSave")) $("#agmSave").onclick=async function(){ var m=$("#agmMsg"); collect(); if(!a.name){ m.style.color="var(--danger)"; m.textContent=GX("f_agName"); return }
       // the two links: sent only when the box is on screen; "" removes a link; a wrong one stops the save with the field's own message
-      var socOn=!!$("#agFb")&&typeof socUrl==="function", fbU=socOn?socUrl("fb",a.facebook_url):"", igU=socOn?socUrl("ig",a.instagram_url):"";
-      var socBad=socOn&&String(a.facebook_url||"").trim()&&!fbU?"agFb":socOn&&String(a.instagram_url||"").trim()&&!igU?"agIg":"";
-      if(socBad){ m.style.color="var(--danger)"; m.textContent=GX(socBad==="agFb"?"agFbBad":"agIgBad"); try{ $("#"+socBad).focus() }catch(e){} return }
+      var socOn=!!$("#agFb")&&typeof socUrl==="function", fbU=socOn?socUrl("fb",a.facebook_url):"", igU=socOn?socUrl("ig",a.instagram_url):"", ttOn=socOn&&!!$("#agTt"), ttU=ttOn?socUrl("tt",a.tiktok_url):"";
+      var socBad=socOn&&String(a.facebook_url||"").trim()&&!fbU?"agFb":socOn&&String(a.instagram_url||"").trim()&&!igU?"agIg":ttOn&&String(a.tiktok_url||"").trim()&&!ttU?"agTt":"";
+      if(socBad){ m.style.color="var(--danger)"; m.textContent=GX(socBad+"Bad"); try{ $("#"+socBad).focus() }catch(e){} return }
       var axr=(typeof xpCollect==="function"&&$("#mXpBox"))?xpCollect("m"):null;
       if(axr&&axr.err){ m.style.color="var(--danger)"; m.textContent=axr.err; try{ $("#"+axr.bad).focus() }catch(e){} return }
       this.disabled=true; m.style.color=""; m.textContent=t("saving");
       try{ var patch={name:a.name,description:a.description,phone:a.phone,whatsapp:a.whatsapp,email:a.email,website:a.website,address:a.address,gov_names:a.gov_names,area_names:a.area_names,specialties:a.specialties,status:a.status,contact_person:a.contact_person||""}; if(a._newLogo) patch.avatar_url=a._newLogo;
-        if(socOn){ patch.facebook_url=fbU; patch.instagram_url=igU } if(axr) patch.extra_phones=axr.list;
-        var r=await DB.rpc("bk_admin_agency_save",{p_token:ADM.token,p_user:uid,p_patch:patch}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="noname"?GX("f_agName"):d.error==="badfb"?GX("agFbBad"):d.error==="badig"?GX("agIgBad"):d.error);
+        if(socOn){ patch.facebook_url=fbU; patch.instagram_url=igU } if(ttOn) patch.tiktok_url=ttU; if(axr) patch.extra_phones=axr.list;
+        var r=await DB.rpc("bk_admin_agency_save",{p_token:ADM.token,p_user:uid,p_patch:patch}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="noname"?GX("f_agName"):d.error==="badfb"?GX("agFbBad"):d.error==="badig"?GX("agIgBad"):d.error==="badtt"?GX("agTtBad"):d.error);
         admToast(GX("agSavedAdmin")); close(); ADM._agLoaded=false; AGENCIES=null; ADM_AG=null; ADM._agOwn=false; adminLoad() }
       catch(e){ this.disabled=false; m.style.color="var(--danger)"; m.textContent=e.message||"error" } };
   };
   var collect=function(){ if(!$("#agName")) return; a=Object.assign({},a,{name:$("#agName").value.trim(),phone:$("#agPhone").value.trim(),whatsapp:$("#agWa").value.trim(),email:$("#agEmail").value.trim(),website:$("#agWeb").value.trim(),address:$("#agAddress").value.trim(),description:$("#agDesc").value.trim(),contact_person:($("#agContact")||{}).value||"",
-    facebook_url:$("#agFb")?$("#agFb").value.trim():unesc(a.facebook_url||""),instagram_url:$("#agIg")?$("#agIg").value.trim():unesc(a.instagram_url||""),
+    facebook_url:$("#agFb")?$("#agFb").value.trim():unesc(a.facebook_url||""),instagram_url:$("#agIg")?$("#agIg").value.trim():unesc(a.instagram_url||""),tiktok_url:$("#agTt")?$("#agTt").value.trim():unesc(a.tiktok_url||""),
     specialties:$$("#admDm #agSpecs .on").map(function(b){ return b.dataset.agspec }),gov_names:$$("#admDm #agGovs .on").map(function(b){ return b.dataset.aggov }),area_names:$$("#admDm #agAreas .on").map(function(b){ return b.dataset.agarea2 }),status:($("#agmStatus")||{}).value||a.status}) };
   try{ await load(); draw() }catch(e){ body.innerHTML='<div class="done2" style="border-color:var(--danger)"><b>'+esc(e.message||"error")+'</b></div>' }
 }
