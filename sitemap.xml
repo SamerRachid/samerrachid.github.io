@@ -998,6 +998,7 @@
   <url><loc>https://balkoun.com/agency/99/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
   <url><loc>https://balkoun.com/agency/83/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
   <url><loc>https://balkoun.com/agency/126/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
+  <url><loc>https://balkoun.com/agency/144/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
   <url><loc>https://balkoun.com/agency/104/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
   <url><loc>https://balkoun.com/agency/124/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
   <url><loc>https://balkoun.com/agency/71/</loc><lastmod>2026-12-17</lastmod><priority>0.7</priority></url>
@@ -1019,7 +1020,6 @@
   <url><loc>https://balkoun.com/agency/122/</loc><lastmod>2026-12-17</lastmod><priority>0.5</priority></url>
   <url><loc>https://balkoun.com/agency/142/</loc><lastmod>2026-12-17</lastmod><priority>0.5</priority></url>
   <url><loc>https://balkoun.com/agency/98/</loc><lastmod>2026-12-17</lastmod><priority>0.5</priority></url>
-  <url><loc>https://balkoun.com/agency/144/</loc><lastmod>2026-12-17</lastmod><priority>0.5</priority></url>
   <url><loc>https://balkoun.com/agency/60/</loc><lastmod>2026-12-17</lastmod><priority>0.5</priority></url>
   <url><loc>https://balkoun.com/en/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
   <url><loc>https://balkoun.com/de/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
@@ -1110,6 +1110,14 @@
   <url><loc>https://balkoun.com/listing/1078-شقة-العباسيين-دمشق/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
   <url><loc>https://balkoun.com/listing/1079-شقة-يعفور-ريف-دمشق/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
   <url><loc>https://balkoun.com/listing/108-شقة-الصناعة-دمشق/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
+  <url><loc>https://balkoun.com/listing/1080-شقة-كفر-حمرة-حلب/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
+  <url><loc>https://balkoun.com/listing/1081-شقة-الحمدانية-حلب/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
+  <url><loc>https://balkoun.com/listing/1082-شقة-الحمدانية-حلب/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
+  <url><loc>https://balkoun.com/listing/1083-شقة-صافيتا-طرطوس/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
+  <url><loc>https://balkoun.com/listing/1085-شقة-حلب/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
+  <url><loc>https://balkoun.com/listing/1086-شقة-سيف-الدولة-حلب/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
+  <url><loc>https://balkoun.com/listing/1088-شقة-سيف-الدولة-حلب/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
+  <url><loc>https://balkoun.com/listing/1089-شقة-سيف-الدولة-حلب/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
   <url><loc>https://balkoun.com/listing/109-شقة-بيت-سحم-ريف-دمشق/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
   <url><loc>https://balkoun.com/listing/110-شقة-الزاهرة-الجديدة-دمشق/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
   <url><loc>https://balkoun.com/listing/111-شقة-الزاهرة-الجديدة-دمشق/</loc><lastmod>2026-12-17</lastmod><priority>0.9</priority></url>
@@ -1997,6 +2005,14 @@
   <url><loc>https://balkoun.com/en/listing/1078-apartment-al-abbasiyeen-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/en/listing/1079-apartment-yaafour-rural-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/en/listing/108-apartment-al-sinaa-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/en/listing/1080-apartment-kafr-hamra-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/en/listing/1081-apartment-al-hamdaniyah-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/en/listing/1082-apartment-al-hamdaniyah-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/en/listing/1083-apartment-safita-tartus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/en/listing/1085-apartment-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/en/listing/1086-apartment-sayf-al-dawla-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/en/listing/1088-apartment-sayf-al-dawla-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/en/listing/1089-apartment-sayf-al-dawla-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/en/listing/109-apartment-beit-sahm-rural-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/en/listing/110-apartment-new-zahira-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/en/listing/111-apartment-new-zahira-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
@@ -2884,6 +2900,14 @@
   <url><loc>https://balkoun.com/de/listing/1078-apartment-al-abbasiyeen-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/de/listing/1079-apartment-yaafour-rural-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/de/listing/108-apartment-al-sinaa-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/de/listing/1080-apartment-kafr-hamra-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/de/listing/1081-apartment-al-hamdaniyah-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/de/listing/1082-apartment-al-hamdaniyah-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/de/listing/1083-apartment-safita-tartus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/de/listing/1085-apartment-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/de/listing/1086-apartment-sayf-al-dawla-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/de/listing/1088-apartment-sayf-al-dawla-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
+  <url><loc>https://balkoun.com/de/listing/1089-apartment-sayf-al-dawla-aleppo/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/de/listing/109-apartment-beit-sahm-rural-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/de/listing/110-apartment-new-zahira-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
   <url><loc>https://balkoun.com/de/listing/111-apartment-new-zahira-damascus/</loc><lastmod>2026-12-17</lastmod><priority>0.8</priority></url>
