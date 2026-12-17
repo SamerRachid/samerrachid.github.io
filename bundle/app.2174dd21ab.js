@@ -363,7 +363,7 @@ var FR_GX={
   navLegal:"Consultations juridiques", navLegalTx:"Démarches juridiques", soon:"Bientôt", mdServices:"Services", soonAsk:"Demandez-nous sur WhatsApp", soonOk:"OK", altResH:"Rien ne correspond ici — annonces similaires ailleurs", altResH2:"Rien ne correspond — voici les dernières annonces", altResBtn:"Afficher toutes les annonces", allAreas:"Tous les quartiers", city:"Ville", area:"Quartier", village:"Village",
   price:"Prix", anyPrice:"Tout prix", from:"De", to:"À", done:"OK", upTo:"Jusqu'à", andUp:"et plus", map:"Carte", cSince:"il y a {d} jours", lAllPhotos:"Toutes les photos", lIn:"à", byOwner:"Directement du propriétaire", lgProp:"Le bien", lgLoc:"Emplacement", lgRent:"Conditions de location", adsH:"Annonces en vedette", sponsored:"Sponsorisé", featured:"En vedette",
   cCountry:"Pays", cChooseH:"Choisissez votre pays", cChooseP:"Balkoun est présent dans plusieurs pays. Choisissez celui où vous cherchez un bien ; vous pourrez le changer à tout moment en haut de la page.", cChooseKeep:"Continuer en {c}", cOff:"Hors service",
-  videoH:"Vidéo du bien (facultatif)", videoAdd:"Ajouter une vidéo", videoHint:"Facultatif · les annonces avec vidéo attirent plus d'attention · jusqu'à {s} secondes et {mb} Mo · MP4 ou WebM", videoTooLong:"La vidéo dépasse {s} secondes. Raccourcissez-la et réessayez.", videoTooBig:"La vidéo dépasse {mb} Mo.", videoBad:"Impossible de lire cette vidéo. Essayez un fichier MP4.", videoReading:"Lecture de la vidéo…", videoUploading:"Envoi de la vidéo… {p}%", videoDone:"Vidéo envoyée ✓", videoBadge:"Vidéo", videoWatch:"Voir la vidéo", videoOff:"L'envoi de vidéos n'est pas disponible pour le moment.", videoLimit:"Cette annonce a déjà le nombre maximal de vidéos."
+  videoH:"Vidéo du bien (facultatif)", videoAdd:"Ajouter une vidéo", vidMain:"Principale", vidMakeMain:"En principale", vidMainL:"En faire la vidéo principale : elle s’affiche en premier dans l’annonce", vidMainHint:"La vidéo principale s’affiche en premier dans l’annonce. Pour la changer, touchez « En principale » sur une vidéo.", videoHint:"Facultatif · les annonces avec vidéo attirent plus d'attention · jusqu'à {s} secondes et {mb} Mo · MP4 ou WebM", videoTooLong:"La vidéo dépasse {s} secondes. Raccourcissez-la et réessayez.", videoTooBig:"La vidéo dépasse {mb} Mo.", videoBad:"Impossible de lire cette vidéo. Essayez un fichier MP4.", videoReading:"Lecture de la vidéo…", videoUploading:"Envoi de la vidéo… {p}%", videoDone:"Vidéo envoyée ✓", videoBadge:"Vidéo", videoWatch:"Voir la vidéo", videoOff:"L'envoi de vidéos n'est pas disponible pour le moment.", videoLimit:"Cette annonce a déjà le nombre maximal de vidéos."
 };
 var FR_LABELS={
   COND:{"intact":"Intact","deluxe":"Finitions de luxe","superdeluxe":"Finitions super luxe","old":"Finitions anciennes","repair":"À rénover","shell":"Gros œuvre","finishing":"Finitions en cours","stripped":"Brut (sans finitions)","damaged":"Endommagé"}, LANDC:{"empty":"Terrain nu","built":"Avec construction","fenced":"Clôturé","planted":"Planté"},
@@ -2321,14 +2321,15 @@ function listing(id){
  var VIDS = (x.videos&&x.videos.length) ? x.videos : [];
  if(_vlbFor!==x.id){ VLB_OPEN=false; _vlbFor=x.id }
  var IMGS = (x.photos&&x.photos.length) ? x.photos : [];
- var VOFF = VIDS.length?1:0;
+ var VOFF = VIDS.length;   // owner 2026-12-16: one slide per video (the main one first), after the photos
  // owner's rule (2026-10-19): the cover photo (the first photo) is always slide 1 and what the listing opens on; the video
  // comes after the photos (its own thumbnail at the end of the strip, plus the "watch video" pill over the photos). Only a
  // listing with no photo at all opens on the video. Photos that load after the page opened (GI=0 again) land on the cover.
- var VIDX = VOFF ? IMGS.length : -1;   // the video's slide
+ var VIDX = VOFF ? IMGS.length : -1;   // the first video's slide
  if(window._lastLid!==String(x.id)){ window._lastLid=String(x.id); GI=0; GVID_OFF=false }
  var nAll = IMGS.length+VOFF; if(GI>=nAll) GI=0;
- var onVid = !!(VOFF && GI===VIDX && !GVID_OFF), pi = GI<IMGS.length ? GI : 0, curImg = GI<IMGS.length ? IMGS[GI] : (VIDS.length?(VIDS[0].poster||""):"");
+ var VCUR = VIDS.length ? (VIDS[GI>=IMGS.length ? GI-IMGS.length : 0] || VIDS[0]) : null;   // the video on screen (or the main one)
+ var onVid = !!(VOFF && GI>=VIDX && !GVID_OFF), pi = GI<IMGS.length ? GI : 0, curImg = GI<IMGS.length ? IMGS[GI] : (VCUR?(VCUR.poster||""):"");
  var I=LICON, ar=L==="ar", isRent=x.d==="rent", hasFl=hasFloor(x);
  var typeName=typeNm(x), condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
  var deedName=D.TABU[x.tb]?D.TABU[x.tb][li()]:"";
@@ -2337,11 +2338,11 @@ function listing(id){
  /* ── gallery: one large photo and a mosaic of the next ones; every photo opens the lightbox ── */
  var n=nAll, galCls="lgal n"+Math.min(n,5);
  var thumbs=IMGS.map(function(src,i){ return '<div class="gt'+(i===GI?' sel':'')+'" data-i="'+i+'"><img src="'+src+'" alt="" loading="lazy"></div>' })
-   .concat(VOFF?['<div class="gthv'+(GI===VIDX?' sel':'')+'" data-i="'+VIDX+'" title="'+esc(GX("videoBadge"))+'">'+(VIDS[0].poster?'<img src="'+VIDS[0].poster+'" alt="" loading="lazy">':'')+'<span class="vplay">▶</span></div>']:[]);
+   .concat(VIDS.map(function(v,k){ var di=IMGS.length+k; return '<div class="gthv'+(GI===di?' sel':'')+'" data-i="'+di+'" title="'+esc(GX("videoBadge"))+'">'+(v.poster?'<img src="'+v.poster+'" alt="" loading="lazy">':'')+'<span class="vplay">▶</span></div>' }));
  var gal='<div class="'+galCls+'">'+
   (n
-    ? '<figure class="lg-main'+(onVid?' onvid':'')+'" style="--bg:url(&quot;'+(onVid?(VIDS[0].poster||""):curImg)+'&quot;)">'+
-      (onVid ? '<video class="main" id="gvideo" controls playsinline preload="metadata"'+wmVideoAttrs()+(VIDS[0].poster?' poster="'+VIDS[0].poster+'"':'')+' src="'+VIDS[0].url+'"></video>'+wmOverlayHtml()+'<button type="button" class="lg-enlarge" id="gVidFull" title="'+esc(GX("videoFull"))+'" aria-label="'+esc(GX("videoFull"))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>'
+    ? '<figure class="lg-main'+(onVid?' onvid':'')+'" style="--bg:url(&quot;'+(onVid?(VCUR.poster||""):curImg)+'&quot;)">'+
+      (onVid ? '<video class="main" id="gvideo" controls playsinline preload="metadata"'+wmVideoAttrs()+(VCUR.poster?' poster="'+VCUR.poster+'"':'')+' src="'+VCUR.url+'"></video>'+wmOverlayHtml()+'<button type="button" class="lg-enlarge" id="gVidFull" title="'+esc(GX("videoFull"))+'" aria-label="'+esc(GX("videoFull"))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>'
              : (curImg ? '<img class="main" id="gmain" src="'+curImg+'" alt="'+esc(typeName)+'">' : '<div class="nophoto lg-none"><img src="/brand/logo-light-s.png" alt="بلكون"></div>'))+
       (n>1 ? '<button class="gnav" id="gPrev" aria-label="'+esc(GX("galPrev"))+'" style="'+(rtlNow()?"right":"left")+':12px">'+galChev(rtlNow())+'</button><button class="gnav" id="gNext" aria-label="'+esc(GX("galNext"))+'" style="'+(rtlNow()?"left":"right")+':12px">'+galChev(!rtlNow())+'</button>' : '')+
       '<div class="gcount"><span class="ltr">'+(GI+1)+' / '+n+'</span></div>'+
@@ -2361,7 +2362,7 @@ function listing(id){
       : '')+
     '<img class="lb-img" id="lbImg" src="'+curImg+'" alt="">'+
    '</div>' : '';
- lb += (VLB_OPEN && VIDS.length) ? '<div class="vlb" id="vlb"><button type="button" class="lb-close" id="vlbClose" aria-label="close">×</button><div class="vlb-box"><video id="vlbVideo" controls autoplay playsinline'+wmVideoAttrs()+(VIDS[0].poster?' poster="'+VIDS[0].poster+'"':'')+' src="'+VIDS[0].url+'"></video>'+wmOverlayHtml()+'</div></div>' : '';
+ lb += (VLB_OPEN && VIDS.length) ? '<div class="vlb" id="vlb"><button type="button" class="lb-close" id="vlbClose" aria-label="close">×</button><div class="vlb-box"><video id="vlbVideo" controls autoplay playsinline'+wmVideoAttrs()+(VCUR.poster?' poster="'+VCUR.poster+'"':'')+' src="'+VCUR.url+'"></video>'+wmOverlayHtml()+'</div></div>' : '';
 
  /* ── title block ── */
  var tags='<div class="ltags"><span class="ltag deal">'+(isRent?t("forrent"):isShare(x)?GX("shareBadge"):t("forsale"))+'</span>'+
@@ -2762,7 +2763,10 @@ function editMediaHtml(){
     '<span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",PHOTO_MAX)+'</span></div>'+
    '<input type="file" id="eFiles" accept="image/*,video/*" multiple hidden><div class="hintx" id="ePhMsg"></div>'+
    (function(){ var vids=(EDIT.photos||[]).filter(function(p){ return p.kind==="video" }), cfg=videoCfg(); if(!cfg.on && !vids.length) return '';
-     return '<div class="evids"><b class="vpick-h">'+GX("videoH")+'</b><div class="shots">'+vids.map(function(p){ return '<div class="shot2 vshot">'+(p.thumb_url?'<img src="'+p.thumb_url+'" alt="">':'<span class="vph">▶</span>')+'<span class="vplay">▶</span>'+(p.duration_s?'<div class="kb ltr">'+fmtDur(p.duration_s)+'</div>':'')+'<button type="button" class="rm" data-delphoto="'+p.id+'">✕</button></div>' }).join("")+'</div>'+vids.map(vppHtml).join("")+
+     var nV=vids.length;
+     return '<div class="evids"><b class="vpick-h">'+GX("videoH")+(cfg.n>1||nV>1?' <span class="vcnt ltr">'+nV+' / '+Math.max(cfg.n,nV)+'</span>':'')+'</b><div class="shots'+(nV>1?' ordered':'')+'" id="eVids">'+vids.map(function(p,i){ return '<div class="shot2 vshot'+(i===0&&nV>1?' first':'')+'">'+(p.thumb_url?'<img src="'+p.thumb_url+'" alt="">':'<span class="vph">▶</span>')+'<span class="vplay">▶</span>'+(p.duration_s||nV>1?'<div class="kb"><span class="ltr">'+(nV>1?(i+1)+(p.duration_s?' · ':''):'')+(p.duration_s?fmtDur(p.duration_s):'')+'</span></div>':'')+'<button type="button" class="rm" data-delphoto="'+p.id+'" aria-label="'+esc(t("del"))+'">✕</button>'+
+       (nV>1?'<div class="ord vord">'+(i===0?'<span class="iscv">★ '+esc(GX("vidMain"))+'</span>':'<button type="button" class="mkcv" data-vmain="'+p.id+'" title="'+esc(GX("vidMainL"))+'" aria-label="'+esc(GX("vidMainL"))+'">★ '+esc(GX("vidMakeMain"))+'</button>')+'</div>':'')+'</div>' }).join("")+'</div>'+
+       (nV>1?'<p class="hint" style="margin:0;font-size:12px;color:var(--grey)">'+esc(GX("vidMainHint"))+'</p>':'')+vids.map(function(p,i){ return vppHtml(p, nV>1?i+1:0) }).join("")+
        (cfg.on && vids.length<cfg.n ? '<button type="button" class="vadd" id="eVAdd"><span class="vplay">▶</span><b>'+GX("videoAdd")+'</b><span>'+GX("videoHint").replace("{s}",cfg.s).replace("{mb}",cfg.mb)+'</span></button><input type="file" id="eVid" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.mkv" hidden>' : '')+
        '<div class="hintx" id="eVMsg"></div></div>' })()+
   '</div></div>' }
@@ -3530,8 +3534,9 @@ function accLogoHtml(forAgency){
 function agencyFormFields(){
   var a=MYAGENCY||{name:ACC.agPrefill||""}, govs=Object.keys(D.GEO), selG=a.gov_names||[], selA=a.area_names||[], specs=a.specialties||[];
   var areaOpts=selG.reduce(function(acc,g){ return acc.concat((D.GEO[g]||[]).map(function(x){ return [g,x] })) },[]);
-  return '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input data-allow-autofill id="agName" value="'+esc(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agPhone")+'</label><input data-allow-autofill id="agPhone" class="ltr" value="'+esc(a.phone||USER.phone||"")+'"></div></div>'+
-    '<div class="row"><div class="fl"><label>'+GX("f_agWa")+'</label><input data-allow-autofill id="agWa" class="ltr" value="'+esc(a.whatsapp||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input data-allow-autofill id="agEmail" class="ltr" value="'+esc(a.email||"")+'"></div></div>'+
+  var tk="a"+(a.id||"new");
+  return '<div class="row"><div class="fl"><label class="req">'+GX("f_agName")+'</label><input data-allow-autofill id="agName" value="'+esc(a.name||"")+'"></div><div class="fl"><label>'+GX("f_agEmail")+'</label><input data-allow-autofill id="agEmail" class="ltr" value="'+esc(a.email||"")+'"></div></div>'+
+    '<div class="row"><div class="fl"><label>'+GX("f_agPhone")+'</label><input data-allow-autofill id="agPhone" class="ltr" value="'+esc(a.phone||USER.phone||"")+'">'+ttlHtml("agPhoneT",ttlGet("agPhoneT",a.phone_title,tk))+'</div><div class="fl"><label>'+GX("f_agWa")+'</label><input data-allow-autofill id="agWa" class="ltr" value="'+esc(a.whatsapp||"")+'">'+ttlHtml("agWaT",ttlGet("agWaT",a.whatsapp_title,tk))+'</div></div>'+
     '<div class="fl"><label>'+GX("xpAgL")+'</label>'+xpBoxHtml("a")+'</div>'+
     '<div class="row"><div class="fl"><label>'+GX("f_agWeb")+'</label><input data-allow-autofill id="agWeb" class="ltr" value="'+esc(a.website||"")+'" placeholder="https://"></div><div class="fl"><label>'+GX("f_agAddress")+'</label><input data-allow-autofill id="agAddress" value="'+esc(a.address||"")+'"></div></div>'+
     socFieldsHtml(a)+
@@ -5789,14 +5794,17 @@ function wireAgencies(){
       if(!a.name||!a.name.trim()){ if(m){ m.style.color="var(--danger)"; m.textContent=GX("f_agName") } return }
       var fbU=socUrl("fb",a.facebook_url), igU=socUrl("ig",a.instagram_url), ttU=socUrl("tt",a.tiktok_url), socBad=(a.facebook_url||"").trim()&&!fbU ? "agFb" : (a.instagram_url||"").trim()&&!igU ? "agIg" : (a.tiktok_url||"").trim()&&!ttU ? "agTt" : "";
       if(socBad){ if(m){ m.style.color="var(--danger)"; m.textContent=GX(socBad+"Bad") } var sb=$("#"+socBad); if(sb){ try{ sb.focus() }catch(e){} } return }
+      var tkA="a"+(a.id||"new"), ptS=ttlGet("agPhoneT",a.phone_title,tkA), wtS=ttlGet("agWaT",a.whatsapp_title,tkA);
+      if(ttlMissing([ptS,wtS])){ if(m){ m.style.color="var(--danger)"; m.textContent=GX("ttNeed") } var tb=$(ttlMissing([ptS])?"#agPhoneT":"#agWaT"); if(tb){ try{ tb.focus() }catch(e){} } return }
       this.disabled=true;
       ACC.agJustCreated=false;
       try{ var r=await DB.rpc("bk_agency_save",{p_token:USER.token||null,p_name:a.name,p_description:a.description||null,p_phone:a.phone||null,p_whatsapp:a.whatsapp||null,p_email:a.email||null,p_website:a.website||null,p_facebook:fbU,p_instagram:igU,p_address:a.address||null,p_govs:a.gov_names||[],p_areas:a.area_names||[],p_specialties:a.specialties||[],p_contact_person:a.contact_person||null});
         if(r.error) throw r.error; MYAGENCY=r.data||a;
         // TikTok has its own call (bk_agency_save keeps its signature); sent only when it changed
         if($("#agTt") && (ttU||"")!==(MYAGENCY.tiktok_url||"")){ var tr=await DB.rpc("bk_agency_set_tiktok",{p_token:USER.token||null,p_url:ttU||""}); if(tr.error) throw tr.error; MYAGENCY.tiktok_url=tr.data||null }
+        if(ttlOut(ptS)!==unesc(MYAGENCY.phone_title||"")||ttlOut(wtS)!==unesc(MYAGENCY.whatsapp_title||"")){ var tt2=await DB.rpc("bk_agency_set_titles",{p_token:USER.token||null,p_phone:ttlOut(ptS),p_wa:ttlOut(wtS)}); if(tt2.error) throw tt2.error; MYAGENCY.phone_title=(tt2.data||{}).phone_title||null; MYAGENCY.whatsapp_title=(tt2.data||{}).whatsapp_title||null }
         if(JSON.stringify(axr.list)!==ACC.agXp0){ var xr=await DB.rpc("bk_agency_set_phones",{p_token:USER.token||null,p_list:axr.list}); if(xr.error) throw xr.error; MYAGENCY.extra_phones=xr.data||[] }
-        ACC.agXp=null; AGENCIES=null; if(USER&&USER.account_type!=="agency"){ USER.account_type="agency"; saveSession(USER) } render(); var m2=$("#agMsg"); if(m2){ m2.style.color="var(--ok)"; m2.textContent = MYAGENCY.status==="approved" ? GX("agSavedOk") : GX("agSaved") } }
+        ACC.agXp=null; TTL={}; AGENCIES=null; if(USER&&USER.account_type!=="agency"){ USER.account_type="agency"; saveSession(USER) } render(); var m2=$("#agMsg"); if(m2){ m2.style.color="var(--ok)"; m2.textContent = MYAGENCY.status==="approved" ? GX("agSavedOk") : GX("agSaved") } }
       catch(e){ if(m){ m.style.color="var(--danger)"; m.textContent=e.message||"error" } this.disabled=false } };
   }
 }
@@ -7078,11 +7086,11 @@ function wire(){
      }, 3500);
      ["touchstart","pointerdown","wheel"].forEach(function(ev){ simTrack.addEventListener(ev,function(){ window._simTouch=Date.now() },{passive:true}) });
    }
-   var IM2=(LI2.photos&&LI2.photos.length)?LI2.photos:[], V2=(LI2.videos&&LI2.videos.length)?1:0, N2=IM2.length+V2, VI2=V2?IM2.length:-1;   // the video is the slide after the photos
+   var IM2=(LI2.photos&&LI2.photos.length)?LI2.photos:[], V2=(LI2.videos&&LI2.videos.length)||0, N2=IM2.length+V2, VI2=V2?IM2.length:-1;   // the videos are the slides after the photos
    var set=function(n){
      if(!N2) return;
      var g0=GI; GI=(n+N2)%N2;
-     if(V2 && (GI===VI2 || g0===VI2)){ if(GI===VI2) GVID_OFF=false; render(); return }   // to or from the video slide: the main element changes, so redraw
+     if(V2 && (GI>=VI2 || g0>=VI2)){ if(GI>=VI2) GVID_OFF=false; render(); return }   // to, from or between video slides: the main element changes, so redraw
      var p2=GI, g=$("#gmain"); if(g) g.src=IM2[p2];
      var fg=$(".lg-main"); if(fg) fg.style.setProperty("--bg",'url("'+IM2[p2]+'")');
      var c=$(".gcount span"); if(c) c.textContent=(GI+1)+" / "+N2;
@@ -7995,8 +8003,8 @@ function blobUrl(b){ return URL.createObjectURL(b) }
 /* ═══ listing videos ═══ */
 function isVideoFile(f){ return !!f && (/^video\//.test(f.type||"") || /\.(mp4|m4v|mov|webm|3gp|mkv|avi)$/i.test(f.name||"")) }
 // the picker for one video (EDIT.vp keeps its state across redraws: tab, place on the strip, chosen photo, strip frames)
-function vppHtml(p){
-  if(EDIT.vpOpen!==p.id) return '<button type="button" class="vpp-open" data-vppopen="'+p.id+'">🖼️ '+GX("vpOpen")+'</button>';
+function vppHtml(p, num){
+  if(EDIT.vpOpen!==p.id) return '<button type="button" class="vpp-open" data-vppopen="'+p.id+'">🖼️ '+GX("vpOpen")+(num?' <span class="ltr">('+num+')</span>':'')+'</button>';
   var st=EDIT.vp||{}, ph=(EDIT.photos||[]).filter(function(x){ return x.kind!=="video" }), mode=st.mode||"video";
   return '<div class="vpp" id="vpp">'+
     '<div class="vpp-ttl"><b>'+GX("vpTitle")+'</b><span>'+GX("vpSub")+'</span></div>'+
@@ -8059,6 +8067,14 @@ function wireEditMedia(){
       var errTxt=bad&&msg?msg.textContent:""; editMediaRedraw(); if(errTxt){ var m3=$("#ePhMsg"); if(m3){ m3.style.color="var(--danger)"; m3.textContent=errTxt } }
     };
   }
+  // owner 2026-12-16: make a video the main one (shown first): it moves to the front at once, then the order is saved
+  $$("#eMedia [data-vmain]").forEach(function(b){ b.onclick=async function(){
+    var id=+b.dataset.vmain, ph=(EDIT.photos||[]).filter(function(p){ return p.kind!=="video" }), vids=(EDIT.photos||[]).filter(function(p){ return p.kind==="video" });
+    var nv=vids.filter(function(p){ return +p.id===id }).concat(vids.filter(function(p){ return +p.id!==id })), ids=nv.map(function(p){ return +p.id });
+    EDIT.photos=ph.concat(nv.map(function(p,i){ p.sort_order=1000+i; return p })); EDIT.vpOpen=null; editMediaRedraw();
+    try{ if(EDIT.isAdmin) await rpc("bk_admin_photo_order",{p_token:ADM.token,p_listing:+EDIT.id,p_ids:ids}); else await rpc("bk_photo_order",{p_user:USER.id,p_listing:+EDIT.id,p_ids:ids});
+         LOADED.mine=false; listingChanged(EDIT.id);
+    }catch(x){ alert(x.message||"error"); try{ EDIT.photos=(await rpc("bk_photos",{p_listing:+EDIT.id}))||[]; editMediaRedraw() }catch(e){} } } });
   if($("#eVAdd")){
     $("#eVAdd").onclick=function(){ $("#eVid").click() };
     $("#eVid").onchange=function(){ var f=this.files&&this.files[0]; this.value=""; if(f) editVideoPick(f) };
@@ -8124,7 +8140,8 @@ function wireVideoPoster(){
     }catch(e){ btn.disabled=false; if(msg){ msg.style.color="var(--danger)"; msg.textContent=(e&&e.message)||"error" } } };
 }
 async function editVideoPick(f){ var m=$("#eVMsg"); if(m) m.style.color="";
-  try{ var v=await pickVideo(f, m); await uploadListingVideo(EDIT.id, v, function(p){ if(m) m.textContent=GX("videoUploading").replace("{p}",p) }, true); if(m) m.textContent=GX("videoDone");
+  try{ var v=await pickVideo(f, m), vsort=1000+(EDIT.photos||[]).filter(function(p){ return p.kind==="video" }).reduce(function(a,p){ return Math.max(a,(+p.sort_order||1000)-999) },0);
+    await uploadListingVideo(EDIT.id, v, function(p){ if(m) m.textContent=GX("videoUploading").replace("{p}",p) }, true, vsort); if(m) m.textContent=GX("videoDone");
     try{ var r3=await rpc("bk_photos",{p_listing:+EDIT.id}); EDIT.photos=r3||[] }catch(e){} LOADED.mine=false; listingChanged(EDIT.id); editMediaRedraw(); var m4=$("#eVMsg"); if(m4){ m4.style.color="var(--ok)"; m4.textContent=GX("videoDone") } }
   catch(err){ if(m){ m.textContent=err.message||"error"; m.style.color="var(--danger)" } } }
 // owner, 2026-10-23: a panel switch makes the price required (site form, edit page and bot); off = «السعر عند التواصل»
@@ -8181,25 +8198,40 @@ async function pickVideo(file, msgEl){   // validates a chosen file; resolves {f
   if(p.duration>cfg.s+0.5) throw new Error(GX("videoTooLong").replace("{s}",cfg.s));
   if(msgEl) msgEl.textContent="";
   return { file:file, duration:p.duration, size:file.size, poster:p.poster, preview:p.poster?blobUrl(p.poster):"" } }
-async function uploadListingVideo(listingId, v, onProgress, viaRpc){
+async function uploadListingVideo(listingId, v, onProgress, viaRpc, sort){
   var stamp=Date.now()+"-"+Math.random().toString(36).slice(2,8), ext=(/webm/.test(v.file.type)?"webm":/quicktime|\.mov$/i.test(v.file.type+" "+v.file.name)?"mov":"mp4"), ctype=v.file.type||(ext==="webm"?"video/webm":ext==="mov"?"video/quicktime":"video/mp4");
   var pV="videos/listings/"+listingId+"/"+stamp+"."+ext, pP="photos/listings/"+listingId+"/"+stamp+"-poster.jpg";
   await storageUploadXhr(pV, v.file, ctype, onProgress);
   var poster=null; if(v.poster){ var uP=await storageUpload(pP, v.poster, {contentType:"image/jpeg", upsert:false}); if(!uP.error) poster=DB.storage.from("photos").getPublicUrl(pP).data.publicUrl }
   var url=DB.storage.from("photos").getPublicUrl(pV).data.publicUrl, dur=Math.round(v.duration||0);
   // always through bk_photo_add (member token + listing ownership + limits): the table no longer accepts direct inserts (2026-10-13)
-  var r=await photoAddRpc({p_user:USER&&USER.id,p_listing:+listingId,p_url:url,p_thumb:poster,p_sort:1000,p_token:(USER&&USER.token)||null,p_kind:"video",p_duration:dur,p_size:v.size}); if(r&&r.error) throw new Error(r.error==="video_limit"?GX("videoLimit"):r.error==="video_off"?GX("videoOff"):r.error);
+  var r=await photoAddRpc({p_user:USER&&USER.id,p_listing:+listingId,p_url:url,p_thumb:poster,p_sort:(sort>=1000?sort:1000),p_token:(USER&&USER.token)||null,p_kind:"video",p_duration:dur,p_size:v.size}); if(r&&r.error) throw new Error(r.error==="video_limit"?GX("videoLimit"):r.error==="video_off"?GX("videoOff"):r.error);
   return {url:url, poster:poster} }
+// owner 2026-12-16: up to «videos per listing» (panel) videos; NEW.videos[0] is the main one (shows first). NEW.vppOpen = the index
+// whose preview-picture picker is open (null = none)
 function videoPickHtml(){
   var cfg=videoCfg(); if(!cfg.on) return "";
-  var v=NEW.video;
-  return '<div class="vpick" id="vpick"><b class="vpick-h">'+GX("videoH")+'</b>'+
-    (v ? '<div class="vprev">'+(v.preview?'<img src="'+v.preview+'" alt="">':'<span class="vph">▶</span>')+'<span class="vplay">▶</span><span class="vdur ltr">'+fmtDur(v.duration)+' · '+(Math.round(v.size/104857.6)/10)+' MB</span><button type="button" class="rm" id="vRm" aria-label="'+esc(t("del"))+'">✕</button></div>'
-       : '<button type="button" class="vadd" id="vAdd"><span class="vplay">▶</span><b>'+GX("videoAdd")+'</b><span>'+GX("videoHint").replace("{s}",cfg.s).replace("{mb}",cfg.mb)+'</span></button>')+
-    postVppHtml()+'<input type="file" id="vfile" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.mkv" hidden><div class="hintx" id="vMsg"></div></div>' }
+  var vs=NEW.videos||(NEW.videos=[]), n=vs.length;
+  return '<div class="vpick" id="vpick"><b class="vpick-h">'+GX("videoH")+(cfg.n>1?' <span class="vcnt ltr">'+n+' / '+cfg.n+'</span>':'')+'</b>'+
+    (n ? '<div class="vgrid">'+vs.map(function(v,i){ return '<div class="vitem'+(i===0&&n>1?' main':'')+'">'+
+      '<div class="vprev">'+(v.preview?'<img src="'+v.preview+'" alt="">':'<span class="vph">▶</span>')+'<span class="vplay">▶</span><span class="vdur ltr">'+fmtDur(v.duration)+' · '+(Math.round(v.size/104857.6)/10)+' MB</span><button type="button" class="rm" data-vrm="'+i+'" aria-label="'+esc(t("del"))+'">✕</button>'+
+        (n>1 ? (i===0 ? '<span class="vmain">★ '+GX("vidMain")+'</span>' : '<button type="button" class="vmk" data-vmain="'+i+'" title="'+esc(GX("vidMainL"))+'" aria-label="'+esc(GX("vidMainL"))+'">★ '+GX("vidMakeMain")+'</button>') : '')+'</div>'+
+      (NEW.vppOpen===i ? '' : '<button type="button" class="vpp-open" data-pvpopen="'+i+'">🖼️ '+GX("vpOpen")+'</button>')+'</div>' }).join("")+'</div>'+
+      (n>1 ? '<div class="hintx">'+GX("vidMainHint")+'</div>' : '') : '')+
+    (n<cfg.n ? '<button type="button" class="vadd" id="vAdd"><span class="vplay">▶</span><b>'+GX("videoAdd")+'</b><span>'+GX("videoHint").replace("{s}",cfg.s).replace("{mb}",cfg.mb)+'</span></button>' : '')+
+    postVppHtml()+'<input type="file" id="vfile" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.mkv"'+(cfg.n-n>1?' multiple':'')+' hidden><div class="hintx" id="vMsg"></div></div>' }
+function pvCur(){ return (NEW.videos&&NEW.vppOpen!=null) ? NEW.videos[NEW.vppOpen]||null : null }
+// add chosen video files to the post form, as many as the panel number still allows
+async function postAddVideos(files){
+  var cfg=videoCfg(), vs=NEW.videos||(NEW.videos=[]), room=Math.max(0,cfg.n-vs.length), m=$("#vMsg"); if(!cfg.on||!files.length) return;
+  if(m) m.style.color="";
+  var take=files.slice(0,room), err="";
+  for(var i=0;i<take.length;i++){ try{ vs.push(await pickVideo(take[i], m)) }catch(e){ err=e.message||"error" } }
+  if(files.length>room) err=GX("videoLimit");
+  repaintVideoPick(); if(err){ var m2=$("#vMsg"); if(m2){ m2.textContent=err; m2.style.color="var(--danger)" } } }
+function repaintVideoPick(){ var w=$("#vpick"); if(!w) return; var tmp=document.createElement("div"); tmp.innerHTML=videoPickHtml(); w.replaceWith(tmp.firstChild); wireVideoPick() }
 function postVppHtml(){
-  var v=NEW.video; if(!v) return '';
-  if(!NEW.vppOpen) return '<button type="button" class="vpp-open" id="pvpOpen">🖼️ '+GX("vpOpen")+'</button>';
+  var v=pvCur(); if(!v) return '';
   var st=NEW.vpp||(NEW.vpp={mode:"video",frac:0.1,photo:-1,frames:null}), mode=st.mode, ph=NEW.photos||[];
   if(!v.objUrl) v.objUrl=URL.createObjectURL(v.file);
   return '<div class="vpp" id="pvp">'+
@@ -8213,7 +8245,7 @@ function postVppHtml(){
     '<div class="hintx">'+GX("vpNote")+'</div></div>';
 }
 function wirePostVpp(repaint){
-  var ob=$("#pvpOpen"); if(ob) ob.onclick=function(){ NEW.vppOpen=true; if(!NEW.vpp) NEW.vpp={mode:"video",frac:0.1,photo:-1,frames:null}; repaint(); var el=$("#pvp"); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:"smooth",block:"center"}) };
+  $$("[data-pvpopen]").forEach(function(ob){ ob.onclick=function(){ NEW.vppOpen=+ob.dataset.pvpopen; NEW.vpp={mode:"video",frac:0.1,photo:-1,frames:null}; repaint(); var el=$("#pvp"); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:"smooth",block:"center"}) } });
   if(!$("#pvp")) return;
   var st=NEW.vpp, v=$("#pvpV"), strip=$("#pvpStrip"), sel=$("#pvpSel");
   var fmt=function(x){ x=Math.max(0,Math.round(x||0)); return Math.floor(x/60)+":"+String(x%60).padStart(2,"0") };
@@ -8236,7 +8268,7 @@ function wirePostVpp(repaint){
   place();
   var started=function(){ place(); seek(st.frac*Math.max(0,v.duration-0.1));
     if(st.frames&&st.frames.length) return;
-    var w=document.createElement("video"), i=0, out=[]; w.muted=true; w.preload="auto"; w.src=NEW.video.objUrl;
+    var w=document.createElement("video"), i=0, out=[]; w.muted=true; w.preload="auto"; w.src=pvCur().objUrl;
     var next=function(){ if(i>=8){ st.frames=out; return } try{ w.currentTime=(i+0.5)/8*w.duration }catch(e){} };
     w.addEventListener("loadedmetadata",next);
     w.addEventListener("seeked",function(){ var c=document.createElement("canvas"); c.width=150; c.height=Math.round(150*((w.videoHeight/w.videoWidth)||0.56));
@@ -8247,22 +8279,23 @@ function wirePostVpp(repaint){
     $$("[data-pvpm]").forEach(function(o){ o.classList.toggle("on",o===b) }); $("#pvpPV").hidden=!isV; $("#pvpPP").hidden=isV; v.hidden=!isV; $("#pvpTm").hidden=!isV;
     var im=$("#pvpImg"); if(isV){ im.hidden=true; snap() } else { if(st.photo<0 && (NEW.photos||[]).length) st.photo=0; var x=(NEW.photos||[])[st.photo]; if(x){ im.src=x.preview; im.hidden=false; showAfter(x.preview); $$("[data-pvpph]").forEach(function(o){ o.classList.toggle("on",+o.dataset.pvpph===st.photo) }) } } } });
   $$("[data-pvpph]").forEach(function(b){ b.onclick=function(){ st.photo=+b.dataset.pvpph; var x=NEW.photos[st.photo]; $$("[data-pvpph]").forEach(function(o){ o.classList.toggle("on",o===b) }); var im=$("#pvpImg"); im.src=x.preview; im.hidden=false; showAfter(x.preview) } });
-  $("#pvpUndo").onclick=function(){ NEW.vppOpen=false; repaint() };
+  $("#pvpUndo").onclick=function(){ NEW.vppOpen=null; repaint() };
   $("#pvpUse").onclick=async function(){ var btn=this; btn.disabled=true;
     try{
-      if(st.mode==="photo"){ var x=(NEW.photos||[])[st.photo]; if(!x) throw new Error(GX("vpNoPhotos")); NEW.video.poster=x.full||x.thumb; NEW.video.preview=x.preview }
-      else{ var blob=await new Promise(function(res,rej){ try{ grab().toBlob(function(b){ b?res(b):rej(new Error("encode")) },"image/jpeg",.85) }catch(e){ rej(e) } }); NEW.video.poster=blob; NEW.video.preview=blobUrl(blob) }
-      NEW.vppOpen=false; repaint();
+      if(st.mode==="photo"){ var x=(NEW.photos||[])[st.photo]; if(!x) throw new Error(GX("vpNoPhotos")); pvCur().poster=x.full||x.thumb; pvCur().preview=x.preview }
+      else{ var blob=await new Promise(function(res,rej){ try{ grab().toBlob(function(b){ b?res(b):rej(new Error("encode")) },"image/jpeg",.85) }catch(e){ rej(e) } }); pvCur().poster=blob; pvCur().preview=blobUrl(blob) }
+      NEW.vppOpen=null; repaint();
     }catch(e){ btn.disabled=false; alert((e&&e.message)||"error") } };
 }
 function wireVideoPick(){
   var wrap=$("#vpick"); if(!wrap) return;
-  var repaint=function(){ var w=$("#vpick"); if(!w) return; var tmp=document.createElement("div"); tmp.innerHTML=videoPickHtml(); w.replaceWith(tmp.firstChild); wireVideoPick() };
+  var repaint=repaintVideoPick;
   wirePostVpp(repaint);
   if($("#vAdd")) $("#vAdd").onclick=function(){ $("#vfile").click() };
-  if($("#vRm")) $("#vRm").onclick=function(){ NEW.video=null; NEW.vpp=null; NEW.vppOpen=false; repaint() };
-  if($("#vfile")) $("#vfile").onchange=async function(){ var f=this.files&&this.files[0]; this.value=""; if(!f) return;
-    try{ NEW.video=await pickVideo(f, $("#vMsg")); NEW.vpp=null; NEW.vppOpen=false; repaint() }catch(e){ var m=$("#vMsg"); if(m){ m.textContent=e.message||"error"; m.style.color="var(--danger)" } } };
+  // remove one / make one the main video (it moves to the front); the open picker closes, its index would point elsewhere
+  $$("#vpick [data-vrm]").forEach(function(b){ b.onclick=function(){ NEW.videos.splice(+b.dataset.vrm,1); NEW.vpp=null; NEW.vppOpen=null; repaint() } });
+  $$("#vpick [data-vmain]").forEach(function(b){ b.onclick=function(){ var i=+b.dataset.vmain, v=NEW.videos.splice(i,1)[0]; NEW.videos.unshift(v); NEW.vpp=null; NEW.vppOpen=null; repaint() } });
+  if($("#vfile")) $("#vfile").onchange=function(){ var fs=[].slice.call(this.files||[]); this.value=""; postAddVideos(fs) };
 }
 
 var PHOTO_MAX=20;   // photos per listing on the site form and the edit page (the bot has its own setting: intake_max_photos)
@@ -8270,8 +8303,8 @@ async function addFiles(list){
   var all=[].slice.call(list), files=all.filter(function(f){ return /^image\//.test(f.type) });
   var room=Math.max(0, PHOTO_MAX-NEW.photos.length);
   if(files.length>room){ files=files.slice(0,room); if($("#msg")) $("#msg").textContent=GX("photoMaxHit").replace("{n}",PHOTO_MAX); if(!room){ var vid0=all.filter(isVideoFile)[0]; if(!vid0) return } }
-  var vid=all.filter(isVideoFile)[0];
-  if(vid && videoCfg().on && !NEW.video){ try{ NEW.video=await pickVideo(vid, $("#vMsg")); var w=$("#vpick"); if(w){ var tmp=document.createElement("div"); tmp.innerHTML=videoPickHtml(); w.replaceWith(tmp.firstChild); wireVideoPick() } }catch(e){ var m=$("#vMsg"); if(m){ m.textContent=e.message||"error"; m.style.color="var(--danger)" } } }
+  var vids=all.filter(isVideoFile);
+  if(vids.length && videoCfg().on) await postAddVideos(vids);
   if(!files.length) return;
   if($("#msg")) $("#msg").textContent = t("reading")+" 0/"+files.length;
   for(var i=0;i<files.length;i++){
@@ -8360,27 +8393,57 @@ function m2Txt(x,pre){ return x.m2?(pre||"")+'<span class="ltr">'+x.m2+'</span> 
 function typeNm(x){ var n=x&&D.TYPES[x.t]?D.TYPES[x.t][li()]:""; return n&&x.act?n+" ("+x.act+")":n }
 // 2026-12-16 extra numbers: a listing has its main number (tel / wa) and up to two more (xp = [{p,wa}], listings.extra_phones).
 // telList(x[,wa]) = the numbers a visitor may use; with more than one, the buttons open a small menu (listing page) or a sheet.
-function xpRows(a){ try{ if(typeof a==="string") a=JSON.parse(unesc(a)) }catch(e){ a=[] } return (Array.isArray(a)?a:[]).filter(function(o){ return o&&o.p }).slice(0,2).map(function(o){ return {p:String(o.p), wa:o.wa!==false&&o.wa!=="false", call:o.call!==false&&o.call!=="false"} }) }
+function xpRows(a){ try{ if(typeof a==="string") a=JSON.parse(unesc(a)) }catch(e){ a=[] } return (Array.isArray(a)?a:[]).filter(function(o){ return o&&o.p }).slice(0,2).map(function(o){ return {p:String(o.p), wa:o.wa!==false&&o.wa!=="false", call:o.call!==false&&o.call!=="false", t:o.t?String(o.t):""} }) }
+// 2026-12-16 a name for each number: «الإدارة» ('@adm'), «المبيعات» ('@sales') or the agency's own words (max 30).
+// In a form the state is '' / '@adm' / '@sales' / '*'+words («أخرى», even while still empty).
+var TTLP=["@adm","@sales"], TTL={};
+function phTitle(t){ t=String(t||""); return t==="@adm"?GX("ttAdm"):t==="@sales"?GX("ttSales"):t }
+function ttlIn(v){ v=String(v||""); return !v||TTLP.indexOf(v)>=0?v:"*"+v }
+function ttlOut(s){ s=String(s||""); return s.charAt(0)==="*"?s.slice(1).replace(/[<>"`\\]/g,"").replace(/\s+/g," ").trim().slice(0,30).trim():s }
+// main numbers keep their state in TTL (per form: key), extra-number rows in their row (o.t)
+function ttlGet(id,init,key){ if(key!=null&&TTL._for!==key) TTL={_for:key}; if(!(id in TTL)) TTL[id]=ttlIn(init); return TTL[id] }
+function ttlSet(id,s){ var m=/^([am])XpT(\d)$/.exec(id); if(m){ var r=xpState(m[1])[+m[2]]; if(r) r.t=s } else TTL[id]=s }
+function ttlHtml(id,s){ s=String(s||""); var cus=s.charAt(0)==="*", cur=cus?"*":s;
+  return '<div class="phtl" data-ttl="'+id+'" role="radiogroup" aria-label="'+esc(GX("ttL"))+'"><span class="phtl-l">'+GX("ttL")+'</span>'+
+    [["",GX("ttNone")],["@adm",GX("ttAdm")],["@sales",GX("ttSales")],["*",GX("ttOther")]].map(function(c){ var on=cur===c[0]; return '<button type="button" role="radio" aria-checked="'+on+'" class="phtl-c'+(on?' on':'')+'" data-ttlv="'+c[0]+'">'+c[1]+'</button>' }).join("")+
+    (cus?'<input type="text" class="phtl-in" id="'+id+'" maxlength="30" autocomplete="off" data-ttlin="'+id+'" value="'+escOnce(s.slice(1))+'" placeholder="'+esc(GX("ttPh"))+'">':'')+'</div>' }
+// «أخرى» chosen but nothing typed → the form says so before saving
+function ttlMissing(states){ return states.some(function(s){ s=String(s||""); return s.charAt(0)==="*"&&!ttlOut(s) }) }
+if(!window._ttlBound){ window._ttlBound=true;
+  // capture phase: the agency settings redraw on clicks, the state must change first
+  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-ttlv]"); if(!b) return; e.preventDefault(); var g=b.closest("[data-ttl]"); if(!g) return;
+    var id=g.dataset.ttl, v=b.dataset.ttlv, inp=g.querySelector(".phtl-in"), s=v==="*"?"*"+(inp?inp.value:""):v; ttlSet(id,s);
+    g.querySelectorAll("[data-ttlv]").forEach(function(c){ var on=c===b; c.classList.toggle("on",on); c.setAttribute("aria-checked",on) });
+    if(v==="*"&&!inp){ g.insertAdjacentHTML("beforeend",'<input type="text" class="phtl-in" id="'+id+'" maxlength="30" autocomplete="off" data-ttlin="'+id+'" value="" placeholder="'+esc(GX("ttPh"))+'">'); setTimeout(function(){ var f=document.getElementById(id); if(f) f.focus() },0) }
+    else if(v!=="*"&&inp) inp.remove() },true);
+  document.addEventListener("input",function(e){ var id=e.target&&e.target.dataset&&e.target.dataset.ttlin; if(id) ttlSet(id,"*"+e.target.value) },true) }
+// a listing of an agency: names of its main numbers come from the agency (fetched once, when a number list opens)
+var AGT={};
+function phDig(p){ var d=String(p||"").replace(/\D/g,"").replace(/^00/,""); if(d&&(/^0/.test(d)||d.length<=10)) d=phoneCC()+d.replace(/^0+/,""); return d }
+function phT(x,o){ if(o.t) return phTitle(o.t); var m=x&&x.oag&&AGT[x.oag]; return m&&m[phDig(o.p)]?phTitle(m[phDig(o.p)]):"" }
+function agtLoad(x){ var id=x&&x.oag; if(!id||!DB||AGT[id]!==undefined) return; AGT[id]=null;
+  DB.rpc("bk_agency_get",{p_id:+id}).then(function(r){ var m={}; agX((r&&r.data)||{}).list.forEach(function(o){ if(o.t) m[phDig(o.p)]=o.t }); AGT[id]=m;
+    if(Object.keys(m).length) document.querySelectorAll('.phmenu[data-lid="'+x.id+'"]').forEach(function(el){ el.outerHTML=phMenuHtml(x,el.classList.contains("wa")?"wa":"call") }) },function(){ AGT[id]=undefined }) }
 // each number says where it shows: under «واتساب» (wa) and/or under «اتصال / إظهار الرقم» (call; the main number always)
 function telList(x,wa){ if(!x||x.hidePhone) return []; var l=x.list||(x.tel?[{p:x.tel, wa:!!x.wa, call:true}].concat(x.xp||[]):[]); return l.filter(function(o){ return wa?o.wa:o.call!==false }) }
 // an agency's numbers as one list (agency page, and the picker on the post page): phone, a separate WhatsApp number, extras
 function agX(a){ a=a||{}; var l=[], seen={}; if(a.hide_phone) return {id:"ag"+a.id, list:l, waText:""};
-  var add=function(p,wa,call){ var d=String(p||"").replace(/\D/g,"").replace(/^00/,""); if(!d) return; if(/^0/.test(d)||d.length<=10) d=phoneCC()+d.replace(/^0+/,"");
-    if(seen[d]){ seen[d].wa=seen[d].wa||wa; seen[d].call=seen[d].call||call; return } seen[d]={p:"+"+d, wa:!!wa, call:!!call}; l.push(seen[d]) };
-  var wd=String(a.whatsapp||"").replace(/\D/g,""); add(a.phone, !wd, true); if(wd) add(a.whatsapp, true, false);
-  xpRows(a.extra_phones).forEach(function(o){ add(o.p, o.wa, o.call) });
+  var add=function(p,wa,call,tt){ var d=String(p||"").replace(/\D/g,"").replace(/^00/,""); if(!d) return; if(/^0/.test(d)||d.length<=10) d=phoneCC()+d.replace(/^0+/,"");
+    if(seen[d]){ seen[d].wa=seen[d].wa||wa; seen[d].call=seen[d].call||call; if(!seen[d].t&&tt) seen[d].t=String(tt); return } seen[d]={p:"+"+d, wa:!!wa, call:!!call, t:tt?String(tt):""}; l.push(seen[d]) };
+  var wd=String(a.whatsapp||"").replace(/\D/g,""); add(a.phone, !wd, true, a.phone_title); if(wd) add(a.whatsapp, true, false, a.whatsapp_title);
+  xpRows(a.extra_phones).forEach(function(o){ add(o.p, o.wa, o.call, o.t) });
   return {id:"ag"+a.id, list:l, waText:""} }
 function waCtxOf(x){ return t("waHi")+" "+unesc(typeNm(x))+" "+x.m2+" "+t("sqm")+" — "+unesc(locLine(x))+" (BK-"+x.id+")" }
 function waTo(p,x){ var tx=x.waText!=null?x.waText:waCtxOf(x); return "https://wa.me/"+String(p).replace(/\D/g,"")+(tx?"?text="+encodeURIComponent(tx):"") }
 function phMenuHtml(x,kind){ var l=telList(x,kind==="wa"); return '<div class="phmenu'+(kind==="wa"?" wa":"")+'" data-lid="'+x.id+'"><div class="phm-h">'+GX(kind==="wa"?"xpPickWa":"xpPickCall")+'</div>'+
-  l.map(function(o){ var d=String(o.p).replace(/\D/g,""); return '<a class="phm-i" data-phk="'+kind+'" href="'+(kind==="wa"?esc(waTo(d,x)):"tel:+"+d)+'"'+(kind==="wa"?' target="_blank" rel="noopener"':'')+'><span class="phm-ic">'+(kind==="wa"?LICON.wa:LICON.phone)+'</span><span class="phm-n">+'+d+'</span></a>' }).join("")+'</div>' }
+  l.map(function(o){ var d=String(o.p).replace(/\D/g,""); return '<a class="phm-i" data-phk="'+kind+'" href="'+(kind==="wa"?esc(waTo(d,x)):"tel:+"+d)+'"'+(kind==="wa"?' target="_blank" rel="noopener"':'')+'><span class="phm-ic">'+(kind==="wa"?LICON.wa:LICON.phone)+'</span>'+(function(tt){ return tt?'<span class="phm-tx"><span class="phm-t">'+escOnce(tt)+'</span><span class="phm-n">+'+d+'</span></span>':'<span class="phm-n">+'+d+'</span>' })(phT(x,o))+'</a>' }).join("")+'</div>' }
 // the open menu is page state (PHMENU), so a redraw of the listing page (similar listings, photos) keeps it open
 var PHMENU=null;
 function phAfter(x,bid){ return PHMENU&&String(PHMENU.id)===String(x.id)&&PHMENU.after===bid ? '<div class="phmenu-wrap" data-k="'+PHMENU.kind+'">'+phMenuHtml(x,PHMENU.kind)+'</div>' : "" }
-function phInline(btn,x,kind,afterEl){ var bid=afterEl?afterEl.id:btn.id, row=afterEl?afterEl.parentNode:(btn.closest(".lbtns")||btn.parentNode), old=row.querySelector(".phmenu-wrap"); if(old){ var same=old.dataset.k===kind&&PHMENU&&PHMENU.after===bid; old.remove(); PHMENU=null; if(same) return }
+function phInline(btn,x,kind,afterEl){ agtLoad(x);var bid=afterEl?afterEl.id:btn.id, row=afterEl?afterEl.parentNode:(btn.closest(".lbtns")||btn.parentNode), old=row.querySelector(".phmenu-wrap"); if(old){ var same=old.dataset.k===kind&&PHMENU&&PHMENU.after===bid; old.remove(); PHMENU=null; if(same) return }
   PHMENU={id:x.id, kind:kind, after:bid};
   var w=document.createElement("div"); w.className="phmenu-wrap"; w.dataset.k=kind; w.innerHTML=phMenuHtml(x,kind); (afterEl||btn).insertAdjacentElement("afterend",w) }
-function phSheet(x,kind){ var o=document.getElementById("phSheet"); if(o) o.remove(); o=document.createElement("div"); o.id="phSheet"; o.className="phsheet-ov";
+function phSheet(x,kind){ agtLoad(x);var o=document.getElementById("phSheet"); if(o) o.remove(); o=document.createElement("div"); o.id="phSheet"; o.className="phsheet-ov";
   o.innerHTML='<div class="phsheet" role="dialog" aria-modal="true">'+phMenuHtml(x,kind)+'<button type="button" class="phs-x">'+GX("xpCancel")+'</button></div>';
   o.addEventListener("click",function(e){ if(e.target===o||e.target.closest(".phs-x")) o.remove() }); document.body.appendChild(o) }
 if(!window._phmBound){ window._phmBound=true;
@@ -8395,19 +8458,20 @@ function xpPickHtml(){ var l=agNums(); if(l.length<2) return "";
   if(NEW.agPick==null&&!(NEW.xp||[]).length){ NEW.agPick="all"; NEW.tel0=l[0].p; NEW.xp=xpToRows(l.slice(1,3)) }
   var pk=NEW.agPick==null?"all":String(NEW.agPick);
   return '<div class="hintx" style="margin:2px 0 0">'+GX("xpPickL")+'</div><div class="xppick" id="xpPick"><button type="button" data-xppk="all"'+(pk==="all"?' class="on"':'')+'>'+GX("xpAll")+'</button>'+
-    l.map(function(o,i){ return '<button type="button" data-xppk="'+i+'"'+(pk===String(i)?' class="on"':'')+'>'+esc(o.p)+'</button>' }).join("")+'</div>' }
+    l.map(function(o,i){ return '<button type="button" data-xppk="'+i+'"'+(pk===String(i)?' class="on"':'')+'><span class="ltr">'+esc(o.p)+'</span>'+(o.t?'<small>'+escOnce(phTitle(o.t))+'</small>':'')+'</button>' }).join("")+'</div>' }
 function xpPickApply(pk){ var l=agNums(); if(l.length<2) return; var main=pk==="all"?l[0]:l[+pk]; if(!main) return; NEW.agPick=pk; NEW.tel0=main.p;
   NEW.xp=pk==="all"?xpToRows(l.slice(1,3)):[]; var w=$("#pWaok"); if(w) w.checked=!!main.wa; render();
   var n=$("#ptel"); if(n) n.dispatchEvent(new Event("input",{bubbles:true})) }
 if(!window._xppBound){ window._xppBound=true; document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-xppk]"); if(!b) return; e.preventDefault(); xpPickApply(b.dataset.xppk) }) }
-function xpToRows(l){ return xpRows(l).map(function(o){ return {cc:ccOf(o.p), n:ccStrip(o.p), wa:o.wa, call:o.call} }) }
-function xpKey(rows){ return JSON.stringify(rows.map(function(o){ return {p:"+"+String(o.cc).replace(/\D/g,"")+String(o.n).replace(/\D/g,""), wa:!!o.wa, call:o.call!==false} })) }
+function xpToRows(l){ return xpRows(l).map(function(o){ return {cc:ccOf(o.p), n:ccStrip(o.p), wa:o.wa, call:o.call, t:ttlIn(unesc(o.t||""))} }) }
+function xpOut(p,o){ var r={p:p, wa:!!o.wa, call:o.call!==false}, tt=ttlOut(o.t); if(tt) r.t=tt; return r }
+function xpKey(rows){ return JSON.stringify(rows.map(function(o){ return xpOut("+"+String(o.cc).replace(/\D/g,"")+String(o.n).replace(/\D/g,""),o) })) }
 function xpState(k){ if(k==="p"){ NEW.xp=NEW.xp||[]; return NEW.xp }
   if(k==="m"){ window.ADMXP=window.ADMXP||[]; return window.ADMXP }
   if(k==="a"){ var ag=MYAGENCY||{}; if(!ACC.agXp||ACC.agXpFor!==(ag.id||"new")){ ACC.agXpFor=ag.id||"new"; ACC.agXp=xpToRows(ag.extra_phones); ACC.agXp0=xpKey(ACC.agXp) } return ACC.agXp }
   if(!EDIT.xp||EDIT.xpFor!==EDIT.id){ var r=EDIT.row||{}; EDIT.xpFor=EDIT.id; EDIT.xp=xpToRows(r.xp); EDIT.xp0=xpKey(EDIT.xp) }
   return EDIT.xp }
-function xpRowsHtml(k){ var st=xpState(k), g=(k==="a"||k==="m")&&st.length; return (g?'<div class="xpgrid">':'')+st.map(function(o,i){ return '<div class="xprow"><div class="pw pw-fit">'+ccSelect(k+"XpC"+i, o.cc||phoneCC())+'<input id="'+k+'XpN'+i+'" class="ltr" inputmode="tel" autocomplete="off" data-xpk="'+k+'" value="'+esc(o.n||"")+'"></div>'+
+function xpRowsHtml(k){ var st=xpState(k), g=(k==="a"||k==="m")&&st.length; return (g?'<div class="xpgrid">':'')+st.map(function(o,i){ return '<div class="xprow"><div class="pw pw-fit">'+ccSelect(k+"XpC"+i, o.cc||phoneCC())+'<input id="'+k+'XpN'+i+'" class="ltr" inputmode="tel" autocomplete="off" data-xpk="'+k+'" value="'+esc(o.n||"")+'"></div>'+((k==="a"||k==="m")?ttlHtml(k+"XpT"+i,o.t):'')+
     '<div class="xpopts"><label class="xpwa"><input type="checkbox" id="'+k+'XpK'+i+'" data-xpk="'+k+'"'+(o.call!==false?" checked":"")+'> '+GX("xpCall")+'</label><label class="xpwa"><input type="checkbox" id="'+k+'XpW'+i+'" data-xpk="'+k+'"'+(o.wa!==false?" checked":"")+'> '+GX("xpWa")+'</label><button type="button" class="xpdel" data-xpdel="'+k+'" data-xpi="'+i+'" aria-label="'+esc(GX("xpDel"))+'">✕</button></div></div>' }).join("")+(g?'</div>':'')+
     (st.length<2?'<button type="button" class="xpadd" data-xpadd="'+k+'">+ '+GX(st.length?"xpAdd2":"xpAdd")+'</button>':'')+(st.length?'<div class="hintx">'+GX(k==="a"||k==="m"?"xpAgHint":"xpHint")+'</div>':'') }
 function xpBoxHtml(k){ return '<div class="xpbox" id="'+k+'XpBox">'+xpRowsHtml(k)+'</div>' }
@@ -8415,11 +8479,11 @@ function xpSync(k){ xpState(k).forEach(function(o,i){ var n=document.getElementB
 // a redrawn row needs its flag button hooked up again (2026-12-16: the flag did nothing after «+ أضف رقماً»)
 function xpRedraw(k){ var b=document.getElementById(k+"XpBox"); if(b){ b.innerHTML=xpRowsHtml(k); wireAllCCPickers() } }
 function xpCollect(k){ if(document.getElementById(k+"XpBox")) xpSync(k); var out=[], err="", bad=""; xpState(k).forEach(function(o,i){ var cc=String(o.cc||phoneCC()).replace(/\D/g,""), nat=phoneNat(cc,o.n); if(!nat) return;
-    var m=phoneLenMsg(cc,nat); if(m&&!err){ err=m; bad=k+"XpN"+i } if(!o.wa&&o.call===false&&!err){ err=GX("xpNone"); bad=k+"XpK"+i } out.push({p:"+"+cc+nat, wa:!!o.wa, call:o.call!==false}) }); return {list:out, err:err, bad:bad} }
+    var m=phoneLenMsg(cc,nat); if(m&&!err){ err=m; bad=k+"XpN"+i } if(!o.wa&&o.call===false&&!err){ err=GX("xpNone"); bad=k+"XpK"+i } if(ttlMissing([o.t])&&!err){ err=GX("ttNeed"); bad=k+"XpT"+i } out.push(xpOut("+"+cc+nat,o)) }); return {list:out, err:err, bad:bad} }
 if(!window._xpBound){ window._xpBound=true;
   document.addEventListener("click",function(e){ var a=e.target.closest&&e.target.closest("[data-xpadd],[data-xpdel]"); if(!a) return; e.preventDefault();
     var k=a.dataset.xpadd||a.dataset.xpdel; xpSync(k); var st=xpState(k);
-    if(a.dataset.xpadd){ if(st.length<2) st.push({cc:phoneCC(), n:"", wa:true, call:true}); xpRedraw(k); var f=document.getElementById(k+"XpN"+(st.length-1)); if(f) f.focus() }
+    if(a.dataset.xpadd){ if(st.length<2) st.push({cc:phoneCC(), n:"", wa:true, call:true, t:""}); xpRedraw(k); var f=document.getElementById(k+"XpN"+(st.length-1)); if(f) f.focus() }
     else { st.splice(+a.dataset.xpi,1); xpRedraw(k) } });
   // capture phase, and on click too: a page that redraws on any click (the agency settings) must see the new tick first
   ["input","change","click"].forEach(function(ev){ document.addEventListener(ev,function(e){ var k=e.target&&e.target.dataset&&e.target.dataset.xpk; if(k) xpSync(k); if(e.target&&/^[peam]XpC\d$/.test(e.target.id||"")) xpSync(e.target.id.charAt(0)) },true) }) }
@@ -9058,10 +9122,12 @@ async function savePost(){
       }
     }
 
-    if(NEW.video && NEW.video.file){
-      try{ await uploadListingVideo(id, NEW.video, function(p){ if($("#msg")) $("#msg").textContent=GX("videoUploading").replace("{p}",p) }, true); NEW.video=null }
-      catch(ve){ NEW.photoErr=(NEW.photoErr||"")+" "+GX("videoBadge")+": "+(ve.message||ve); console.warn("video failed:", ve.message||ve) }
+    var nv=(NEW.videos||[]).filter(function(v){ return v&&v.file });
+    for(var vi=0; vi<nv.length; vi++){
+      try{ await uploadListingVideo(id, nv[vi], function(p){ if($("#msg")) $("#msg").textContent=GX("videoUploading").replace("{p}",p)+(nv.length>1?" ("+(vi+1)+"/"+nv.length+")":"") }, true, 1000+vi) }
+      catch(ve){ NEW.photoErr=(NEW.photoErr||"")+" "+GX("videoBadge")+" "+(vi+1)+": "+(ve.message||ve); console.warn("video failed:", ve.message||ve) }
     }
+    NEW.videos=[];
     NEW.ref = ins.data.ref || String(id);
     NEW.id = id;
     // members who skip review are published at once by the server (trg_listing_autopublish): say so instead of «after review»
@@ -9632,6 +9698,8 @@ function render(){
  huReveal();   // theme hu: every page reveals its blocks on scroll, as homeuae.ae does (titles 50px, content 30px, 1s ease-out)
  huPageIn(); rsMapAlign(); huRevealResults();
  document.body.classList.toggle("adm-mode", VIEW==="admin" && !!ADM.token);
+ // owner 2026-12-16: admins may select + copy the site's text (an admin account, or a panel session on this device); everyone else stays blocked
+ document.body.classList.toggle("bk-copy", mdIsAdmin());
  document.body.classList.toggle("has-bnav", !!document.querySelector(".bnav"));
  if(!window._curAskT && curAskDue()) window._curAskT=setTimeout(function(){ window._curAskT=null; curAsk(0) },2600);   // the currency question, a moment after the page is up
  (function(){ var ae=document.activeElement; if(!ae||ae===document.body||!ae.matches||!ae.matches("input,textarea,[contenteditable]")) document.body.classList.remove("kb-on") })();
@@ -10850,6 +10918,13 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   xpPickWa:{ar:"اختر الرقم للمراسلة على واتساب",en:"Choose a number for WhatsApp"},
   xpCancel:{ar:"إلغاء",en:"Cancel"},
   xpWa:{ar:"واتساب",en:"WhatsApp"},
+  ttL:{ar:"اسم الرقم",en:"Number name",fr:"Nom du numéro"},
+  ttNone:{ar:"بدون",en:"None",fr:"Aucun"},
+  ttAdm:{ar:"الإدارة",en:"Management",fr:"Direction"},
+  ttSales:{ar:"المبيعات",en:"Sales",fr:"Ventes"},
+  ttOther:{ar:"أخرى",en:"Other",fr:"Autre"},
+  ttPh:{ar:"اكتب الاسم، مثلاً: سامر أو فرع حلب",en:"Type a name, e.g. Sam or Aleppo branch",fr:"Saisissez un nom, ex. Sam ou agence d'Alep"},
+  ttNeed:{ar:"اكتب اسم الرقم أو اختر «بدون»",en:"Type the number's name or choose «None»",fr:"Saisissez le nom ou choisissez «Aucun»"},
   xpDel:{ar:"احذف هذا الرقم",en:"Remove this number"},
   xpAdd:{ar:"أضف رقماً آخر",en:"Add another number"},
   xpAdd2:{ar:"أضف رقماً ثالثاً",en:"Add a third number"},
@@ -11712,7 +11787,7 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   cChooseKeep:{ar:"المتابعة في {c}",en:"Continue in {c}"},
   cChooserH:{ar:"شاشة اختيار الدولة عند الدخول",en:"Country chooser on opening"}, cChooserHint:{ar:"تلقائي: تظهر فقط لمن يدخل من دولة لا يخدمها الموقع (يُكتشف البلد من المنطقة الزمنية للجهاز ثم من عنوان الإنترنت)، وداخل الدول المخدومة يفتح الموقع مباشرة على دولة الزائر. دائماً: تظهر لكل زائر جديد. مطفأ: لا تظهر أبداً، والموقع يفتح على الدولة المكتشفة أو الافتراضية. اختيار الزائر يُحفظ على جهازه.",en:"Auto: shown only to visitors from a country the site does not serve (the country is detected from the device time zone, then the internet address); inside a served country the site opens on the visitor's country directly. Always: shown to every new visitor. Off: never shown; the site opens on the detected or default country. The visitor's choice is remembered on their device."},
   cChooserAuto:{ar:"تلقائي (موصى به)",en:"Auto (recommended)"}, cChooserAlways:{ar:"دائماً",en:"Always"}, cChooserOff:{ar:"مطفأ",en:"Off"},
-  videoH:{ar:"فيديو العقار (اختياري)",en:"Property video (optional)"}, videoAdd:{ar:"أضف فيديو",en:"Add a video"}, videoHint:{ar:"اختياري · الإعلانات التي فيها فيديو تجذب اهتماماً أكبر · حتى {s} ثانية و{mb} ميغابايت · MP4 أو WebM",en:"Optional · listings with a video get more attention · up to {s} seconds and {mb} MB · MP4 or WebM"},
+  videoH:{ar:"فيديو العقار (اختياري)",en:"Property video (optional)"}, videoAdd:{ar:"أضف فيديو",en:"Add a video"}, vidMain:{ar:"الرئيسي",en:"Main"}, vidMakeMain:{ar:"اجعله الرئيسي",en:"Make main"}, vidMainL:{ar:"اجعل هذا الفيديو الرئيسي: يظهر أولاً في الإعلان",en:"Make this the main video: it shows first on the listing"}, vidMainHint:{ar:"الفيديو الرئيسي يظهر أولاً في الإعلان. لتغييره اضغط «اجعله الرئيسي» على أي فيديو.",en:"The main video shows first on the listing. To change it, tap «Make main» on any video."}, videoHint:{ar:"اختياري · الإعلانات التي فيها فيديو تجذب اهتماماً أكبر · حتى {s} ثانية و{mb} ميغابايت · MP4 أو WebM",en:"Optional · listings with a video get more attention · up to {s} seconds and {mb} MB · MP4 or WebM"},
   videoTooLong:{ar:"الفيديو أطول من {s} ثانية. قصّه ثم أعد المحاولة.",en:"The video is longer than {s} seconds. Trim it and try again."}, videoTooBig:{ar:"حجم الفيديو أكبر من {mb} ميغابايت.",en:"The video is larger than {mb} MB."}, videoBad:{ar:"تعذّر قراءة هذا الفيديو. جرّب ملف MP4.",en:"This video could not be read. Try an MP4 file."},
   videoReading:{ar:"جارٍ قراءة الفيديو…",en:"Reading the video…"}, videoUploading:{ar:"جارٍ رفع الفيديو… {p}%",en:"Uploading the video… {p}%"}, videoDone:{ar:"تم رفع الفيديو ✓",en:"Video uploaded ✓"}, videoBadge:{ar:"فيديو",en:"Video"}, videoWatch:{ar:"شاهد الفيديو",en:"Watch the video"}, videoOff:{ar:"رفع الفيديو غير متاح حالياً.",en:"Video upload is not available right now."}, videoLimit:{ar:"وصلت إلى الحد الأقصى من الفيديوهات لهذا الإعلان.",en:"This listing already has the maximum number of videos."},
   videoSetH:{ar:"فيديو الإعلانات",en:"Listing videos"}, videoSetHint:{ar:"يرفع المعلن فيديو قصيراً مع صور إعلانه؛ يظهر في صفحة الإعلان وعلى البطاقة بشارة ▶. الحد الأقصى المسموح به على الخادم لملف واحد هو 100 ميغابايت.",en:"Advertisers can upload a short video with their photos; it appears on the listing page and as a ▶ badge on the card. The server accepts single files up to 100 MB."},
