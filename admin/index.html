@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-AoCoYxTCx0cI7p+RTgNYoi9v0FzaajfiTkiFjbmD8M0=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-vZspf597EkRXQEMFTv6F1l6l27021BI9+MLSFrOPS40=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -3377,6 +3377,7 @@ body.pwa-on .mobfab{bottom:var(--pwa-lift,calc(118px + max(env(safe-area-inset-b
 .pwa-or{margin:12px 0 0;font-size:13.5px;color:var(--muted)}
 .pwa-open{display:inline-block;margin-top:10px;padding:10px 18px;border-radius:10px;text-decoration:none}
 .pwa-steps{list-style:none;display:grid;gap:10px;margin:14px 0 4px;text-align:start}.pwa-steps li{display:flex;gap:10px;align-items:flex-start;font-size:14.5px;color:var(--ink)}.pwa-steps i{font-style:normal;flex:none;width:26px;height:26px;border-radius:50%;background:var(--gold);color:#1A1206;display:grid;place-items:center;font-weight:800;font-size:13px}
+.upchip{position:fixed;left:50%;transform:translateX(-50%);top:max(var(--upc-top,0px),calc(8px + max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))));z-index:9400;width:min(360px,calc(100vw - 24px));padding:0!important;margin:0;background:#0F1A33;color:#fff;border:1px solid rgba(214,160,70,.65);border-radius:14px;box-shadow:0 16px 34px -12px rgba(4,8,18,.75);overflow:hidden;font-size:13px;line-height:1.4;text-align:start}.upchip .upc-r{display:flex;align-items:center;gap:10px;padding:6px 6px 6px 12px}[dir=rtl] .upchip .upc-r{padding:6px 12px 6px 6px}.upchip .upc-ic{flex:none;width:28px;height:28px;border:0;padding:0;border-radius:50%;background:rgba(255,255,255,.14);color:inherit;display:grid;place-items:center;font:inherit;font-size:13px;line-height:1;cursor:pointer}.upchip .upc-tx{flex:1;min-width:0}.upchip .upc-tx b{display:block;font-weight:700;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.upchip .upc-tx{cursor:pointer}.upchip .upc-tx small{display:block;opacity:.85;font-size:12px;line-height:1.45}.upchip .upc-tx small[hidden]{display:none}.upchip .upc-x{flex:none;width:40px;height:40px;border:0;border-radius:50%;background:transparent;color:#fff;font:inherit;font-size:14px;cursor:pointer}.upchip .upc-x:hover,.upchip .upc-x:focus-visible{background:rgba(255,255,255,.14);outline:0}.upchip .upc-bar{height:3px;background:rgba(255,255,255,.18)}.upchip .upc-bar i{display:block;height:100%;width:0;background:var(--gold);transition:width .3s ease-out}.upchip.wait .upc-bar i{opacity:.45}.upchip.ok .upc-ic{background:var(--ok);color:#fff}.upchip.ok .upc-bar i{background:var(--ok)}.upchip.bad{background:#7A211C}.upchip.bad .upc-bar{display:none}.upchip.mini{width:auto;left:auto;right:12px;transform:none;border-radius:999px}[dir=rtl] .upchip.mini{right:auto;left:12px}.upchip.mini .upc-tx,.upchip.mini .upc-x,.upchip.mini .upc-bar{display:none}.upchip.mini .upc-r,[dir=rtl] .upchip.mini .upc-r{padding:2px}.upchip.mini .upc-ic{width:44px;height:44px;background:transparent;font-size:12.5px;font-weight:700}.upnote{display:inline-block;margin-top:8px;font-size:13px;color:inherit;background:rgba(214,160,70,.13);border:1px solid rgba(214,160,70,.38);border-radius:10px;padding:8px 12px;line-height:1.6}@media (prefers-reduced-motion:reduce){.upchip .upc-bar i{transition:none}}
 .pwa-toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(18px + max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)));z-index:9500;background:var(--navy);color:#fff;border-radius:999px;padding:10px 16px;font-size:13.5px;display:flex;gap:12px;align-items:center;box-shadow:0 14px 30px -14px rgba(9,14,26,.6);max-width:calc(100vw - 24px)}.pwa-toast button{background:var(--gold);color:#1A1206;border:0;border-radius:999px;padding:6px 12px;font:700 12.5px var(--fd);cursor:pointer}
 /* French labels are longer: keep the header button on one line (scoped to fr, Syria's header is untouched) */
 html[lang=fr] .htools a.gold{white-space:nowrap}
@@ -5609,7 +5610,7 @@ var FR_GX={
   navLegal:"Consultations juridiques", navLegalTx:"Démarches juridiques", soon:"Bientôt", mdServices:"Services", soonAsk:"Demandez-nous sur WhatsApp", soonOk:"OK", altResH:"Rien ne correspond ici — annonces similaires ailleurs", altResH2:"Rien ne correspond — voici les dernières annonces", altResBtn:"Afficher toutes les annonces", allAreas:"Tous les quartiers", city:"Ville", area:"Quartier", village:"Village",
   price:"Prix", anyPrice:"Tout prix", from:"De", to:"À", done:"OK", upTo:"Jusqu'à", andUp:"et plus", map:"Carte", cSince:"il y a {d} jours", lAllPhotos:"Toutes les photos", lIn:"à", byOwner:"Directement du propriétaire", lgProp:"Le bien", lgLoc:"Emplacement", lgRent:"Conditions de location", adsH:"Annonces en vedette", sponsored:"Sponsorisé", featured:"En vedette",
   cCountry:"Pays", cChooseH:"Choisissez votre pays", cChooseP:"Balkoun est présent dans plusieurs pays. Choisissez celui où vous cherchez un bien ; vous pourrez le changer à tout moment en haut de la page.", cChooseKeep:"Continuer en {c}", cOff:"Hors service",
-  videoH:"Vidéo du bien (facultatif)", videoAdd:"Ajouter une vidéo", vidMain:"Principale", vidMakeMain:"En principale", vidMainL:"En faire la vidéo principale : elle s’affiche en premier dans l’annonce", vidMainHint:"La vidéo principale s’affiche en premier dans l’annonce. Pour la changer, touchez « En principale » sur une vidéo.", videoHint:"Facultatif · les annonces avec vidéo attirent plus d'attention · jusqu'à {s} secondes et {mb} Mo · MP4 ou WebM", videoTooLong:"La vidéo dépasse {s} secondes. Raccourcissez-la et réessayez.", videoTooBig:"La vidéo dépasse {mb} Mo.", videoBad:"Impossible de lire cette vidéo. Essayez un fichier MP4.", videoReading:"Lecture de la vidéo…", videoUploading:"Envoi de la vidéo… {p}%", videoDone:"Vidéo envoyée ✓", videoBadge:"Vidéo", videoWatch:"Voir la vidéo", videoOff:"L'envoi de vidéos n'est pas disponible pour le moment.", videoLimit:"Cette annonce a déjà le nombre maximal de vidéos."
+  videoH:"Vidéo du bien (facultatif)", videoAdd:"Ajouter une vidéo", vidMain:"Principale", vidMakeMain:"En principale", vidMainL:"En faire la vidéo principale : elle s’affiche en premier dans l’annonce", vidMainHint:"La vidéo principale s’affiche en premier dans l’annonce. Pour la changer, touchez « En principale » sur une vidéo.", videoHint:"Facultatif · les annonces avec vidéo attirent plus d'attention · jusqu'à {s} secondes et {mb} Mo · MP4 ou WebM", videoTooLong:"La vidéo dépasse {s} secondes. Raccourcissez-la et réessayez.", videoTooBig:"La vidéo dépasse {mb} Mo.", videoBad:"Impossible de lire cette vidéo. Essayez un fichier MP4.", videoReading:"Lecture de la vidéo…", videoUploading:"Envoi de la vidéo… {p}%", videoDone:"Vidéo envoyée ✓", upKeep:"Gardez cette page ouverte jusqu’à la fin de l’envoi", upNet:"En attente de la connexion… l’envoi reprend tout seul", upFail:"La vidéo n’a pas pu être envoyée", upCancelQ:"Annuler l’envoi de la vidéo ?", upCancel:"Annuler l’envoi", upHide:"Masquer", upBg:"La vidéo est envoyée en arrière-plan et apparaît dans l’annonce une fois terminée. Gardez cette page ouverte — si la connexion se coupe, l’envoi reprend là où il s’est arrêté.", videoBadge:"Vidéo", videoWatch:"Voir la vidéo", videoOff:"L'envoi de vidéos n'est pas disponible pour le moment.", videoLimit:"Cette annonce a déjà le nombre maximal de vidéos."
 };
 var FR_LABELS={
   COND:{"intact":"Intact","deluxe":"Finitions de luxe","superdeluxe":"Finitions super luxe","old":"Finitions anciennes","repair":"À rénover","shell":"Gros œuvre","finishing":"Finitions en cours","stripped":"Brut (sans finitions)","damaged":"Endommagé"}, LANDC:{"empty":"Terrain nu","built":"Avec construction","fenced":"Clôturé","planted":"Planté"},
@@ -6575,24 +6576,37 @@ async function trashListingFiles(id){
 // every upload goes through a signed URL from bk-storage (2026-10-13): the function checks the session token (member or
 // admin) and that the path is the caller's own (their listing folders / their avatar; admins: any known folder), then
 // hands out a one-time upload URL. The bucket itself no longer accepts direct uploads, so nobody can fill it anonymously.
-async function storageSignedUploadUrl(path){
+async function storageSignedToken(path, role){
   // (2026-12-06) an admin browsing the site as a member («ادخل بحسابه») uploads as that member: the files go into the member's own
   // listing folders, which the member token may fill. With the admin token an admin without «مكتبة الوسائط» was refused (401).
   var asMember=false; try{ asMember = !!(USER && USER.token) && localStorage.getItem("balkoun_as_admin")==="1" && !(typeof VIEW!=="undefined" && VIEW==="admin") }catch(e){}
-  var adm = (!asMember && typeof ADM!=="undefined" && ADM && ADM.token) ? ADM.token : null, tok = adm || (USER && USER.token) || null;
-  if(!tok) throw new Error("unauthorised");
+  var hasA = (typeof ADM!=="undefined" && ADM && ADM.token), hasM = !!(USER && USER.token);
+  var adm = (role==="member" && hasM) ? null : (role==="admin" && hasA) ? ADM.token : ((!asMember && hasA) ? ADM.token : null), tok = adm || (USER && USER.token) || null;
+  if(!tok){ var e0=new Error("unauthorised"); e0.status=401; throw e0 }
   var r = await fetch(CONFIG.supabaseUrl+"/functions/v1/bk-storage",{method:"POST",headers:{"Content-Type":"application/json","apikey":CONFIG.supabaseKey,"Authorization":"Bearer "+CONFIG.supabaseKey},
     body:JSON.stringify({token:tok, role:adm?"admin":"member", action:"sign-upload", path:path})});
   var j = null; try{ j = await r.json() }catch(e){}
-  if(!r.ok || !j || !j.token) throw new Error((j && j.error) || ("sign "+r.status));
-  return CONFIG.supabaseUrl+"/storage/v1/object/upload/sign/photos/"+path.split("/").map(encodeURIComponent).join("/")+"?token="+encodeURIComponent(j.token) }
+  if(!r.ok || !j || !j.token){ var e1=new Error((j && j.error) || ("sign "+r.status)); e1.status=r.status; throw e1 }
+  return j.token }
+function storageRoleNow(){ var asMember=false; try{ asMember = !!(USER && USER.token) && localStorage.getItem("balkoun_as_admin")==="1" && !(typeof VIEW!=="undefined" && VIEW==="admin") }catch(e){}
+  return (!asMember && typeof ADM!=="undefined" && ADM && ADM.token) ? "admin" : "member" }
+async function storageSignedUploadUrl(path){ var tk=await storageSignedToken(path);
+  return CONFIG.supabaseUrl+"/storage/v1/object/upload/sign/photos/"+path.split("/").map(encodeURIComponent).join("/")+"?token="+encodeURIComponent(tk) }
 async function storageUpload(path, file, opts){   // same {data,error} shape supabase-js gave, so the call sites stay as they are
-  try{
-    var url = await storageSignedUploadUrl(path);
-    var r = await fetch(url,{method:"PUT",headers:{"apikey":CONFIG.supabaseKey,"Content-Type":(opts&&opts.contentType)||file.type||"application/octet-stream","x-upsert":(opts&&opts.upsert)?"true":"false"},body:file});
-    if(!r.ok){ var txt=""; try{ txt=(await r.text()).slice(0,140) }catch(e){} return {data:null, error:{message:"upload "+r.status+": "+txt}} }
-    return {data:{path:path}, error:null};
-  }catch(e){ return {data:null, error:{message:(e&&e.message)||String(e)}} } }
+  // owner 2026-12-18 (weak connections): a try that fails on the network or on the server is repeated twice (1.5 s, 4 s) before the error shows
+  var last=null;
+  for(var a=0;a<3;a++){
+    if(a) await new Promise(function(w){ setTimeout(w, a===1?1500:4000) });
+    try{
+      var url = await storageSignedUploadUrl(path);
+      var r = await fetch(url,{method:"PUT",headers:{"apikey":CONFIG.supabaseKey,"Content-Type":(opts&&opts.contentType)||file.type||"application/octet-stream","x-upsert":(opts&&opts.upsert)?"true":"false"},body:file});
+      if(r.ok) return {data:{path:path}, error:null};
+      var txt=""; try{ txt=(await r.text()).slice(0,140) }catch(e){}
+      if(a && (r.status===409 || /already exists|Duplicate/i.test(txt))) return {data:{path:path}, error:null};   // the earlier try did arrive, only its answer was lost
+      last={message:"upload "+r.status+": "+txt}; if(r.status<500 && r.status!==429 && r.status!==408) break;
+    }catch(e){ last={message:(e&&e.message)||String(e)}; if(e&&e.status&&e.status<500) break }
+  }
+  return {data:null, error:last} }
 
 var MEMBER_FNS={bk_block_user:1,bk_my_blocks:1,bk_follow_user:1,bk_my_follows:1,bk_member_set_source:1,bk_member_channels:1,bk_member_consent:1,bk_agency_intake:1,bk_change_password:1,bk_change_phone:1,bk_edit:1,bk_heartbeat:1,bk_mark_notifications_read:1,bk_set_hide_phone:1,
   bk_me:1,bk_member_delete_message:1,bk_member_reply:1,bk_my_messages:1,bk_my_notifications:1,bk_my_listings:1,bk_own_delete:1,bk_delete_account:1,bk_my_rewards:1,bk_use_feature_credit:1,bk_set_account_type:1,
@@ -7887,6 +7901,7 @@ function post(){
       ? t("ref")+' <b class="ltr">'+NEW.ref+'</b><br>'+(NEW.live?GX("okLiveP"):t("okP"))+
         (NEW.tryPhotos?'<br><span style="font-size:13px;'+(NEW.okPhotos<NEW.tryPhotos?'color:var(--danger)':'color:var(--ok)')+'">'+
         t("photoCount").replace("{a}",NEW.okPhotos).replace("{b}",NEW.tryPhotos)+'</span>':'')+
+        (NEW.bgVideos?'<br><span class="upnote">'+GX("upBg")+'</span>':'')+
         (NEW.photoErr?'<br><span style="color:var(--danger);font-size:12.5px">'+NEW.photoErr+'</span>':'')
       : '<span style="color:var(--danger)">'+(NEW.err||"")+'</span>')+'</p>'+
    '<div class="done-acts">'+(NEW.saved?'<button class="btn-n" data-open="'+NEW.id+'">'+t("okBtn")+'</button>':'')+
@@ -8013,7 +8028,7 @@ function editMediaHtml(){
      return '<div class="evids"><b class="vpick-h">'+GX("videoH")+(cfg.n>1||nV>1?' <span class="vcnt ltr">'+nV+' / '+Math.max(cfg.n,nV)+'</span>':'')+'</b><div class="shots'+(nV>1?' ordered':'')+'" id="eVids">'+vids.map(function(p,i){ return '<div class="shot2 vshot'+(i===0&&nV>1?' first':'')+'">'+(p.thumb_url?'<img src="'+p.thumb_url+'" alt="">':'<span class="vph">▶</span>')+'<span class="vplay">▶</span>'+(p.duration_s||nV>1?'<div class="kb"><span class="ltr">'+(nV>1?(i+1)+(p.duration_s?' · ':''):'')+(p.duration_s?fmtDur(p.duration_s):'')+'</span></div>':'')+'<button type="button" class="rm" data-delphoto="'+p.id+'" aria-label="'+esc(t("del"))+'">✕</button>'+
        (nV>1?'<div class="ord vord">'+(i===0?'<span class="iscv">★ '+esc(GX("vidMain"))+'</span>':'<button type="button" class="mkcv" data-vmain="'+p.id+'" title="'+esc(GX("vidMainL"))+'" aria-label="'+esc(GX("vidMainL"))+'">★ '+esc(GX("vidMakeMain"))+'</button>')+'</div>':'')+'</div>' }).join("")+'</div>'+
        (nV>1?'<p class="hint" style="margin:0;font-size:12px;color:var(--grey)">'+esc(GX("vidMainHint"))+'</p>':'')+vids.map(function(p,i){ return vppHtml(p, nV>1?i+1:0) }).join("")+
-       (cfg.on && vids.length<cfg.n ? '<button type="button" class="vadd" id="eVAdd"><span class="vplay">▶</span><b>'+GX("videoAdd")+'</b><span>'+GX("videoHint").replace("{s}",cfg.s).replace("{mb}",cfg.mb)+'</span></button><input type="file" id="eVid" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.mkv" hidden>' : '')+
+       (cfg.on && vids.length+upqFor(EDIT.id).length<cfg.n ? '<button type="button" class="vadd" id="eVAdd"><span class="vplay">▶</span><b>'+GX("videoAdd")+'</b><span>'+GX("videoHint").replace("{s}",cfg.s).replace("{mb}",cfg.mb)+'</span></button><input type="file" id="eVid" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.mkv" hidden>' : '')+
        '<div class="hintx" id="eVMsg"></div></div>' })()+
   '</div></div>' }
 function editMediaRedraw(){ if(VIEW!=="edit") return; var b=$("#eMedia"); if(!b){ render(); return }
@@ -13386,10 +13401,11 @@ function wireVideoPoster(){
     }catch(e){ btn.disabled=false; if(msg){ msg.style.color="var(--danger)"; msg.textContent=(e&&e.message)||"error" } } };
 }
 async function editVideoPick(f){ var m=$("#eVMsg"); if(m) m.style.color="";
-  try{ var v=await pickVideo(f, m), vsort=1000+(EDIT.photos||[]).filter(function(p){ return p.kind==="video" }).reduce(function(a,p){ return Math.max(a,(+p.sort_order||1000)-999) },0);
-    await uploadListingVideo(EDIT.id, v, function(p){ if(m) m.textContent=GX("videoUploading").replace("{p}",p) }, true, vsort); if(m) m.textContent=GX("videoDone");
-    try{ var r3=await rpc("bk_photos",{p_listing:+EDIT.id}); EDIT.photos=r3||[] }catch(e){} LOADED.mine=false; listingChanged(EDIT.id); editMediaRedraw(); var m4=$("#eVMsg"); if(m4){ m4.style.color="var(--ok)"; m4.textContent=GX("videoDone") } }
-  catch(err){ if(m){ m.textContent=err.message||"error"; m.style.color="var(--danger)" } } }
+  try{ var lid=EDIT.id, v=await pickVideo(f, m); if(VIEW!=="edit" || !EDIT || EDIT.id!==lid) return;
+    var vsort=1000+(EDIT.photos||[]).filter(function(p){ return p.kind==="video" }).reduce(function(a,p){ return Math.max(a,(+p.sort_order||1000)-999) },0)+upqFor(lid).length;
+    // owner 2026-12-18: the video goes up in the background (resumable, see upqAdd); the page shows it when it lands (upqDone)
+    upqAdd(lid, v, {sort:vsort, ref:(EDIT.row&&EDIT.row.ref)||""}); editMediaRedraw(); upqPaint() }
+  catch(err){ var m2=$("#eVMsg")||m; if(m2){ m2.textContent=err.message||"error"; m2.style.color="var(--danger)" } } }
 // owner, 2026-10-23: a panel switch makes the price required (site form, edit page and bot); off = «السعر عند التواصل»
 function priceReq(){ return SXb("intake_price_required",false)===true }
 function tabuReq(){ return SXb("intake_tabu_required",true)===true }   // panel «قواعد إضافة الإعلان»; on unless switched off
@@ -13425,16 +13441,6 @@ function videoProbe(file){   // duration + a poster frame (JPEG blob), read loca
     v.onloadedmetadata=function(){ var d=v.duration||0;
       videoSharpFrame(v,1280).then(function(f){ finish(null,{duration:d, poster:f?f.blob:null, width:v.videoWidth, height:v.videoHeight}) }).catch(function(){ finish(null,{duration:d,poster:null}) }) };
   }) }
-function storageUploadXhr(path, file, contentType, onProgress){   // the signed upload URL with upload progress (fetch has none)
-  return storageSignedUploadUrl(path).then(function(url){ return new Promise(function(res,rej){
-    var xhr=new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("apikey",CONFIG.supabaseKey);
-    xhr.setRequestHeader("Content-Type",contentType||file.type||"application/octet-stream"); xhr.setRequestHeader("x-upsert","false");
-    xhr.upload.onprogress=function(e){ if(e.lengthComputable&&onProgress) onProgress(Math.round(e.loaded/e.total*100)) };
-    xhr.onload=function(){ if(xhr.status>=200&&xhr.status<300) res({path:path}); else rej(new Error("upload "+xhr.status+": "+String(xhr.responseText||"").slice(0,140))) };
-    xhr.onerror=function(){ rej(new Error("network")) };
-    xhr.send(file) }) }) }
 async function pickVideo(file, msgEl){   // validates a chosen file; resolves {file,duration,size,poster,preview} or throws a translated message
   var cfg=videoCfg(); if(!cfg.on) throw new Error(GX("videoOff"));
   if(!isVideoFile(file)) throw new Error(GX("videoBad"));
@@ -13444,15 +13450,208 @@ async function pickVideo(file, msgEl){   // validates a chosen file; resolves {f
   if(p.duration>cfg.s+0.5) throw new Error(GX("videoTooLong").replace("{s}",cfg.s));
   if(msgEl) msgEl.textContent="";
   return { file:file, duration:p.duration, size:file.size, poster:p.poster, preview:p.poster?blobUrl(p.poster):"" } }
-async function uploadListingVideo(listingId, v, onProgress, viaRpc, sort){
-  var stamp=Date.now()+"-"+Math.random().toString(36).slice(2,8), ext=(/webm/.test(v.file.type)?"webm":/quicktime|\.mov$/i.test(v.file.type+" "+v.file.name)?"mov":"mp4"), ctype=v.file.type||(ext==="webm"?"video/webm":ext==="mov"?"video/quicktime":"video/mp4");
-  var pV="videos/listings/"+listingId+"/"+stamp+"."+ext, pP="photos/listings/"+listingId+"/"+stamp+"-poster.jpg";
-  await storageUploadXhr(pV, v.file, ctype, onProgress);
-  var poster=null; if(v.poster){ var uP=await storageUpload(pP, v.poster, {contentType:"image/jpeg", upsert:false}); if(!uP.error) poster=DB.storage.from("photos").getPublicUrl(pP).data.publicUrl }
-  var url=DB.storage.from("photos").getPublicUrl(pV).data.publicUrl, dur=Math.round(v.duration||0);
-  // always through bk_photo_add (member token + listing ownership + limits): the table no longer accepts direct inserts (2026-10-13)
-  var r=await photoAddRpc({p_user:USER&&USER.id,p_listing:+listingId,p_url:url,p_thumb:poster,p_sort:(sort>=1000?sort:1000),p_token:(USER&&USER.token)||null,p_kind:"video",p_duration:dur,p_size:v.size}); if(r&&r.error) throw new Error(r.error==="video_limit"?GX("videoLimit"):r.error==="video_off"?GX("videoOff"):r.error);
-  return {url:url, poster:poster} }
+/* ═══ video uploads that survive a weak connection (owner 2026-12-18: «uploading a video takes very long, and when she leaves the
+   page or the tablet's screen goes off, the page is gone») ═══
+   · the file goes up in small pieces over the storage server's resumable protocol (TUS on /upload/resumable/sign, with the same
+     signed token bk-storage hands out). A piece that fails is sent again; after a dropped connection the upload asks the server
+     which byte it holds and continues from there. The server keeps nothing of a broken piece, so the pieces are small and follow
+     the line's speed (about 6 s each, 64 KB … 3 MB).
+   · the upload waits in a queue kept in the browser's own database (IndexedDB «bk_uploads»): after a reload, or the app coming
+     back, it carries on by itself. The listing is saved first and never waits for its video.
+   · a small bar under the header shows the progress on every page; the screen is kept awake where the browser allows it. */
+var UP_TUS=CONFIG.supabaseUrl+"/storage/v1/upload/resumable/sign", UP_MIN=64*1024, UP_MAX=3*1024*1024, UP_FIRST=256*1024, UP_AIM_S=6;
+var UPQ={items:[], cur:null, kick:null, wl:null, dbp:null};
+function upB64(s){ return btoa(unescape(encodeURIComponent(String(s)))) }
+function upFatal(msg){ var e=new Error(msg); e.fatal=true; return e }
+function upPaused(){ var e=new Error("paused"); e.paused=true; return e }
+// one request; resolves with the XHR whatever the status. stallMs: given up when nothing moved for that long
+function upXhr(method, url, headers, body, onSent, stallMs, ctl){
+  return new Promise(function(res,rej){ var x=new XMLHttpRequest(), tm=null, over=false;
+    var arm=function(){ if(!stallMs) return; clearTimeout(tm); tm=setTimeout(function(){ try{ x.abort() }catch(e){} },stallMs) };
+    var end=function(f,v){ if(over) return; over=true; clearTimeout(tm); if(ctl&&ctl.xhr===x) ctl.xhr=null; f(v) };
+    x.open(method,url); Object.keys(headers).forEach(function(k){ x.setRequestHeader(k,headers[k]) });
+    if(x.upload) x.upload.onprogress=function(e){ arm(); if(onSent) onSent(e.loaded) };
+    x.onload=function(){ end(res,x) }; x.onerror=function(){ end(rej,new Error("network")) }; x.onabort=function(){ end(rej,new Error("stalled")) }; x.ontimeout=function(){ end(rej,new Error("timeout")) };
+    if(ctl) ctl.xhr=x; arm(); x.send(body||null) }) }
+// a pause between tries; it ends early when the connection or the page comes back
+function upWait(ms){ if(navigator.onLine===false) ms=Math.max(ms,20000);
+  return new Promise(function(res){ var t=null, fin=function(){ clearTimeout(t); window.removeEventListener("online",fin); if(UPQ.kick===fin) UPQ.kick=null; res() };
+    t=setTimeout(fin,ms); window.addEventListener("online",fin); UPQ.kick=fin }) }
+async function upExists(path, size){ try{ var r=await fetch(CONFIG.supabaseUrl+"/storage/v1/object/public/photos/"+path.split("/").map(encodeURIComponent).join("/")+"?nc="+Date.now(),{method:"HEAD",cache:"no-store"}); if(!r.ok) return false;
+    var n=+r.headers.get("content-length"); return !n || n===size }catch(e){ return false } }
+// st {url,off,chunk} lives with the caller (and in IndexedDB) between tries; ctl {stop,role,save(),onWait(bool),can()}
+async function storageUploadResumable(path, file, ctype, st, onProgress, ctl){
+  st=st||{}; ctl=ctl||{}; var size=file.size, sig=null, sigAt=0, fails=0, restarts=0, denied=0, needHead=!!st.url;
+  var H=function(){ return {"Tus-Resumable":"1.0.0","apikey":CONFIG.supabaseKey,"x-signature":sig} };
+  var prog=function(sent){ if(onProgress) onProgress(Math.max(0,Math.min(100,Math.floor(sent/size*100))), sent) };
+  var soft=function(x,what){ return x.status===0||x.status>=500||x.status===429||x.status===408||x.status===423 ? new Error(what+" "+x.status) : upFatal(what+" "+x.status+": "+String(x.responseText||"").slice(0,120)) };
+  for(;;){
+    if(ctl.stop) throw new Error("stopped");
+    if(ctl.can && !ctl.can()) throw upPaused();
+    try{
+      if(!sig || Date.now()-sigAt>50*60*1000){
+        try{ sig=await storageSignedToken(path, ctl.role); sigAt=Date.now() }
+        catch(se){ if(se&&se.status&&se.status<500&&se.status!==429&&se.status!==408) throw upFatal(se.message||"unauthorised"); throw se } }
+      if(!st.url){
+        var c=await upXhr("POST",UP_TUS,Object.assign(H(),{"Upload-Length":String(size),"x-upsert":"true","Upload-Metadata":"bucketName "+upB64("photos")+",objectName "+upB64(path)+",contentType "+upB64(ctype)+",cacheControl "+upB64("3600")}),null,null,30000,ctl);
+        if(c.status!==201) throw soft(c,"create");
+        var loc=c.getResponseHeader("Location"); if(!loc) throw upFatal("create: no upload address");
+        st.url=new URL(loc,UP_TUS).href; st.off=0; needHead=false; if(ctl.save) ctl.save() }
+      if(needHead){
+        var h=await upXhr("HEAD",st.url,H(),null,null,30000,ctl);
+        if(h.status===200||h.status===204){ var o=parseInt(h.getResponseHeader("Upload-Offset"),10); if(isNaN(o)) throw new Error("head offset"); st.off=o; needHead=false }
+        else if(h.status===404||h.status===410){   // the upload address is gone: either it finished (the answer to the last piece was lost) or it expired
+          if(await upExists(path,size)){ prog(size); return }
+          st.url=null; st.off=0; needHead=false; if(ctl.save) ctl.save(); if(++restarts>3) throw upFatal("upload expired"); continue }
+        else if(h.status===401||h.status===403){ sig=null; if(++denied>2) throw upFatal("head "+h.status); throw new Error("head "+h.status) }
+        else throw soft(h,"head") }
+      prog(st.off);
+      while(st.off<size){
+        if(ctl.stop) throw new Error("stopped"); if(ctl.can && !ctl.can()) throw upPaused();
+        var from=st.off, n=Math.min(st.chunk||UP_FIRST, size-from), t0=Date.now();
+        var p=await upXhr("PATCH",st.url,Object.assign(H(),{"Upload-Offset":String(from),"Content-Type":"application/offset+octet-stream"}),file.slice(from,from+n),function(l){ prog(from+Math.min(l,n)) },45000,ctl);
+        if(p.status===204){ var no=parseInt(p.getResponseHeader("Upload-Offset"),10); st.off=isNaN(no)?from+n:no; fails=0; denied=0;
+          var sec=(Date.now()-t0)/1000; if(sec>0.25){ var cur=st.chunk||UP_FIRST; st.chunk=Math.max(UP_MIN,Math.min(UP_MAX,cur*2,Math.round(n/sec*UP_AIM_S))) }
+          if(ctl.onWait) ctl.onWait(false); if(ctl.save) ctl.save(); prog(st.off) }
+        else if(p.status===409||p.status===404||p.status===410||p.status===460){ needHead=true; throw new Error("patch "+p.status) }   // the server holds another byte count, or the address is gone: ask it
+        else if(p.status===401||p.status===403){ sig=null; if(++denied>2) throw upFatal("patch "+p.status+": "+String(p.responseText||"").slice(0,120)); throw new Error("patch "+p.status) }
+        else throw soft(p,"patch") }
+      return;
+    }catch(e){
+      if(e&&(e.fatal||e.paused)) throw e; if(ctl.stop) throw new Error("stopped"); if(ctl.can && !ctl.can()) throw upPaused();
+      fails++; needHead=!!st.url; if(st.chunk) st.chunk=Math.max(UP_MIN,Math.round(st.chunk/2));
+      if(ctl.onWait) ctl.onWait(true);
+      await upWait(Math.min(30000,Math.round(1200*Math.pow(1.7,Math.min(fails,7)))));
+    }
+  }
+}
+// ── the queue's own database: «q» = the small state (rewritten after every piece), «f» = the file and its poster (written once)
+function upDb(){ return UPQ.dbp||(UPQ.dbp=new Promise(function(res){ try{ var r=indexedDB.open("bk_uploads",1);
+    r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains("q")) d.createObjectStore("q",{keyPath:"id"}); if(!d.objectStoreNames.contains("f")) d.createObjectStore("f",{keyPath:"id"}) };
+    r.onsuccess=function(){ res(r.result) }; r.onerror=r.onblocked=function(){ res(null) } }catch(e){ res(null) } })) }
+function upTx(store, mode, fn){ return upDb().then(function(db){ if(!db) return null; return new Promise(function(res){ try{ var tx=db.transaction(store,mode), rq=fn(tx.objectStore(store));
+    tx.oncomplete=function(){ res(rq&&rq.result!==undefined?rq.result:true) }; tx.onerror=tx.onabort=function(){ res(null) } }catch(e){ res(null) } }) }) }
+function upSave(it){ return upTx("q","readwrite",function(s){ return s.put({id:it.id, listing:it.listing, ref:it.ref, uid:it.uid, role:it.role, adminRow:it.adminRow, name:it.name, type:it.type, size:it.size, duration:it.duration, sort:it.sort, pV:it.pV, pP:it.pP,
+    st:{url:it.st.url||null, off:it.st.off||0, chunk:it.st.chunk||0}, posterUrl:it.posterUrl||null, at:it.at}) }) }
+function upForget(id){ upTx("q","readwrite",function(s){ return s.delete(id) }); upTx("f","readwrite",function(s){ return s.delete(id) }) }
+// may this upload run now? it belongs to the member (or the panel session) that started it
+function upCan(it){ return it.adminRow ? !!(typeof ADM!=="undefined"&&ADM&&ADM.token) : !!(USER&&USER.token&&(!it.uid||USER.id===it.uid)) }
+function upqFor(listingId){ var id=String(listingId); return UPQ.items.filter(function(x){ return x.state==="up" && x.listing===id }) }
+function upItem(o){ o.pct=o.size?Math.floor((o.st.off||0)/o.size*100):0; o.state="up"; o.waiting=false; o.done=new Promise(function(res,rej){ o._res=res; o._rej=rej }); o.done.catch(function(){}); return o }
+// v = what pickVideo gave: {file,duration,size,poster}. o {sort, ref}. Returns the queue item; item.done resolves {url,poster}
+function upqAdd(listingId, v, o){ o=o||{};
+  var f=v.file, stamp=Date.now()+"-"+Math.random().toString(36).slice(2,8), ext=(/webm/.test(f.type)?"webm":/quicktime|\.mov$/i.test(f.type+" "+f.name)?"mov":"mp4"), ctype=f.type||(ext==="webm"?"video/webm":ext==="mov"?"video/quicktime":"video/mp4");
+  var adminRow=!!(typeof EDIT!=="undefined"&&EDIT&&EDIT.isAdmin&&String(EDIT.id)===String(listingId)&&typeof ADM!=="undefined"&&ADM&&ADM.token);
+  var it=upItem({id:stamp, listing:String(listingId), ref:o.ref||"", uid:(USER&&USER.id)||null, role:adminRow?"admin":storageRoleNow(), adminRow:adminRow, file:f, poster:v.poster||null, name:f.name||"", type:ctype, size:f.size, duration:Math.round(v.duration||0),
+    sort:(o.sort>=1000?o.sort:1000), pV:"videos/listings/"+listingId+"/"+stamp+"."+ext, pP:"photos/listings/"+listingId+"/"+stamp+"-poster.jpg", st:{url:null,off:0,chunk:0}, posterUrl:null, at:Date.now()});
+  UPQ.items.push(it);
+  upTx("f","readwrite",function(s){ return s.put({id:it.id, file:f, poster:it.poster}) }).then(function(ok){ if(ok && it.state==="up") upSave(it) });
+  upqPaint(); upqRun(); return it }
+// the older call (listing, video, progress, -, sort): same promise as before, now through the queue
+function uploadListingVideo(listingId, v, onProgress, viaRpc, sort){ var it=upqAdd(listingId, v, {sort:sort}); it.onp=onProgress; return it.done }
+// uploads a reload left unfinished: taken up again (older than 3 days: dropped; older than 23 h: the server's address has expired, from the start)
+async function upqBoot(){
+  var rows=await upTx("q","readonly",function(s){ return s.getAll() }); if(!rows||!rows.length) rows=[];
+  for(var i=0;i<rows.length;i++){ var m=rows[i]; if(UPQ.items.some(function(x){ return x.id===m.id })) continue;
+    if(!m.at||Date.now()-m.at>3*864e5){ upForget(m.id); continue }
+    var fr=await upTx("f","readonly",function(s){ return s.get(m.id) }); if(!fr||fr===true||!fr.file){ upForget(m.id); continue }
+    if(Date.now()-m.at>23*36e5) m.st={url:null,off:0,chunk:0};
+    m.file=fr.file; m.poster=fr.poster||null; m.resumed=true; UPQ.items.push(upItem(m)) }
+  // a file whose upload ended before its copy was written here would stay for ever: files without an upload go
+  var keys=await upTx("f","readonly",function(s){ return s.getAllKeys() }); if(keys&&keys.forEach) keys.forEach(function(k){ if(!UPQ.items.some(function(x){ return x.id===k })) upTx("f","readwrite",function(s){ return s.delete(k) }) });
+  if(!UPQ.items.length) return;
+  upqPaint(); upqRun() }
+// after the file: its poster, then the listing's video row (bk_photo_add checks the owner and the limits)
+async function upFinish(it){
+  var url=DB.storage.from("photos").getPublicUrl(it.pV).data.publicUrl;
+  if(it.poster && !it.posterUrl){ var uP=await storageUpload(it.pP, it.poster, {contentType:"image/jpeg", upsert:false}); if(!uP.error){ it.posterUrl=DB.storage.from("photos").getPublicUrl(it.pP).data.publicUrl; upSave(it) } }
+  for(var n=0;;n++){
+    try{
+      if(it.resumed||n){ var have=null; try{ have=await rpc("bk_photos",{p_listing:+it.listing}) }catch(e){}   // a try whose answer was lost may have saved the row already
+        if(have&&have.some&&have.some(function(p){ return p.url===url })) return {url:url, poster:it.posterUrl} }
+      if(!upCan(it)) throw upPaused();
+      var a={p_listing:+it.listing,p_url:url,p_thumb:it.posterUrl||null,p_sort:it.sort,p_kind:"video",p_duration:it.duration||null,p_size:it.size||null};
+      var r=it.adminRow ? await rpc("bk_admin_photo_add",Object.assign({p_token:ADM.token},a)) : await rpc("bk_photo_add",Object.assign({p_user:USER&&USER.id,p_token:(USER&&USER.token)||null},a));
+      if(r&&r.error) throw upFatal(r.error==="video_limit"?GX("videoLimit"):r.error==="video_off"?GX("videoOff"):String(r.error));
+      return {url:url, poster:it.posterUrl};
+    }catch(e){ if(e&&(e.fatal||e.paused)) throw e; var msg=String((e&&e.message)||e);
+      if(!/fetch|network|load failed|timeout|timed out/i.test(msg) && navigator.onLine!==false) throw upFatal(msg);
+      if(!upCan(it)) throw upPaused();
+      it.waiting=true; upqPaint(); await upWait(Math.min(30000,2000*(n+1))); it.waiting=false }
+  }
+}
+async function upqRun(){
+  if(UPQ.cur) return;
+  var it=UPQ.items.filter(function(x){ return x.state==="up" && upCan(x) })[0]; if(!it){ upWake(false); return }
+  UPQ.cur=it; it.waiting=false;
+  it.ctl={stop:false, role:it.role, save:function(){ upSave(it) }, can:function(){ return upCan(it) }, onWait:function(w){ if(it.waiting!==!!w){ it.waiting=!!w; upqPaint() } }};
+  upWake(true); upqMini(false);
+  try{
+    await storageUploadResumable(it.pV, it.file, it.type, it.st, function(p){ if(p!==it.pct){ it.pct=p; upqPaint(); if(it.onp){ try{ it.onp(p) }catch(e){} } } }, it.ctl);
+    it.pct=100; it.sent=true; upqPaint();
+    var out=await upFinish(it);
+    it.state="done"; upForget(it.id); it._res(out); upqDone(it);
+    setTimeout(function(){ UPQ.items=UPQ.items.filter(function(x){ return x!==it }); upqPaint() },5000);
+  }catch(e){
+    if(e&&e.paused){ /* signed out meanwhile: it waits, kept, for that member's next visit */ }
+    else if(it.ctl.stop){ it.state="gone"; upForget(it.id); UPQ.items=UPQ.items.filter(function(x){ return x!==it }); it._rej(e) }
+    else{ it.state="fail"; it.err=(e&&e.message)||"error"; upForget(it.id); if(it.sent) upTrash(it); it._rej(e) }
+  }
+  UPQ.cur=null; upqPaint(); upqRun();
+}
+// a file whose listing refused it goes to the trash (its own call: storageTrash needs the panel's script, which members do not load)
+function upTrash(it){ try{ var adm=(it.role==="admin" && typeof ADM!=="undefined" && ADM && ADM.token) ? ADM.token : null, tok=adm||(USER&&USER.token); if(!tok) return;
+  fetch(CONFIG.supabaseUrl+"/functions/v1/bk-storage",{method:"POST",headers:{"Content-Type":"application/json","apikey":CONFIG.supabaseKey,"Authorization":"Bearer "+CONFIG.supabaseKey},
+    body:JSON.stringify({token:tok, role:adm?"admin":"member", action:"move", paths:[it.pV].concat(it.posterUrl?[it.pP]:[]), to:"trash"})}).catch(function(){}) }catch(e){} }
+// the listing got its video: every kept copy of it is dropped, and an open edit page shows it
+async function upqDone(it){
+  try{ LOADED.mine=false; listingChanged(it.listing) }catch(e){}
+  if(VIEW==="edit" && typeof EDIT!=="undefined" && EDIT && String(EDIT.id)===it.listing){
+    try{ var r3=await rpc("bk_photos",{p_listing:+EDIT.id}); if(VIEW==="edit" && EDIT && String(EDIT.id)===it.listing) EDIT.photos=r3||[] }catch(e){}
+    editMediaRedraw(); var m4=$("#eVMsg"); if(m4 && !upqFor(it.listing).length){ m4.style.color="var(--ok)"; m4.textContent=GX("videoDone") } } }
+function upqCancel(it){ if(!it) return; if(it===UPQ.cur){ it.ctl.stop=true; try{ if(it.ctl.xhr) it.ctl.xhr.abort() }catch(e){} if(UPQ.kick) UPQ.kick(); return }
+  it.state="gone"; upForget(it.id); UPQ.items=UPQ.items.filter(function(x){ return x!==it }); try{ it._rej(new Error("stopped")) }catch(e){} upqPaint() }
+// the bar under the header: the running upload, else a failed one, else the «done» tick
+function upqPaint(){
+  var el=document.getElementById("upChip"), act=UPQ.items.filter(function(x){ return x.state==="up" && upCan(x) }), cur=UPQ.cur||act[0],
+    fail=UPQ.items.filter(function(x){ return x.state==="fail" })[0], done=UPQ.items.filter(function(x){ return x.state==="done" })[0], show=cur||fail||done;
+  if(!show){ if(el) el.remove() }
+  else{
+    if(!el){ el=document.createElement("div"); el.id="upChip"; el.setAttribute("role","status");
+      el.innerHTML='<div class="upc-r"><button type="button" class="upc-ic"></button><div class="upc-tx"><b></b><small></small></div><button type="button" class="upc-x">✕</button></div><div class="upc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>';
+      document.body.appendChild(el);
+      el.querySelector(".upc-x").onclick=function(){ var c=UPQ.cur||UPQ.items.filter(function(x){ return x.state==="up" && upCan(x) })[0];
+        if(c){ if(confirm(GX("upCancelQ"))) upqCancel(c); return }
+        UPQ.items=UPQ.items.filter(function(x){ return x.state==="up" }); upqPaint() };
+      el.querySelector(".upc-ic").onclick=el.querySelector(".upc-tx").onclick=function(){ upqMini(!UPQ.mini) } }
+    var kind=cur?(cur.waiting?"wait":"run"):fail?"bad":"ok", it=cur||fail||done, n=act.length, T=el.querySelector("b"), S=el.querySelector("small"), X=el.querySelector(".upc-x"), B=el.querySelector(".upc-bar");
+    var title=cur?GX("videoUploading").replace("{p}",cur.pct)+(n>1?" · 1/"+n:""):fail?GX("upFail"):GX("videoDone"),
+      sub=cur?(cur.waiting?GX("upNet"):GX("upKeep")):fail?String(fail.err||""):(it.ref||""), mini=kind==="run" && !!UPQ.mini;
+    var cls="upchip "+kind+(mini?" mini":""); if(el.className!==cls) el.className=cls;
+    if(T.textContent!==title) T.textContent=title; if(S.textContent!==sub){ S.textContent=sub; S.hidden=!sub }
+    var I=el.querySelector(".upc-ic"), ic=mini?cur.pct+"%":cur?"↑":fail?"!":"✓"; if(I.textContent!==ic) I.textContent=ic; I.setAttribute("aria-label",title);
+    X.setAttribute("aria-label",cur?GX("upCancel"):GX("upHide")); X.title=X.getAttribute("aria-label");
+    B.setAttribute("aria-valuenow",cur?cur.pct:100); B.firstChild.style.width=(cur?cur.pct:100)+"%";
+    upqPlace();
+  }
+  // the edit page's own line under the videos says the same
+  if(VIEW==="edit" && typeof EDIT!=="undefined" && EDIT){ var em=document.getElementById("eVMsg"), id=String(EDIT.id), mine=UPQ.items.filter(function(x){ return x.listing===id && (x.state==="up"||x.state==="fail") })[0];
+    if(em && mine){ em.style.color=mine.state==="fail"?"var(--danger)":""; em.textContent=mine.state==="fail"?GX("upFail")+(mine.err?" — "+mine.err:""):mine.waiting?GX("upNet"):GX("videoUploading").replace("{p}",mine.pct) } }
+}
+// 8 s after it opens the bar shrinks to a small round percentage, out of the page's way; a tap opens it (waiting / failed / done always show in full)
+function upqMini(on){ UPQ.mini=!!on; clearTimeout(UPQ.mt); if(!on) UPQ.mt=setTimeout(function(){ UPQ.mini=true; upqPaint() },8000); upqPaint() }
+function upqPlace(){ var el=document.getElementById("upChip"); if(!el) return; var top=0;
+  try{ var h=document.querySelector(".adm-top")||document.querySelector("#app header")||document.querySelector("header"); if(h){ var r=h.getBoundingClientRect(); if(r.height && r.bottom>0 && r.top<60) top=Math.round((r.top<0 && window.scrollY<=0) ? r.height : r.bottom)+8 } }catch(e){}
+  el.style.setProperty("--upc-top",top+"px") }
+function upqTick(){ if(!UPQ.items.length) return; upqPlace(); clearTimeout(UPQ.pt); UPQ.pt=setTimeout(upqPlace,450); if(!UPQ.cur) upqRun() }   // every redraw: the bar follows the header; uploads waiting for a sign-in start
+// the screen stays on while a video goes up (browsers with the Screen Wake Lock; the app, once its shell offers BalkounNative.keepAwake)
+function upWake(on){
+  try{ if(window.BalkounNative && BalkounNative.keepAwake) BalkounNative.keepAwake(!!on) }catch(e){}
+  try{ if(on){ if(!UPQ.wl && navigator.wakeLock && document.visibilityState==="visible") navigator.wakeLock.request("screen").then(function(l){ if(!UPQ.cur){ l.release(); return } UPQ.wl=l; l.addEventListener("release",function(){ if(UPQ.wl===l) UPQ.wl=null }) }).catch(function(){}) }
+    else if(UPQ.wl){ var l=UPQ.wl; UPQ.wl=null; l.release().catch(function(){}) } }catch(e){} }
+document.addEventListener("visibilitychange",function(){ if(document.visibilityState!=="visible") return; if(UPQ.cur) upWake(true); if(UPQ.kick) UPQ.kick() });
+window.addEventListener("resize",function(){ upqPlace() });
+window.addEventListener("beforeunload",function(e){ if(UPQ.cur){ e.preventDefault(); e.returnValue="" } });
 // owner 2026-12-16: up to «videos per listing» (panel) videos; NEW.videos[0] is the main one (shows first). NEW.vppOpen = the index
 // whose preview-picture picker is open (null = none)
 function videoPickHtml(){
@@ -13901,6 +14100,19 @@ function admKeep(){ var o={}, f=document.querySelectorAll(".adm input,.adlogin i
     if(!(pw||ADM_KEEP_IDS[e.id])||e.value===dv) continue;
     o[e.id]={v:e.value,t:e.type,f:e===act,s:(e===act&&e.selectionStart!=null)?[e.selectionStart,e.selectionEnd]:null} }
   return o }
+// owner 2026-12-18 («I type one letter and the cursor leaves the search box»): the panel redraws as a whole, also when an answer
+// arrives from the server a moment after a letter was typed — the box being typed in was rebuilt without the cursor. Every redraw
+// now gives the cursor back to the same box (by id), with letters typed since the last draw and the caret where it was. A box
+// the redraw changed on purpose (cleared, a new value from the server) keeps its new value.
+function admFocusKeep(){ var e=document.activeElement; if(!e||!e.id||!e.closest||!e.closest(".adm")) return null;
+  if(e.tagName!=="TEXTAREA" && !(e.tagName==="INPUT" && /^(text|search|tel|url|email|number|)$/.test(e.getAttribute("type")||""))) return null;
+  var s=null; try{ if(e.selectionStart!=null) s=[e.selectionStart,e.selectionEnd] }catch(x){}
+  return {id:e.id, v:e.value, d:e.defaultValue, s:s} }
+function admFocusPut(k){ var e=document.getElementById(k.id), ae=document.activeElement; if(!e||!e.closest||!e.closest(".adm")) return;
+  if(ae&&ae!==e&&ae!==document.body&&ae.matches&&ae.matches("input,textarea,select,[contenteditable]")) return;   // the redraw put the cursor somewhere on purpose
+  if(e.value!==k.v && e.value===k.d) e.value=k.v;   // the same text as at the last draw: the letters typed since then are the newest
+  if(ae!==e){ try{ e.removeAttribute("readonly"); e.focus({preventScroll:true}) }catch(x){} }
+  if(k.s && e.value===k.v){ try{ e.setSelectionRange(k.s[0],k.s[1]) }catch(x){} } }
 function admKeepPut(o){ var pairs={};
   Object.keys(o).forEach(function(id){ var e=document.getElementById(id), k=o[id]; if(!e) return;
     if(e.tagName==="SELECT"){ e.value=k.v; return }
@@ -14369,8 +14581,10 @@ async function savePost(){
     }
 
     var nv=(NEW.videos||[]).filter(function(v){ return v&&v.file });
+    // owner 2026-12-18: the listing is saved and shown at once; its videos go up in the background (resumable, kept across a reload — upqAdd)
+    NEW.bgVideos=0;
     for(var vi=0; vi<nv.length; vi++){
-      try{ await uploadListingVideo(id, nv[vi], function(p){ if($("#msg")) $("#msg").textContent=GX("videoUploading").replace("{p}",p)+(nv.length>1?" ("+(vi+1)+"/"+nv.length+")":"") }, true, 1000+vi) }
+      try{ upqAdd(id, nv[vi], {sort:1000+vi, ref:ins.data.ref||String(id)}); NEW.bgVideos++ }
       catch(ve){ NEW.photoErr=(NEW.photoErr||"")+" "+GX("videoBadge")+" "+(vi+1)+": "+(ve.message||ve); console.warn("video failed:", ve.message||ve) }
     }
     NEW.videos=[];
@@ -14923,6 +15137,7 @@ function render(){
  if(typeof VIEW!=="string" || !VIEW) VIEW=(typeof _lastRenderedView==="string" && _lastRenderedView) || "home";   // 2026-11-15: one bad click must never leave the page unable to draw
  blkSync(); folSync();
  var _ek=(VIEW==="edit")?editKeep():null;
+ var _af=(VIEW==="admin")?admFocusKeep():null;
  var _ak=(VIEW==="admin"&&$(".adm,.adlogin"))?admKeep():null;   // the panel: typed passwords/phone survive a redraw (admKeep)   // the edit page's typed, unsaved values, put back after the redraw
  syncHash();
  if(window.PWA && PWA.syncBar) try{ PWA.syncBar() }catch(e){}
@@ -14988,6 +15203,8 @@ function render(){
  asAdminBar();
  wire();
  if(_ak) admKeepPut(_ak);
+ if(_af) admFocusPut(_af);
+ upqTick();
  if(_ek) editRestore(_ek);
  if(VIEW==="edit" && EDIT && !EDIT.touched && $("#eSave")) EDIT.base=editKeep() }
 // the edit page redraws itself when a photo, the video or its cover changes (and after a failed save): whatever was typed
@@ -17064,7 +17281,9 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   cChooserAuto:{ar:"تلقائي (موصى به)",en:"Auto (recommended)",de:"Automatisch (empfohlen)"}, cChooserAlways:{ar:"دائماً",en:"Always",de:"Immer"}, cChooserOff:{ar:"مطفأ",en:"Off",de:"Aus"},
   videoH:{ar:"فيديو العقار (اختياري)",en:"Property video (optional)",de:"Video der Immobilie (optional)"}, videoAdd:{ar:"أضف فيديو",en:"Add a video",de:"Video hinzufügen"}, vidMain:{ar:"الرئيسي",en:"Main",de:"Haupt"}, vidMakeMain:{ar:"اجعله الرئيسي",en:"Make main",de:"Als Haupt"}, vidMainL:{ar:"اجعل هذا الفيديو الرئيسي: يظهر أولاً في الإعلان",en:"Make this the main video: it shows first on the listing",de:"Als Hauptvideo festlegen: erscheint zuerst in der Anzeige"}, vidMainHint:{ar:"الفيديو الرئيسي يظهر أولاً في الإعلان. لتغييره اضغط «اجعله الرئيسي» على أي فيديو.",en:"The main video shows first on the listing. To change it, tap «Make main» on any video.",de:"Das Hauptvideo erscheint zuerst in der Anzeige. Zum Ändern bei einem Video auf «Als Haupt» tippen."}, videoHint:{ar:"اختياري · الإعلانات التي فيها فيديو تجذب اهتماماً أكبر · حتى {s} ثانية و{mb} ميغابايت · MP4 أو WebM",en:"Optional · listings with a video get more attention · up to {s} seconds and {mb} MB · MP4 or WebM",de:"Optional · Anzeigen mit Video bekommen mehr Aufmerksamkeit · bis {s} Sekunden und {mb} MB · MP4 oder WebM"},
   videoTooLong:{ar:"الفيديو أطول من {s} ثانية. قصّه ثم أعد المحاولة.",en:"The video is longer than {s} seconds. Trim it and try again.",de:"Das Video ist länger als {s} Sekunden. Bitte kürzen und erneut versuchen."}, videoTooBig:{ar:"حجم الفيديو أكبر من {mb} ميغابايت.",en:"The video is larger than {mb} MB.",de:"Das Video ist größer als {mb} MB."}, videoBad:{ar:"تعذّر قراءة هذا الفيديو. جرّب ملف MP4.",en:"This video could not be read. Try an MP4 file.",de:"Dieses Video konnte nicht gelesen werden. Versuchen Sie eine MP4-Datei."},
-  videoReading:{ar:"جارٍ قراءة الفيديو…",en:"Reading the video…",de:"Video wird gelesen…"}, videoUploading:{ar:"جارٍ رفع الفيديو… {p}%",en:"Uploading the video… {p}%",de:"Video wird hochgeladen… {p}%"}, videoDone:{ar:"تم رفع الفيديو ✓",en:"Video uploaded ✓",de:"Video hochgeladen ✓"}, videoBadge:{ar:"فيديو",en:"Video",de:"Video"}, videoWatch:{ar:"شاهد الفيديو",en:"Watch the video",de:"Video ansehen"}, videoOff:{ar:"رفع الفيديو غير متاح حالياً.",en:"Video upload is not available right now.",de:"Video-Upload ist derzeit nicht verfügbar."}, videoLimit:{ar:"وصلت إلى الحد الأقصى من الفيديوهات لهذا الإعلان.",en:"This listing already has the maximum number of videos.",de:"Diese Anzeige hat bereits die maximale Anzahl an Videos."},
+  videoReading:{ar:"جارٍ قراءة الفيديو…",en:"Reading the video…",de:"Video wird gelesen…"}, videoUploading:{ar:"جارٍ رفع الفيديو… {p}%",en:"Uploading the video… {p}%",de:"Video wird hochgeladen… {p}%"}, videoDone:{ar:"تم رفع الفيديو ✓",en:"Video uploaded ✓",de:"Video hochgeladen ✓"},
+  upKeep:{ar:"أبقِ الصفحة مفتوحة حتى يكتمل الرفع",en:"Keep this page open until it finishes",de:"Seite geöffnet lassen, bis der Upload fertig ist"}, upNet:{ar:"بانتظار الاتصال… يُكمل تلقائياً من حيث توقف",en:"Waiting for the connection… it continues by itself",de:"Warte auf die Verbindung… wird automatisch fortgesetzt"}, upFail:{ar:"تعذّر رفع الفيديو",en:"The video could not be uploaded",de:"Das Video konnte nicht hochgeladen werden"}, upCancelQ:{ar:"إلغاء رفع الفيديو؟",en:"Cancel the video upload?",de:"Video-Upload abbrechen?"}, upCancel:{ar:"إلغاء الرفع",en:"Cancel the upload",de:"Upload abbrechen"}, upHide:{ar:"إخفاء",en:"Dismiss",de:"Ausblenden"},
+  upBg:{ar:"الفيديو يُرفع الآن في الخلفية ويظهر في الإعلان عند اكتماله. أبقِ الصفحة مفتوحة — إذا انقطع الاتصال يُكمل من حيث توقف.",en:"The video is uploading in the background and appears on the listing when it finishes. Keep this page open — if the connection drops, it continues where it stopped.",de:"Das Video wird im Hintergrund hochgeladen und erscheint in der Anzeige, sobald es fertig ist. Seite geöffnet lassen — bei einem Verbindungsabbruch geht es an derselben Stelle weiter."}, videoBadge:{ar:"فيديو",en:"Video",de:"Video"}, videoWatch:{ar:"شاهد الفيديو",en:"Watch the video",de:"Video ansehen"}, videoOff:{ar:"رفع الفيديو غير متاح حالياً.",en:"Video upload is not available right now.",de:"Video-Upload ist derzeit nicht verfügbar."}, videoLimit:{ar:"وصلت إلى الحد الأقصى من الفيديوهات لهذا الإعلان.",en:"This listing already has the maximum number of videos.",de:"Diese Anzeige hat bereits die maximale Anzahl an Videos."},
   videoSetH:{ar:"فيديو الإعلانات",en:"Listing videos",de:"Anzeigen-Videos"}, videoSetHint:{ar:"يرفع المعلن فيديو قصيراً مع صور إعلانه؛ يظهر في صفحة الإعلان وعلى البطاقة بشارة ▶. الحد الأقصى المسموح به على الخادم لملف واحد هو 100 ميغابايت.",en:"Advertisers can upload a short video with their photos; it appears on the listing page and as a ▶ badge on the card. The server accepts single files up to 100 MB.",de:"Inserenten können ein kurzes Video zu ihren Fotos hochladen; es erscheint auf der Anzeigenseite und als ▶ auf der Karte. Der Server akzeptiert Einzeldateien bis 50 MB."},
   videoEnabledL:{ar:"السماح للمعلنين برفع فيديو",en:"Allow advertisers to upload a video",de:"Inserenten dürfen ein Video hochladen"}, videoMaxMbL:{ar:"الحد الأقصى للحجم (ميغابايت)",en:"Maximum size (MB)",de:"Maximale Größe (MB)"}, videoMaxSL:{ar:"الحد الأقصى للمدة (ثانية)",en:"Maximum length (seconds)",de:"Maximale Länge (Sekunden)"}, videoMaxNL:{ar:"عدد الفيديوهات لكل إعلان",en:"Videos per listing",de:"Videos je Anzeige"},
   desc_contact:{ar:"حسابات التواصل الاجتماعي وأرقام التواصل كما تظهر في أسفل الموقع، مع معاينة حيّة.",en:"Social accounts and contact numbers as they appear in the site footer, with a live preview.",de:"Soziale Konten und Kontaktnummern wie im Footer, mit Live-Vorschau."},
@@ -17931,7 +18150,7 @@ window.PWA=(function(){
         // a new worker installed while the page is open: offer a one-tap update
         // a new worker installed while the page is open: on a read-only page it takes over and the page reloads itself
         // (like any website after a deploy); in the middle of a form the visitor gets the one-tap toast instead
-        var quiet=function(){ return /^(home|search|mapsearch|agencies|projects|wanted|about|contact|contactus|areas)$/.test(VIEW||"") || /^(listing|agency:|by:)/.test(VIEW||"") };
+        var quiet=function(){ if(typeof UPQ!=="undefined"&&UPQ.cur) return false; return /^(home|search|mapsearch|agencies|projects|wanted|about|contact|contactus|areas)$/.test(VIEW||"") || /^(listing|agency:|by:)/.test(VIEW||"") };
         reg.addEventListener("updatefound", function(){ var nw=reg.installing; if(!nw) return; nw.addEventListener("statechange", function(){ if(nw.state==="installed" && navigator.serviceWorker.controller){
           if(quiet()){ window._swAutoReload=true; nw.postMessage("skipWaiting") } else toast(GX("pwaUpdate"), GX("pwaReload"), function(){ nw.postMessage("skipWaiting"); location.reload() }) } }) });
         navigator.serviceWorker.addEventListener("controllerchange", function(){ if(window._swAutoReload){ window._swAutoReload=false; location.reload() } });
@@ -17964,5 +18183,5 @@ function startLoads(){
   return Promise.all([loadListings(),loadCounts(),sp,loadAdSlots()].concat(waitGeo?[g]:[])) }
 _bootLoads = COUNTRIES ? startLoads() : refreshCountries().then(startLoads);   // first visit ever: learn the served countries first, so a visitor in Lebanon or Jordan opens on their own country
 if(COUNTRIES) refreshCountries();
-_bootLoads.then(function(){ _bootDrawn=true; render(); startAdRotation(); startAdCarouselRotation(); startBannerRotation(); startFeaturedPolling(); startListingsPolling(); setTimeout(maybeShowChooser, _openingActive?1500:400) });
+_bootLoads.then(function(){ _bootDrawn=true; render(); try{ upqBoot() }catch(e){} startAdRotation(); startAdCarouselRotation(); startBannerRotation(); startFeaturedPolling(); startListingsPolling(); setTimeout(maybeShowChooser, _openingActive?1500:400) });
 </script></body></html>

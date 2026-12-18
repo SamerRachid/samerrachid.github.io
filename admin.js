@@ -5748,7 +5748,7 @@ function adminListingsBody(d){
   }
   return (ADM.listUser?'<div class="ulchip"><span>'+GX("uListChip").replace("{n}",esc(ADM.listUser.name||""))+' · <b class="ltr">'+allN+'</b></span><button type="button" class="ab" id="ulClear">✕ '+GX("uListAll")+'</button></div>':'')+
    '<div class="lbar"><span class="lcnt"><b class="ltr">'+cntN+'</b>'+(!f.view&&totN!==allN?' / <span class="ltr">'+allN+'</span>':'')+' '+(f.view==="deleted"?GX("lfDeletedV"):f.view==="dupes"?GX("dupGroup"):t("listingsTab"))+(pend&&!f.view?'<span class="lpend">· '+GX("lfPendingN").replace("{n}",pend)+'</span>':'')+'</span>'+
-     '<label class="lq">'+AICO.search+'<input id="aqL" dir="auto" value="'+escOnce(f.q||"")+'" placeholder="'+t("searchPH")+'" autocomplete="off"></label>'+rangeTabs()+
+     '<label class="lq">'+AICO.search+'<input id="aqL" dir="auto" value="'+escOnce(ADM._lqPend?ADM._lqV:(f.q||""))+'" placeholder="'+t("searchPH")+'" autocomplete="off"></label>'+rangeTabs()+
      '<span title="'+esc(GX("countsOnHint"))+'" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap">'+GX("countsOnL")+'<label class="xswitch"><input type="checkbox" id="lCountsOn"'+(SXb("listing_counts_on",true)?" checked":"")+'><i></i></label></span></div>'+
    '<div class="lfilters">'+pill("view",GX("lfView"),[["deleted",GX("lfDeletedV"),ADM.ldel?ADM.ldel.length:null],["dupes",GX("lfDupesV"),ADM.ldupN!=null?ADM.ldupN:null]],f.view)+
      (f.view?'':pill("status",GX("lfStatus"),stItems,f.status,"afStatus")+pill("gov",GX("lfGov"),srv?fct("gov"):uniq(function(l){ return l.gov }),f.gov)+pill("type",GX("lfType"),tyItems,f.type)+pill("who",GX("lfWho"),srv?fct("who"):uniq(function(l){ return l.agency_name||l.poster_name }),f.who)+
@@ -5953,7 +5953,12 @@ function admListingDrawer(l,ls){
   '</aside>';
 }
 function wireAdminListings(){
-  var q=$("#aqL"); if(q){ q.oninput=function(){ var v=this.value; clearTimeout(ADM._lqT); ADM._lqT=setTimeout(function(){ ADM.lf.q=v; render(); var el=$("#aqL"); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length,el.value.length) }catch(e){} } },160) } }
+  // owner 2026-12-18 («one letter, then the cursor leaves the box, and it is slow»): each letter redrew the whole panel twice — once at
+  // once, and once more when the database answered, and that second redraw dropped the cursor. Now the search waits for a short pause
+  // in the typing and the page is drawn once, with the results; every redraw also keeps the cursor (admFocusKeep in render()).
+  var q=$("#aqL"); if(q){ q.oninput=function(){ var v=this.value; ADM._lqV=v; ADM._lqPend=true; clearTimeout(ADM._lqT); ADM._lqT=setTimeout(function(){ ADM._lqPend=false; ADM.lf.q=v;
+    if(!ADM.lf.view){ if(ADM.lpg&&ADM.lpg.key===admLpgKey()) ADM._lpgReq=null; else admLpgFetch(); return }   // the database page: its answer draws the list (the deleted / duplicates views filter what is loaded)
+    render(); var el=$("#aqL"); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length,el.value.length) }catch(e){} } },ADM.lf.view?160:300) } }
   $$("[data-lf]").forEach(function(s){ s.onchange=function(){ ADM.lf[this.dataset.lf]=this.value; if(this.dataset.lf==="sort"){ ADM.lf.sort=this.value||"new"; ADM.listSort=ADM.lf.sort } render() } });
   if($("#lfClear")) $("#lfClear").onclick=function(){ ADM.lf={q:"",status:"",gov:"",type:"",who:"",src:"",sort:"new",view:""}; render() };
   // «إظهار عدد الإعلانات في الموقع»: saved for the country being edited, applied by countsOn() on every public page
