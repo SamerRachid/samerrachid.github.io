@@ -363,7 +363,8 @@ var FR_GX={
   navLegal:"Consultations juridiques", navLegalTx:"Démarches juridiques", soon:"Bientôt", mdServices:"Services", soonAsk:"Demandez-nous sur WhatsApp", soonOk:"OK", altResH:"Rien ne correspond ici — annonces similaires ailleurs", altResH2:"Rien ne correspond — voici les dernières annonces", altResBtn:"Afficher toutes les annonces", allAreas:"Tous les quartiers", city:"Ville", area:"Quartier", village:"Village",
   price:"Prix", anyPrice:"Tout prix", from:"De", to:"À", done:"OK", upTo:"Jusqu'à", andUp:"et plus", map:"Carte", cSince:"il y a {d} jours", lAllPhotos:"Toutes les photos", lIn:"à", byOwner:"Directement du propriétaire", lgProp:"Le bien", lgLoc:"Emplacement", lgRent:"Conditions de location", adsH:"Annonces en vedette", sponsored:"Sponsorisé", featured:"En vedette",
   cCountry:"Pays", cChooseH:"Choisissez votre pays", cChooseP:"Balkoun est présent dans plusieurs pays. Choisissez celui où vous cherchez un bien ; vous pourrez le changer à tout moment en haut de la page.", cChooseKeep:"Continuer en {c}", cOff:"Hors service",
-  videoH:"Vidéo du bien (facultatif)", videoAdd:"Ajouter une vidéo", videoHint:"Facultatif · les annonces avec vidéo attirent plus d'attention · jusqu'à {s} secondes et {mb} Mo · MP4 ou WebM", videoTooLong:"La vidéo dépasse {s} secondes. Raccourcissez-la et réessayez.", videoTooBig:"La vidéo dépasse {mb} Mo.", videoBad:"Impossible de lire cette vidéo. Essayez un fichier MP4.", videoReading:"Lecture de la vidéo…", videoUploading:"Envoi de la vidéo… {p}%", videoDone:"Vidéo envoyée ✓", videoBadge:"Vidéo", videoWatch:"Voir la vidéo", videoOff:"L'envoi de vidéos n'est pas disponible pour le moment.", videoLimit:"Cette annonce a déjà le nombre maximal de vidéos."
+  videoH:"Vidéo du bien (facultatif)", videoAdd:"Ajouter une vidéo", vidMain:"Principale", vidMakeMain:"En principale", vidMainL:"En faire la vidéo principale : elle s’affiche en premier dans l’annonce", vidMainHint:"La vidéo principale s’affiche en premier dans l’annonce. Pour la changer, touchez « En principale » sur une vidéo.", videoHint:"Facultatif · les annonces avec vidéo attirent plus d'attention · jusqu'à {s} secondes et {mb} Mo · MP4 ou WebM", videoTooLong:"La vidéo dépasse {s} secondes. Raccourcissez-la et réessayez.", videoTooBig:"La vidéo dépasse {mb} Mo.", videoBad:"Impossible de lire cette vidéo. Essayez un fichier MP4.", videoReading:"Lecture de la vidéo…", videoUploading:"Envoi de la vidéo… {p}%", videoDone:"Vidéo envoyée ✓", upKeep:"Gardez cette page ouverte jusqu’à la fin de l’envoi", upNet:"En attente de la connexion… l’envoi reprend tout seul", upFail:"La vidéo n’a pas pu être envoyée", upCancelQ:"Annuler l’envoi de la vidéo ?", upCancel:"Annuler l’envoi", upHide:"Masquer", upBg:"La vidéo est envoyée en arrière-plan et apparaît dans l’annonce une fois terminée. Gardez cette page ouverte — si la connexion se coupe, l’envoi reprend là où il s’est arrêté.", videoBadge:"Vidéo", videoWatch:"Voir la vidéo", videoOff:"L'envoi de vidéos n'est pas disponible pour le moment.", videoLimit:"Cette annonce a déjà le nombre maximal de vidéos.",
+  pdH:"Vous avez une annonce inachevée", pdP:"Elle a été conservée sur cet appareil. La continuer ?", pdWhen:"Dernière modification {t}", pdGo:"Continuer l’annonce", pdNew:"Commencer une nouvelle annonce", pdNewQ:"Supprimer l’annonce inachevée et recommencer ?", pdPhotos:"Photos : {n}", pdVideos:"Vidéos : {n}", pdAuto:"Ce que vous saisissez est conservé automatiquement sur cet appareil jusqu’à la publication.", pdBack:"Votre annonce inachevée est de retour.", pdLoading:"Récupération des photos et vidéos…", pdMiss:"{n} photos ou vidéos n’ont pas pu être récupérées — ajoutez-les à nouveau."
 };
 var FR_LABELS={
   COND:{"intact":"Intact","deluxe":"Finitions de luxe","superdeluxe":"Finitions super luxe","old":"Finitions anciennes","repair":"À rénover","shell":"Gros œuvre","finishing":"Finitions en cours","stripped":"Brut (sans finitions)","damaged":"Endommagé"}, LANDC:{"empty":"Terrain nu","built":"Avec construction","fenced":"Clôturé","planted":"Planté"},
@@ -1329,24 +1330,37 @@ async function trashListingFiles(id){
 // every upload goes through a signed URL from bk-storage (2026-10-13): the function checks the session token (member or
 // admin) and that the path is the caller's own (their listing folders / their avatar; admins: any known folder), then
 // hands out a one-time upload URL. The bucket itself no longer accepts direct uploads, so nobody can fill it anonymously.
-async function storageSignedUploadUrl(path){
+async function storageSignedToken(path, role){
   // (2026-12-06) an admin browsing the site as a member («ادخل بحسابه») uploads as that member: the files go into the member's own
   // listing folders, which the member token may fill. With the admin token an admin without «مكتبة الوسائط» was refused (401).
   var asMember=false; try{ asMember = !!(USER && USER.token) && localStorage.getItem("balkoun_as_admin")==="1" && !(typeof VIEW!=="undefined" && VIEW==="admin") }catch(e){}
-  var adm = (!asMember && typeof ADM!=="undefined" && ADM && ADM.token) ? ADM.token : null, tok = adm || (USER && USER.token) || null;
-  if(!tok) throw new Error("unauthorised");
+  var hasA = (typeof ADM!=="undefined" && ADM && ADM.token), hasM = !!(USER && USER.token);
+  var adm = (role==="member" && hasM) ? null : (role==="admin" && hasA) ? ADM.token : ((!asMember && hasA) ? ADM.token : null), tok = adm || (USER && USER.token) || null;
+  if(!tok){ var e0=new Error("unauthorised"); e0.status=401; throw e0 }
   var r = await fetch(CONFIG.supabaseUrl+"/functions/v1/bk-storage",{method:"POST",headers:{"Content-Type":"application/json","apikey":CONFIG.supabaseKey,"Authorization":"Bearer "+CONFIG.supabaseKey},
     body:JSON.stringify({token:tok, role:adm?"admin":"member", action:"sign-upload", path:path})});
   var j = null; try{ j = await r.json() }catch(e){}
-  if(!r.ok || !j || !j.token) throw new Error((j && j.error) || ("sign "+r.status));
-  return CONFIG.supabaseUrl+"/storage/v1/object/upload/sign/photos/"+path.split("/").map(encodeURIComponent).join("/")+"?token="+encodeURIComponent(j.token) }
+  if(!r.ok || !j || !j.token){ var e1=new Error((j && j.error) || ("sign "+r.status)); e1.status=r.status; throw e1 }
+  return j.token }
+function storageRoleNow(){ var asMember=false; try{ asMember = !!(USER && USER.token) && localStorage.getItem("balkoun_as_admin")==="1" && !(typeof VIEW!=="undefined" && VIEW==="admin") }catch(e){}
+  return (!asMember && typeof ADM!=="undefined" && ADM && ADM.token) ? "admin" : "member" }
+async function storageSignedUploadUrl(path){ var tk=await storageSignedToken(path);
+  return CONFIG.supabaseUrl+"/storage/v1/object/upload/sign/photos/"+path.split("/").map(encodeURIComponent).join("/")+"?token="+encodeURIComponent(tk) }
 async function storageUpload(path, file, opts){   // same {data,error} shape supabase-js gave, so the call sites stay as they are
-  try{
-    var url = await storageSignedUploadUrl(path);
-    var r = await fetch(url,{method:"PUT",headers:{"apikey":CONFIG.supabaseKey,"Content-Type":(opts&&opts.contentType)||file.type||"application/octet-stream","x-upsert":(opts&&opts.upsert)?"true":"false"},body:file});
-    if(!r.ok){ var txt=""; try{ txt=(await r.text()).slice(0,140) }catch(e){} return {data:null, error:{message:"upload "+r.status+": "+txt}} }
-    return {data:{path:path}, error:null};
-  }catch(e){ return {data:null, error:{message:(e&&e.message)||String(e)}} } }
+  // owner 2026-12-18 (weak connections): a try that fails on the network or on the server is repeated twice (1.5 s, 4 s) before the error shows
+  var last=null;
+  for(var a=0;a<3;a++){
+    if(a) await new Promise(function(w){ setTimeout(w, a===1?1500:4000) });
+    try{
+      var url = await storageSignedUploadUrl(path);
+      var r = await fetch(url,{method:"PUT",headers:{"apikey":CONFIG.supabaseKey,"Content-Type":(opts&&opts.contentType)||file.type||"application/octet-stream","x-upsert":(opts&&opts.upsert)?"true":"false"},body:file});
+      if(r.ok) return {data:{path:path}, error:null};
+      var txt=""; try{ txt=(await r.text()).slice(0,140) }catch(e){}
+      if(a && (r.status===409 || /already exists|Duplicate/i.test(txt))) return {data:{path:path}, error:null};   // the earlier try did arrive, only its answer was lost
+      last={message:"upload "+r.status+": "+txt}; if(r.status<500 && r.status!==429 && r.status!==408) break;
+    }catch(e){ last={message:(e&&e.message)||String(e)}; if(e&&e.status&&e.status<500) break }
+  }
+  return {data:null, error:last} }
 
 var MEMBER_FNS={bk_block_user:1,bk_my_blocks:1,bk_follow_user:1,bk_my_follows:1,bk_member_set_source:1,bk_member_channels:1,bk_member_consent:1,bk_agency_intake:1,bk_change_password:1,bk_change_phone:1,bk_edit:1,bk_heartbeat:1,bk_mark_notifications_read:1,bk_set_hide_phone:1,
   bk_me:1,bk_member_delete_message:1,bk_member_reply:1,bk_my_messages:1,bk_my_notifications:1,bk_my_listings:1,bk_own_delete:1,bk_delete_account:1,bk_my_rewards:1,bk_use_feature_credit:1,bk_set_account_type:1,
@@ -2321,14 +2335,15 @@ function listing(id){
  var VIDS = (x.videos&&x.videos.length) ? x.videos : [];
  if(_vlbFor!==x.id){ VLB_OPEN=false; _vlbFor=x.id }
  var IMGS = (x.photos&&x.photos.length) ? x.photos : [];
- var VOFF = VIDS.length?1:0;
+ var VOFF = VIDS.length;   // owner 2026-12-16: one slide per video (the main one first), after the photos
  // owner's rule (2026-10-19): the cover photo (the first photo) is always slide 1 and what the listing opens on; the video
  // comes after the photos (its own thumbnail at the end of the strip, plus the "watch video" pill over the photos). Only a
  // listing with no photo at all opens on the video. Photos that load after the page opened (GI=0 again) land on the cover.
- var VIDX = VOFF ? IMGS.length : -1;   // the video's slide
+ var VIDX = VOFF ? IMGS.length : -1;   // the first video's slide
  if(window._lastLid!==String(x.id)){ window._lastLid=String(x.id); GI=0; GVID_OFF=false }
  var nAll = IMGS.length+VOFF; if(GI>=nAll) GI=0;
- var onVid = !!(VOFF && GI===VIDX && !GVID_OFF), pi = GI<IMGS.length ? GI : 0, curImg = GI<IMGS.length ? IMGS[GI] : (VIDS.length?(VIDS[0].poster||""):"");
+ var VCUR = VIDS.length ? (VIDS[GI>=IMGS.length ? GI-IMGS.length : 0] || VIDS[0]) : null;   // the video on screen (or the main one)
+ var onVid = !!(VOFF && GI>=VIDX && !GVID_OFF), pi = GI<IMGS.length ? GI : 0, curImg = GI<IMGS.length ? IMGS[GI] : (VCUR?(VCUR.poster||""):"");
  var I=LICON, ar=L==="ar", isRent=x.d==="rent", hasFl=hasFloor(x);
  var typeName=typeNm(x), condName=(D.COND[x.cd]||D.LANDC[x.cd]||["",""," ",""])[li()];
  var deedName=D.TABU[x.tb]?D.TABU[x.tb][li()]:"";
@@ -2337,11 +2352,11 @@ function listing(id){
  /* ── gallery: one large photo and a mosaic of the next ones; every photo opens the lightbox ── */
  var n=nAll, galCls="lgal n"+Math.min(n,5);
  var thumbs=IMGS.map(function(src,i){ return '<div class="gt'+(i===GI?' sel':'')+'" data-i="'+i+'"><img src="'+src+'" alt="" loading="lazy"></div>' })
-   .concat(VOFF?['<div class="gthv'+(GI===VIDX?' sel':'')+'" data-i="'+VIDX+'" title="'+esc(GX("videoBadge"))+'">'+(VIDS[0].poster?'<img src="'+VIDS[0].poster+'" alt="" loading="lazy">':'')+'<span class="vplay">▶</span></div>']:[]);
+   .concat(VIDS.map(function(v,k){ var di=IMGS.length+k; return '<div class="gthv'+(GI===di?' sel':'')+'" data-i="'+di+'" title="'+esc(GX("videoBadge"))+'">'+(v.poster?'<img src="'+v.poster+'" alt="" loading="lazy">':'')+'<span class="vplay">▶</span></div>' }));
  var gal='<div class="'+galCls+'">'+
   (n
-    ? '<figure class="lg-main'+(onVid?' onvid':'')+'" style="--bg:url(&quot;'+(onVid?(VIDS[0].poster||""):curImg)+'&quot;)">'+
-      (onVid ? '<video class="main" id="gvideo" controls playsinline preload="metadata"'+wmVideoAttrs()+(VIDS[0].poster?' poster="'+VIDS[0].poster+'"':'')+' src="'+VIDS[0].url+'"></video>'+wmOverlayHtml()+'<button type="button" class="lg-enlarge" id="gVidFull" title="'+esc(GX("videoFull"))+'" aria-label="'+esc(GX("videoFull"))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>'
+    ? '<figure class="lg-main'+(onVid?' onvid':'')+'" style="--bg:url(&quot;'+(onVid?(VCUR.poster||""):curImg)+'&quot;)">'+
+      (onVid ? '<video class="main" id="gvideo" controls playsinline preload="metadata"'+wmVideoAttrs()+(VCUR.poster?' poster="'+VCUR.poster+'"':'')+' src="'+VCUR.url+'"></video>'+wmOverlayHtml()+'<button type="button" class="lg-enlarge" id="gVidFull" title="'+esc(GX("videoFull"))+'" aria-label="'+esc(GX("videoFull"))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>'
              : (curImg ? '<img class="main" id="gmain" src="'+curImg+'" alt="'+esc(typeName)+'">' : '<div class="nophoto lg-none"><img src="/brand/logo-light-s.png" alt="بلكون"></div>'))+
       (n>1 ? '<button class="gnav" id="gPrev" aria-label="'+esc(GX("galPrev"))+'" style="'+(rtlNow()?"right":"left")+':12px">'+galChev(rtlNow())+'</button><button class="gnav" id="gNext" aria-label="'+esc(GX("galNext"))+'" style="'+(rtlNow()?"left":"right")+':12px">'+galChev(!rtlNow())+'</button>' : '')+
       '<div class="gcount"><span class="ltr">'+(GI+1)+' / '+n+'</span></div>'+
@@ -2361,7 +2376,7 @@ function listing(id){
       : '')+
     '<img class="lb-img" id="lbImg" src="'+curImg+'" alt="">'+
    '</div>' : '';
- lb += (VLB_OPEN && VIDS.length) ? '<div class="vlb" id="vlb"><button type="button" class="lb-close" id="vlbClose" aria-label="close">×</button><div class="vlb-box"><video id="vlbVideo" controls autoplay playsinline'+wmVideoAttrs()+(VIDS[0].poster?' poster="'+VIDS[0].poster+'"':'')+' src="'+VIDS[0].url+'"></video>'+wmOverlayHtml()+'</div></div>' : '';
+ lb += (VLB_OPEN && VIDS.length) ? '<div class="vlb" id="vlb"><button type="button" class="lb-close" id="vlbClose" aria-label="close">×</button><div class="vlb-box"><video id="vlbVideo" controls autoplay playsinline'+wmVideoAttrs()+(VCUR.poster?' poster="'+VCUR.poster+'"':'')+' src="'+VCUR.url+'"></video>'+wmOverlayHtml()+'</div></div>' : '';
 
  /* ── title block ── */
  var tags='<div class="ltags"><span class="ltag deal">'+(isRent?t("forrent"):isShare(x)?GX("shareBadge"):t("forsale"))+'</span>'+
@@ -2640,16 +2655,18 @@ function post(){
       ? t("ref")+' <b class="ltr">'+NEW.ref+'</b><br>'+(NEW.live?GX("okLiveP"):t("okP"))+
         (NEW.tryPhotos?'<br><span style="font-size:13px;'+(NEW.okPhotos<NEW.tryPhotos?'color:var(--danger)':'color:var(--ok)')+'">'+
         t("photoCount").replace("{a}",NEW.okPhotos).replace("{b}",NEW.tryPhotos)+'</span>':'')+
+        (NEW.bgVideos?'<br><span class="upnote">'+GX("upBg")+'</span>':'')+
         (NEW.photoErr?'<br><span style="color:var(--danger);font-size:12.5px">'+NEW.photoErr+'</span>':'')
       : '<span style="color:var(--danger)">'+(NEW.err||"")+'</span>')+'</p>'+
    '<div class="done-acts">'+(NEW.saved?'<button class="btn-n" data-open="'+NEW.id+'">'+t("okBtn")+'</button>':'')+
    '<button class="gh line" data-go="post">'+t("again")+'</button></div></div></div>';
+ var pdd=pdOffer(); if(pdd) return pdOfferHtml(pdd);   // an unfinished listing kept on this device: continue it, or start a new one
  var pk=function(obj,name){return Object.keys(obj).map(function(k){
    return '<label><input type="radio" name="'+name+'" value="'+k+'"><span>'+obj[k][li()]+'</span></label>'}).join("")};
  return '<div class="crumb"><div class="wrap"><a data-go="home">'+t("home")+'</a><i>›</i>'+t("postH")+'</div></div>'+postMsgCardHtml()+
- '<div class="wrap" style="max-width:860px;padding:20px 18px 60px">'+
+ '<div class="wrap" id="postForm" style="max-width:860px;padding:20px 18px 60px">'+
  '<h1 style="font-size:23px;font-weight:700">'+t("postH")+'</h1>'+
- '<p style="color:var(--grey);font-size:14.5px;margin-bottom:16px">'+t("postS")+'</p>'+quickFillHtml()+
+ '<p style="color:var(--grey);font-size:14.5px;margin-bottom:16px">'+t("postS")+'</p>'+pdNoteHtml()+quickFillHtml()+
  '<div class="steps"><div id="k1"><b>1</b>'+t("p1")+'</div><div id="k2"><b>2</b>'+t("p2")+'</div>'+
   '<div id="k3"><b>3</b>'+t("p3")+'</div><div id="k4"><b>4</b>'+t("p4")+'</div>'+
   '<div id="k5"><b>5</b>'+t("photos")+'</div><div id="k6"><b>6</b>'+t("p5")+'</div></div>'+
@@ -2762,8 +2779,11 @@ function editMediaHtml(){
     '<span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",PHOTO_MAX)+'</span></div>'+
    '<input type="file" id="eFiles" accept="image/*,video/*" multiple hidden><div class="hintx" id="ePhMsg"></div>'+
    (function(){ var vids=(EDIT.photos||[]).filter(function(p){ return p.kind==="video" }), cfg=videoCfg(); if(!cfg.on && !vids.length) return '';
-     return '<div class="evids"><b class="vpick-h">'+GX("videoH")+'</b><div class="shots">'+vids.map(function(p){ return '<div class="shot2 vshot">'+(p.thumb_url?'<img src="'+p.thumb_url+'" alt="">':'<span class="vph">▶</span>')+'<span class="vplay">▶</span>'+(p.duration_s?'<div class="kb ltr">'+fmtDur(p.duration_s)+'</div>':'')+'<button type="button" class="rm" data-delphoto="'+p.id+'">✕</button></div>' }).join("")+'</div>'+vids.map(vppHtml).join("")+
-       (cfg.on && vids.length<cfg.n ? '<button type="button" class="vadd" id="eVAdd"><span class="vplay">▶</span><b>'+GX("videoAdd")+'</b><span>'+GX("videoHint").replace("{s}",cfg.s).replace("{mb}",cfg.mb)+'</span></button><input type="file" id="eVid" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.mkv" hidden>' : '')+
+     var nV=vids.length;
+     return '<div class="evids"><b class="vpick-h">'+GX("videoH")+(cfg.n>1||nV>1?' <span class="vcnt ltr">'+nV+' / '+Math.max(cfg.n,nV)+'</span>':'')+'</b><div class="shots'+(nV>1?' ordered':'')+'" id="eVids">'+vids.map(function(p,i){ return '<div class="shot2 vshot'+(i===0&&nV>1?' first':'')+'">'+(p.thumb_url?'<img src="'+p.thumb_url+'" alt="">':'<span class="vph">▶</span>')+'<span class="vplay">▶</span>'+(p.duration_s||nV>1?'<div class="kb"><span class="ltr">'+(nV>1?(i+1)+(p.duration_s?' · ':''):'')+(p.duration_s?fmtDur(p.duration_s):'')+'</span></div>':'')+'<button type="button" class="rm" data-delphoto="'+p.id+'" aria-label="'+esc(t("del"))+'">✕</button>'+
+       (nV>1?'<div class="ord vord">'+(i===0?'<span class="iscv">★ '+esc(GX("vidMain"))+'</span>':'<button type="button" class="mkcv" data-vmain="'+p.id+'" title="'+esc(GX("vidMainL"))+'" aria-label="'+esc(GX("vidMainL"))+'">★ '+esc(GX("vidMakeMain"))+'</button>')+'</div>':'')+'</div>' }).join("")+'</div>'+
+       (nV>1?'<p class="hint" style="margin:0;font-size:12px;color:var(--grey)">'+esc(GX("vidMainHint"))+'</p>':'')+vids.map(function(p,i){ return vppHtml(p, nV>1?i+1:0) }).join("")+
+       (cfg.on && vids.length+upqFor(EDIT.id).length<cfg.n ? '<button type="button" class="vadd" id="eVAdd"><span class="vplay">▶</span><b>'+GX("videoAdd")+'</b><span>'+GX("videoHint").replace("{s}",cfg.s).replace("{mb}",cfg.mb)+'</span></button><input type="file" id="eVid" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.mkv" hidden>' : '')+
        '<div class="hintx" id="eVMsg"></div></div>' })()+
   '</div></div>' }
 function editMediaRedraw(){ if(VIEW!=="edit") return; var b=$("#eMedia"); if(!b){ render(); return }
@@ -7082,11 +7102,11 @@ function wire(){
      }, 3500);
      ["touchstart","pointerdown","wheel"].forEach(function(ev){ simTrack.addEventListener(ev,function(){ window._simTouch=Date.now() },{passive:true}) });
    }
-   var IM2=(LI2.photos&&LI2.photos.length)?LI2.photos:[], V2=(LI2.videos&&LI2.videos.length)?1:0, N2=IM2.length+V2, VI2=V2?IM2.length:-1;   // the video is the slide after the photos
+   var IM2=(LI2.photos&&LI2.photos.length)?LI2.photos:[], V2=(LI2.videos&&LI2.videos.length)||0, N2=IM2.length+V2, VI2=V2?IM2.length:-1;   // the videos are the slides after the photos
    var set=function(n){
      if(!N2) return;
      var g0=GI; GI=(n+N2)%N2;
-     if(V2 && (GI===VI2 || g0===VI2)){ if(GI===VI2) GVID_OFF=false; render(); return }   // to or from the video slide: the main element changes, so redraw
+     if(V2 && (GI>=VI2 || g0>=VI2)){ if(GI>=VI2) GVID_OFF=false; render(); return }   // to, from or between video slides: the main element changes, so redraw
      var p2=GI, g=$("#gmain"); if(g) g.src=IM2[p2];
      var fg=$(".lg-main"); if(fg) fg.style.setProperty("--bg",'url("'+IM2[p2]+'")');
      var c=$(".gcount span"); if(c) c.textContent=(GI+1)+" / "+N2;
@@ -7442,7 +7462,8 @@ function wire(){
  if(VIEW==="mine"&&USER&&!LOADED.mine){
    LOADED.mine=true; loadMyListings().then(function(){render()}) }
 
- if(VIEW==="post"&&USER&&!NEW.done&&!needsVerify()){
+ if($("#pdGo")){ $("#pdGo").onclick=pdContinue; $("#pdNew").onclick=function(){ if(!confirm(GX("pdNewQ"))) return; pdClear(); NEW.pdSeen=true; render() } }
+ if(VIEW==="post"&&USER&&!NEW.done&&!needsVerify()&&$("#postForm")){
    // an agency: its profile numbers fill the form once (all of them), the chips above the number change that
    if(USER.account_type==="agency"&&MYAGENCY===null&&!window._agLoading){ window._agLoading=true; loadMyAgency().then(function(){ window._agLoading=false; if(VIEW==="post") render() }) }
    fillGeo($("#pg"),$("#pa"),false);
@@ -7539,7 +7560,11 @@ function wire(){
    if($("#postMap") && NEW.lat){ setTimeout(initPostMap,50) }
    $("#pub").onclick=savePost;
    wireQuickFill();
-   paintShots();checkPost()}}
+   paintShots();checkPost();
+   (function(){ var pf=$("#postForm"), fresh=!pf._pdOn; pf._pdOn=true;
+     if(PD.form!==NEW){ PD.form=NEW; PD.df=pdDefs(pf); PD.redo=false }
+     else if((fresh||PD.redo)&&!NEW.pdApply&&NEW.pdLast){ PD.redo=false; pdRedrawPut(NEW.pdLast) } })();
+   if(NEW.pdApply){ var _pd=NEW.pdApply; NEW.pdApply=null; pdApplyDom(_pd) }}}
 
 // balkoun.com/app — the install page for ads and links: one button that installs where the browser can, the steps for this phone
 // where it cannot (iPhone, Facebook/Instagram's own browser, Firefox…), and what the app gives
@@ -7999,8 +8024,8 @@ function blobUrl(b){ return URL.createObjectURL(b) }
 /* ═══ listing videos ═══ */
 function isVideoFile(f){ return !!f && (/^video\//.test(f.type||"") || /\.(mp4|m4v|mov|webm|3gp|mkv|avi)$/i.test(f.name||"")) }
 // the picker for one video (EDIT.vp keeps its state across redraws: tab, place on the strip, chosen photo, strip frames)
-function vppHtml(p){
-  if(EDIT.vpOpen!==p.id) return '<button type="button" class="vpp-open" data-vppopen="'+p.id+'">🖼️ '+GX("vpOpen")+'</button>';
+function vppHtml(p, num){
+  if(EDIT.vpOpen!==p.id) return '<button type="button" class="vpp-open" data-vppopen="'+p.id+'">🖼️ '+GX("vpOpen")+(num?' <span class="ltr">('+num+')</span>':'')+'</button>';
   var st=EDIT.vp||{}, ph=(EDIT.photos||[]).filter(function(x){ return x.kind!=="video" }), mode=st.mode||"video";
   return '<div class="vpp" id="vpp">'+
     '<div class="vpp-ttl"><b>'+GX("vpTitle")+'</b><span>'+GX("vpSub")+'</span></div>'+
@@ -8063,6 +8088,14 @@ function wireEditMedia(){
       var errTxt=bad&&msg?msg.textContent:""; editMediaRedraw(); if(errTxt){ var m3=$("#ePhMsg"); if(m3){ m3.style.color="var(--danger)"; m3.textContent=errTxt } }
     };
   }
+  // owner 2026-12-16: make a video the main one (shown first): it moves to the front at once, then the order is saved
+  $$("#eMedia [data-vmain]").forEach(function(b){ b.onclick=async function(){
+    var id=+b.dataset.vmain, ph=(EDIT.photos||[]).filter(function(p){ return p.kind!=="video" }), vids=(EDIT.photos||[]).filter(function(p){ return p.kind==="video" });
+    var nv=vids.filter(function(p){ return +p.id===id }).concat(vids.filter(function(p){ return +p.id!==id })), ids=nv.map(function(p){ return +p.id });
+    EDIT.photos=ph.concat(nv.map(function(p,i){ p.sort_order=1000+i; return p })); EDIT.vpOpen=null; editMediaRedraw();
+    try{ if(EDIT.isAdmin) await rpc("bk_admin_photo_order",{p_token:ADM.token,p_listing:+EDIT.id,p_ids:ids}); else await rpc("bk_photo_order",{p_user:USER.id,p_listing:+EDIT.id,p_ids:ids});
+         LOADED.mine=false; listingChanged(EDIT.id);
+    }catch(x){ alert(x.message||"error"); try{ EDIT.photos=(await rpc("bk_photos",{p_listing:+EDIT.id}))||[]; editMediaRedraw() }catch(e){} } } });
   if($("#eVAdd")){
     $("#eVAdd").onclick=function(){ $("#eVid").click() };
     $("#eVid").onchange=function(){ var f=this.files&&this.files[0]; this.value=""; if(f) editVideoPick(f) };
@@ -8128,9 +8161,11 @@ function wireVideoPoster(){
     }catch(e){ btn.disabled=false; if(msg){ msg.style.color="var(--danger)"; msg.textContent=(e&&e.message)||"error" } } };
 }
 async function editVideoPick(f){ var m=$("#eVMsg"); if(m) m.style.color="";
-  try{ var v=await pickVideo(f, m); await uploadListingVideo(EDIT.id, v, function(p){ if(m) m.textContent=GX("videoUploading").replace("{p}",p) }, true); if(m) m.textContent=GX("videoDone");
-    try{ var r3=await rpc("bk_photos",{p_listing:+EDIT.id}); EDIT.photos=r3||[] }catch(e){} LOADED.mine=false; listingChanged(EDIT.id); editMediaRedraw(); var m4=$("#eVMsg"); if(m4){ m4.style.color="var(--ok)"; m4.textContent=GX("videoDone") } }
-  catch(err){ if(m){ m.textContent=err.message||"error"; m.style.color="var(--danger)" } } }
+  try{ var lid=EDIT.id, v=await pickVideo(f, m); if(VIEW!=="edit" || !EDIT || EDIT.id!==lid) return;
+    var vsort=1000+(EDIT.photos||[]).filter(function(p){ return p.kind==="video" }).reduce(function(a,p){ return Math.max(a,(+p.sort_order||1000)-999) },0)+upqFor(lid).length;
+    // owner 2026-12-18: the video goes up in the background (resumable, see upqAdd); the page shows it when it lands (upqDone)
+    upqAdd(lid, v, {sort:vsort, ref:(EDIT.row&&EDIT.row.ref)||""}); editMediaRedraw(); upqPaint() }
+  catch(err){ var m2=$("#eVMsg")||m; if(m2){ m2.textContent=err.message||"error"; m2.style.color="var(--danger)" } } }
 // owner, 2026-10-23: a panel switch makes the price required (site form, edit page and bot); off = «السعر عند التواصل»
 function priceReq(){ return SXb("intake_price_required",false)===true }
 function tabuReq(){ return SXb("intake_tabu_required",true)===true }   // panel «قواعد إضافة الإعلان»; on unless switched off
@@ -8166,16 +8201,6 @@ function videoProbe(file){   // duration + a poster frame (JPEG blob), read loca
     v.onloadedmetadata=function(){ var d=v.duration||0;
       videoSharpFrame(v,1280).then(function(f){ finish(null,{duration:d, poster:f?f.blob:null, width:v.videoWidth, height:v.videoHeight}) }).catch(function(){ finish(null,{duration:d,poster:null}) }) };
   }) }
-function storageUploadXhr(path, file, contentType, onProgress){   // the signed upload URL with upload progress (fetch has none)
-  return storageSignedUploadUrl(path).then(function(url){ return new Promise(function(res,rej){
-    var xhr=new XMLHttpRequest();
-    xhr.open("PUT", url);
-    xhr.setRequestHeader("apikey",CONFIG.supabaseKey);
-    xhr.setRequestHeader("Content-Type",contentType||file.type||"application/octet-stream"); xhr.setRequestHeader("x-upsert","false");
-    xhr.upload.onprogress=function(e){ if(e.lengthComputable&&onProgress) onProgress(Math.round(e.loaded/e.total*100)) };
-    xhr.onload=function(){ if(xhr.status>=200&&xhr.status<300) res({path:path}); else rej(new Error("upload "+xhr.status+": "+String(xhr.responseText||"").slice(0,140))) };
-    xhr.onerror=function(){ rej(new Error("network")) };
-    xhr.send(file) }) }) }
 async function pickVideo(file, msgEl){   // validates a chosen file; resolves {file,duration,size,poster,preview} or throws a translated message
   var cfg=videoCfg(); if(!cfg.on) throw new Error(GX("videoOff"));
   if(!isVideoFile(file)) throw new Error(GX("videoBad"));
@@ -8185,25 +8210,233 @@ async function pickVideo(file, msgEl){   // validates a chosen file; resolves {f
   if(p.duration>cfg.s+0.5) throw new Error(GX("videoTooLong").replace("{s}",cfg.s));
   if(msgEl) msgEl.textContent="";
   return { file:file, duration:p.duration, size:file.size, poster:p.poster, preview:p.poster?blobUrl(p.poster):"" } }
-async function uploadListingVideo(listingId, v, onProgress, viaRpc){
-  var stamp=Date.now()+"-"+Math.random().toString(36).slice(2,8), ext=(/webm/.test(v.file.type)?"webm":/quicktime|\.mov$/i.test(v.file.type+" "+v.file.name)?"mov":"mp4"), ctype=v.file.type||(ext==="webm"?"video/webm":ext==="mov"?"video/quicktime":"video/mp4");
-  var pV="videos/listings/"+listingId+"/"+stamp+"."+ext, pP="photos/listings/"+listingId+"/"+stamp+"-poster.jpg";
-  await storageUploadXhr(pV, v.file, ctype, onProgress);
-  var poster=null; if(v.poster){ var uP=await storageUpload(pP, v.poster, {contentType:"image/jpeg", upsert:false}); if(!uP.error) poster=DB.storage.from("photos").getPublicUrl(pP).data.publicUrl }
-  var url=DB.storage.from("photos").getPublicUrl(pV).data.publicUrl, dur=Math.round(v.duration||0);
-  // always through bk_photo_add (member token + listing ownership + limits): the table no longer accepts direct inserts (2026-10-13)
-  var r=await photoAddRpc({p_user:USER&&USER.id,p_listing:+listingId,p_url:url,p_thumb:poster,p_sort:1000,p_token:(USER&&USER.token)||null,p_kind:"video",p_duration:dur,p_size:v.size}); if(r&&r.error) throw new Error(r.error==="video_limit"?GX("videoLimit"):r.error==="video_off"?GX("videoOff"):r.error);
-  return {url:url, poster:poster} }
+/* ═══ video uploads that survive a weak connection (owner 2026-12-18: «uploading a video takes very long, and when she leaves the
+   page or the tablet's screen goes off, the page is gone») ═══
+   · the file goes up in small pieces over the storage server's resumable protocol (TUS on /upload/resumable/sign, with the same
+     signed token bk-storage hands out). A piece that fails is sent again; after a dropped connection the upload asks the server
+     which byte it holds and continues from there. The server keeps nothing of a broken piece, so the pieces are small and follow
+     the line's speed (about 6 s each, 64 KB … 3 MB).
+   · the upload waits in a queue kept in the browser's own database (IndexedDB «bk_uploads»): after a reload, or the app coming
+     back, it carries on by itself. The listing is saved first and never waits for its video.
+   · a small bar under the header shows the progress on every page; the screen is kept awake where the browser allows it. */
+var UP_TUS=CONFIG.supabaseUrl+"/storage/v1/upload/resumable/sign", UP_MIN=64*1024, UP_MAX=3*1024*1024, UP_FIRST=256*1024, UP_AIM_S=6;
+var UPQ={items:[], cur:null, kick:null, wl:null, dbp:null};
+function upB64(s){ return btoa(unescape(encodeURIComponent(String(s)))) }
+function upFatal(msg){ var e=new Error(msg); e.fatal=true; return e }
+function upPaused(){ var e=new Error("paused"); e.paused=true; return e }
+// one request; resolves with the XHR whatever the status. stallMs: given up when nothing moved for that long
+function upXhr(method, url, headers, body, onSent, stallMs, ctl){
+  return new Promise(function(res,rej){ var x=new XMLHttpRequest(), tm=null, over=false;
+    var arm=function(){ if(!stallMs) return; clearTimeout(tm); tm=setTimeout(function(){ try{ x.abort() }catch(e){} },stallMs) };
+    var end=function(f,v){ if(over) return; over=true; clearTimeout(tm); if(ctl&&ctl.xhr===x) ctl.xhr=null; f(v) };
+    x.open(method,url); Object.keys(headers).forEach(function(k){ x.setRequestHeader(k,headers[k]) });
+    if(x.upload) x.upload.onprogress=function(e){ arm(); if(onSent) onSent(e.loaded) };
+    x.onload=function(){ end(res,x) }; x.onerror=function(){ end(rej,new Error("network")) }; x.onabort=function(){ end(rej,new Error("stalled")) }; x.ontimeout=function(){ end(rej,new Error("timeout")) };
+    if(ctl) ctl.xhr=x; arm(); x.send(body||null) }) }
+// a pause between tries; it ends early when the connection or the page comes back
+function upWait(ms){ if(navigator.onLine===false) ms=Math.max(ms,20000);
+  return new Promise(function(res){ var t=null, fin=function(){ clearTimeout(t); window.removeEventListener("online",fin); if(UPQ.kick===fin) UPQ.kick=null; res() };
+    t=setTimeout(fin,ms); window.addEventListener("online",fin); UPQ.kick=fin }) }
+async function upExists(path, size){ try{ var r=await fetch(CONFIG.supabaseUrl+"/storage/v1/object/public/photos/"+path.split("/").map(encodeURIComponent).join("/")+"?nc="+Date.now(),{method:"HEAD",cache:"no-store"}); if(!r.ok) return false;
+    var n=+r.headers.get("content-length"); return !n || n===size }catch(e){ return false } }
+// st {url,off,chunk} lives with the caller (and in IndexedDB) between tries; ctl {stop,role,save(),onWait(bool),can()}
+async function storageUploadResumable(path, file, ctype, st, onProgress, ctl){
+  st=st||{}; ctl=ctl||{}; var size=file.size, sig=null, sigAt=0, fails=0, restarts=0, denied=0, needHead=!!st.url;
+  var H=function(){ return {"Tus-Resumable":"1.0.0","apikey":CONFIG.supabaseKey,"x-signature":sig} };
+  var prog=function(sent){ if(onProgress) onProgress(Math.max(0,Math.min(100,Math.floor(sent/size*100))), sent) };
+  var soft=function(x,what){ return x.status===0||x.status>=500||x.status===429||x.status===408||x.status===423 ? new Error(what+" "+x.status) : upFatal(what+" "+x.status+": "+String(x.responseText||"").slice(0,120)) };
+  for(;;){
+    if(ctl.stop) throw new Error("stopped");
+    if(ctl.can && !ctl.can()) throw upPaused();
+    try{
+      if(!sig || Date.now()-sigAt>50*60*1000){
+        try{ sig=await storageSignedToken(path, ctl.role); sigAt=Date.now() }
+        catch(se){ if(se&&se.status&&se.status<500&&se.status!==429&&se.status!==408) throw upFatal(se.message||"unauthorised"); throw se } }
+      if(!st.url){
+        var c=await upXhr("POST",UP_TUS,Object.assign(H(),{"Upload-Length":String(size),"x-upsert":"true","Upload-Metadata":"bucketName "+upB64("photos")+",objectName "+upB64(path)+",contentType "+upB64(ctype)+",cacheControl "+upB64("3600")}),null,null,30000,ctl);
+        if(c.status!==201) throw soft(c,"create");
+        var loc=c.getResponseHeader("Location"); if(!loc) throw upFatal("create: no upload address");
+        st.url=new URL(loc,UP_TUS).href; st.off=0; needHead=false; if(ctl.save) ctl.save() }
+      if(needHead){
+        var h=await upXhr("HEAD",st.url,H(),null,null,30000,ctl);
+        if(h.status===200||h.status===204){ var o=parseInt(h.getResponseHeader("Upload-Offset"),10); if(isNaN(o)) throw new Error("head offset"); st.off=o; needHead=false }
+        else if(h.status===404||h.status===410){   // the upload address is gone: either it finished (the answer to the last piece was lost) or it expired
+          if(await upExists(path,size)){ prog(size); return }
+          st.url=null; st.off=0; needHead=false; if(ctl.save) ctl.save(); if(++restarts>3) throw upFatal("upload expired"); continue }
+        else if(h.status===401||h.status===403){ sig=null; if(++denied>2) throw upFatal("head "+h.status); throw new Error("head "+h.status) }
+        else throw soft(h,"head") }
+      prog(st.off);
+      while(st.off<size){
+        if(ctl.stop) throw new Error("stopped"); if(ctl.can && !ctl.can()) throw upPaused();
+        var from=st.off, n=Math.min(st.chunk||UP_FIRST, size-from), t0=Date.now();
+        var p=await upXhr("PATCH",st.url,Object.assign(H(),{"Upload-Offset":String(from),"Content-Type":"application/offset+octet-stream"}),file.slice(from,from+n),function(l){ prog(from+Math.min(l,n)) },45000,ctl);
+        if(p.status===204){ var no=parseInt(p.getResponseHeader("Upload-Offset"),10); st.off=isNaN(no)?from+n:no; fails=0; denied=0;
+          var sec=(Date.now()-t0)/1000; if(sec>0.25){ var cur=st.chunk||UP_FIRST; st.chunk=Math.max(UP_MIN,Math.min(UP_MAX,cur*2,Math.round(n/sec*UP_AIM_S))) }
+          if(ctl.onWait) ctl.onWait(false); if(ctl.save) ctl.save(); prog(st.off) }
+        else if(p.status===409||p.status===404||p.status===410||p.status===460){ needHead=true; throw new Error("patch "+p.status) }   // the server holds another byte count, or the address is gone: ask it
+        else if(p.status===401||p.status===403){ sig=null; if(++denied>2) throw upFatal("patch "+p.status+": "+String(p.responseText||"").slice(0,120)); throw new Error("patch "+p.status) }
+        else throw soft(p,"patch") }
+      return;
+    }catch(e){
+      if(e&&(e.fatal||e.paused)) throw e; if(ctl.stop) throw new Error("stopped"); if(ctl.can && !ctl.can()) throw upPaused();
+      fails++; needHead=!!st.url; if(st.chunk) st.chunk=Math.max(UP_MIN,Math.round(st.chunk/2));
+      if(ctl.onWait) ctl.onWait(true);
+      await upWait(Math.min(30000,Math.round(1200*Math.pow(1.7,Math.min(fails,7)))));
+    }
+  }
+}
+// ── the queue's own database: «q» = the small state (rewritten after every piece), «f» = the file and its poster (written once)
+function upDb(){ return UPQ.dbp||(UPQ.dbp=new Promise(function(res){ try{ var r=indexedDB.open("bk_uploads",1);
+    r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains("q")) d.createObjectStore("q",{keyPath:"id"}); if(!d.objectStoreNames.contains("f")) d.createObjectStore("f",{keyPath:"id"}) };
+    r.onsuccess=function(){ res(r.result) }; r.onerror=r.onblocked=function(){ res(null) } }catch(e){ res(null) } })) }
+function upTx(store, mode, fn){ return upDb().then(function(db){ if(!db) return null; return new Promise(function(res){ try{ var tx=db.transaction(store,mode), rq=fn(tx.objectStore(store));
+    tx.oncomplete=function(){ res(rq&&rq.result!==undefined?rq.result:true) }; tx.onerror=tx.onabort=function(){ res(null) } }catch(e){ res(null) } }) }) }
+function upSave(it){ return upTx("q","readwrite",function(s){ return s.put({id:it.id, listing:it.listing, ref:it.ref, uid:it.uid, role:it.role, adminRow:it.adminRow, name:it.name, type:it.type, size:it.size, duration:it.duration, sort:it.sort, pV:it.pV, pP:it.pP,
+    st:{url:it.st.url||null, off:it.st.off||0, chunk:it.st.chunk||0}, posterUrl:it.posterUrl||null, at:it.at}) }) }
+function upForget(id){ upTx("q","readwrite",function(s){ return s.delete(id) }); upTx("f","readwrite",function(s){ return s.delete(id) }) }
+// may this upload run now? it belongs to the member (or the panel session) that started it
+function upCan(it){ return it.adminRow ? !!(typeof ADM!=="undefined"&&ADM&&ADM.token) : !!(USER&&USER.token&&(!it.uid||USER.id===it.uid)) }
+function upqFor(listingId){ var id=String(listingId); return UPQ.items.filter(function(x){ return x.state==="up" && x.listing===id }) }
+function upItem(o){ o.pct=o.size?Math.floor((o.st.off||0)/o.size*100):0; o.state="up"; o.waiting=false; o.done=new Promise(function(res,rej){ o._res=res; o._rej=rej }); o.done.catch(function(){}); return o }
+// v = what pickVideo gave: {file,duration,size,poster}. o {sort, ref}. Returns the queue item; item.done resolves {url,poster}
+function upqAdd(listingId, v, o){ o=o||{};
+  var f=v.file, stamp=Date.now()+"-"+Math.random().toString(36).slice(2,8), ext=(/webm/.test(f.type)?"webm":/quicktime|\.mov$/i.test(f.type+" "+f.name)?"mov":"mp4"), ctype=f.type||(ext==="webm"?"video/webm":ext==="mov"?"video/quicktime":"video/mp4");
+  var adminRow=!!(typeof EDIT!=="undefined"&&EDIT&&EDIT.isAdmin&&String(EDIT.id)===String(listingId)&&typeof ADM!=="undefined"&&ADM&&ADM.token);
+  var it=upItem({id:stamp, listing:String(listingId), ref:o.ref||"", uid:(USER&&USER.id)||null, role:adminRow?"admin":storageRoleNow(), adminRow:adminRow, file:f, poster:v.poster||null, name:f.name||"", type:ctype, size:f.size, duration:Math.round(v.duration||0),
+    sort:(o.sort>=1000?o.sort:1000), pV:"videos/listings/"+listingId+"/"+stamp+"."+ext, pP:"photos/listings/"+listingId+"/"+stamp+"-poster.jpg", st:{url:null,off:0,chunk:0}, posterUrl:null, at:Date.now()});
+  UPQ.items.push(it);
+  upTx("f","readwrite",function(s){ return s.put({id:it.id, file:f, poster:it.poster}) }).then(function(ok){ if(ok && it.state==="up") upSave(it) });
+  upqPaint(); upqRun(); return it }
+// the older call (listing, video, progress, -, sort): same promise as before, now through the queue
+function uploadListingVideo(listingId, v, onProgress, viaRpc, sort){ var it=upqAdd(listingId, v, {sort:sort}); it.onp=onProgress; return it.done }
+// uploads a reload left unfinished: taken up again (older than 3 days: dropped; older than 23 h: the server's address has expired, from the start)
+async function upqBoot(){
+  var rows=await upTx("q","readonly",function(s){ return s.getAll() }); if(!rows||!rows.length) rows=[];
+  for(var i=0;i<rows.length;i++){ var m=rows[i]; if(UPQ.items.some(function(x){ return x.id===m.id })) continue;
+    if(!m.at||Date.now()-m.at>3*864e5){ upForget(m.id); continue }
+    var fr=await upTx("f","readonly",function(s){ return s.get(m.id) }); if(!fr||fr===true||!fr.file){ upForget(m.id); continue }
+    if(Date.now()-m.at>23*36e5) m.st={url:null,off:0,chunk:0};
+    m.file=fr.file; m.poster=fr.poster||null; m.resumed=true; UPQ.items.push(upItem(m)) }
+  // a file whose upload ended before its copy was written here would stay for ever: files without an upload go
+  var keys=await upTx("f","readonly",function(s){ return s.getAllKeys() }); if(keys&&keys.forEach) keys.forEach(function(k){ if(!UPQ.items.some(function(x){ return x.id===k })) upTx("f","readwrite",function(s){ return s.delete(k) }) });
+  if(!UPQ.items.length) return;
+  upqPaint(); upqRun() }
+// after the file: its poster, then the listing's video row (bk_photo_add checks the owner and the limits)
+async function upFinish(it){
+  var url=DB.storage.from("photos").getPublicUrl(it.pV).data.publicUrl;
+  if(it.poster && !it.posterUrl){ var uP=await storageUpload(it.pP, it.poster, {contentType:"image/jpeg", upsert:false}); if(!uP.error){ it.posterUrl=DB.storage.from("photos").getPublicUrl(it.pP).data.publicUrl; upSave(it) } }
+  for(var n=0;;n++){
+    try{
+      if(it.resumed||n){ var have=null; try{ have=await rpc("bk_photos",{p_listing:+it.listing}) }catch(e){}   // a try whose answer was lost may have saved the row already
+        if(have&&have.some&&have.some(function(p){ return p.url===url })) return {url:url, poster:it.posterUrl} }
+      if(!upCan(it)) throw upPaused();
+      var a={p_listing:+it.listing,p_url:url,p_thumb:it.posterUrl||null,p_sort:it.sort,p_kind:"video",p_duration:it.duration||null,p_size:it.size||null};
+      var r=it.adminRow ? await rpc("bk_admin_photo_add",Object.assign({p_token:ADM.token},a)) : await rpc("bk_photo_add",Object.assign({p_user:USER&&USER.id,p_token:(USER&&USER.token)||null},a));
+      if(r&&r.error) throw upFatal(r.error==="video_limit"?GX("videoLimit"):r.error==="video_off"?GX("videoOff"):String(r.error));
+      return {url:url, poster:it.posterUrl};
+    }catch(e){ if(e&&(e.fatal||e.paused)) throw e; var msg=String((e&&e.message)||e);
+      if(!/fetch|network|load failed|timeout|timed out/i.test(msg) && navigator.onLine!==false) throw upFatal(msg);
+      if(!upCan(it)) throw upPaused();
+      it.waiting=true; upqPaint(); await upWait(Math.min(30000,2000*(n+1))); it.waiting=false }
+  }
+}
+async function upqRun(){
+  if(UPQ.cur) return;
+  var it=UPQ.items.filter(function(x){ return x.state==="up" && upCan(x) })[0]; if(!it){ upWake(false); return }
+  UPQ.cur=it; it.waiting=false;
+  it.ctl={stop:false, role:it.role, save:function(){ upSave(it) }, can:function(){ return upCan(it) }, onWait:function(w){ if(it.waiting!==!!w){ it.waiting=!!w; upqPaint() } }};
+  upWake(true); upqMini(false);
+  try{
+    await storageUploadResumable(it.pV, it.file, it.type, it.st, function(p){ if(p!==it.pct){ it.pct=p; upqPaint(); if(it.onp){ try{ it.onp(p) }catch(e){} } } }, it.ctl);
+    it.pct=100; it.sent=true; upqPaint();
+    var out=await upFinish(it);
+    it.state="done"; upForget(it.id); it._res(out); upqDone(it);
+    setTimeout(function(){ UPQ.items=UPQ.items.filter(function(x){ return x!==it }); upqPaint() },5000);
+  }catch(e){
+    if(e&&e.paused){ /* signed out meanwhile: it waits, kept, for that member's next visit */ }
+    else if(it.ctl.stop){ it.state="gone"; upForget(it.id); UPQ.items=UPQ.items.filter(function(x){ return x!==it }); it._rej(e) }
+    else{ it.state="fail"; it.err=(e&&e.message)||"error"; upForget(it.id); if(it.sent) upTrash(it); it._rej(e) }
+  }
+  UPQ.cur=null; upqPaint(); upqRun();
+}
+// a file whose listing refused it goes to the trash (its own call: storageTrash needs the panel's script, which members do not load)
+function upTrash(it){ try{ var adm=(it.role==="admin" && typeof ADM!=="undefined" && ADM && ADM.token) ? ADM.token : null, tok=adm||(USER&&USER.token); if(!tok) return;
+  fetch(CONFIG.supabaseUrl+"/functions/v1/bk-storage",{method:"POST",headers:{"Content-Type":"application/json","apikey":CONFIG.supabaseKey,"Authorization":"Bearer "+CONFIG.supabaseKey},
+    body:JSON.stringify({token:tok, role:adm?"admin":"member", action:"move", paths:[it.pV].concat(it.posterUrl?[it.pP]:[]), to:"trash"})}).catch(function(){}) }catch(e){} }
+// the listing got its video: every kept copy of it is dropped, and an open edit page shows it
+async function upqDone(it){
+  try{ LOADED.mine=false; listingChanged(it.listing) }catch(e){}
+  if(VIEW==="edit" && typeof EDIT!=="undefined" && EDIT && String(EDIT.id)===it.listing){
+    try{ var r3=await rpc("bk_photos",{p_listing:+EDIT.id}); if(VIEW==="edit" && EDIT && String(EDIT.id)===it.listing) EDIT.photos=r3||[] }catch(e){}
+    editMediaRedraw(); var m4=$("#eVMsg"); if(m4 && !upqFor(it.listing).length){ m4.style.color="var(--ok)"; m4.textContent=GX("videoDone") } } }
+function upqCancel(it){ if(!it) return; if(it===UPQ.cur){ it.ctl.stop=true; try{ if(it.ctl.xhr) it.ctl.xhr.abort() }catch(e){} if(UPQ.kick) UPQ.kick(); return }
+  it.state="gone"; upForget(it.id); UPQ.items=UPQ.items.filter(function(x){ return x!==it }); try{ it._rej(new Error("stopped")) }catch(e){} upqPaint() }
+// the bar under the header: the running upload, else a failed one, else the «done» tick
+function upqPaint(){
+  var el=document.getElementById("upChip"), act=UPQ.items.filter(function(x){ return x.state==="up" && upCan(x) }), cur=UPQ.cur||act[0],
+    fail=UPQ.items.filter(function(x){ return x.state==="fail" })[0], done=UPQ.items.filter(function(x){ return x.state==="done" })[0], show=cur||fail||done;
+  if(!show){ if(el) el.remove() }
+  else{
+    if(!el){ el=document.createElement("div"); el.id="upChip"; el.setAttribute("role","status");
+      el.innerHTML='<div class="upc-r"><button type="button" class="upc-ic"></button><div class="upc-tx"><b></b><small></small></div><button type="button" class="upc-x">✕</button></div><div class="upc-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100"><i></i></div>';
+      document.body.appendChild(el);
+      el.querySelector(".upc-x").onclick=function(){ var c=UPQ.cur||UPQ.items.filter(function(x){ return x.state==="up" && upCan(x) })[0];
+        if(c){ if(confirm(GX("upCancelQ"))) upqCancel(c); return }
+        UPQ.items=UPQ.items.filter(function(x){ return x.state==="up" }); upqPaint() };
+      el.querySelector(".upc-ic").onclick=el.querySelector(".upc-tx").onclick=function(){ upqMini(!UPQ.mini) } }
+    var kind=cur?(cur.waiting?"wait":"run"):fail?"bad":"ok", it=cur||fail||done, n=act.length, T=el.querySelector("b"), S=el.querySelector("small"), X=el.querySelector(".upc-x"), B=el.querySelector(".upc-bar");
+    var title=cur?GX("videoUploading").replace("{p}",cur.pct)+(n>1?" · 1/"+n:""):fail?GX("upFail"):GX("videoDone"),
+      sub=cur?(cur.waiting?GX("upNet"):GX("upKeep")):fail?String(fail.err||""):(it.ref||""), mini=kind==="run" && !!UPQ.mini;
+    var cls="upchip "+kind+(mini?" mini":""); if(el.className!==cls) el.className=cls;
+    if(T.textContent!==title) T.textContent=title; if(S.textContent!==sub){ S.textContent=sub; S.hidden=!sub }
+    var I=el.querySelector(".upc-ic"), ic=mini?cur.pct+"%":cur?"↑":fail?"!":"✓"; if(I.textContent!==ic) I.textContent=ic; I.setAttribute("aria-label",title);
+    X.setAttribute("aria-label",cur?GX("upCancel"):GX("upHide")); X.title=X.getAttribute("aria-label");
+    B.setAttribute("aria-valuenow",cur?cur.pct:100); B.firstChild.style.width=(cur?cur.pct:100)+"%";
+    upqPlace();
+  }
+  // the edit page's own line under the videos says the same
+  if(VIEW==="edit" && typeof EDIT!=="undefined" && EDIT){ var em=document.getElementById("eVMsg"), id=String(EDIT.id), mine=UPQ.items.filter(function(x){ return x.listing===id && (x.state==="up"||x.state==="fail") })[0];
+    if(em && mine){ em.style.color=mine.state==="fail"?"var(--danger)":""; em.textContent=mine.state==="fail"?GX("upFail")+(mine.err?" — "+mine.err:""):mine.waiting?GX("upNet"):GX("videoUploading").replace("{p}",mine.pct) } }
+}
+// 8 s after it opens the bar shrinks to a small round percentage, out of the page's way; a tap opens it (waiting / failed / done always show in full)
+function upqMini(on){ UPQ.mini=!!on; clearTimeout(UPQ.mt); if(!on) UPQ.mt=setTimeout(function(){ UPQ.mini=true; upqPaint() },8000); upqPaint() }
+function upqPlace(){ var el=document.getElementById("upChip"); if(!el) return; var top=0;
+  try{ var h=document.querySelector(".adm-top")||document.querySelector("#app header")||document.querySelector("header"); if(h){ var r=h.getBoundingClientRect(); if(r.height && r.bottom>0 && r.top<60) top=Math.round((r.top<0 && window.scrollY<=0) ? r.height : r.bottom)+8 } }catch(e){}
+  el.style.setProperty("--upc-top",top+"px") }
+function upqTick(){ if(!UPQ.items.length) return; upqPlace(); clearTimeout(UPQ.pt); UPQ.pt=setTimeout(upqPlace,450); if(!UPQ.cur) upqRun() }   // every redraw: the bar follows the header; uploads waiting for a sign-in start
+// the screen stays on while a video goes up (browsers with the Screen Wake Lock; the app, once its shell offers BalkounNative.keepAwake)
+function upWake(on){
+  try{ if(window.BalkounNative && BalkounNative.keepAwake) BalkounNative.keepAwake(!!on) }catch(e){}
+  try{ if(on){ if(!UPQ.wl && navigator.wakeLock && document.visibilityState==="visible") navigator.wakeLock.request("screen").then(function(l){ if(!UPQ.cur){ l.release(); return } UPQ.wl=l; l.addEventListener("release",function(){ if(UPQ.wl===l) UPQ.wl=null }) }).catch(function(){}) }
+    else if(UPQ.wl){ var l=UPQ.wl; UPQ.wl=null; l.release().catch(function(){}) } }catch(e){} }
+document.addEventListener("visibilitychange",function(){ if(document.visibilityState!=="visible") return; if(UPQ.cur) upWake(true); if(UPQ.kick) UPQ.kick() });
+window.addEventListener("resize",function(){ upqPlace() });
+window.addEventListener("beforeunload",function(e){ if(UPQ.cur){ e.preventDefault(); e.returnValue="" } });
+// owner 2026-12-16: up to «videos per listing» (panel) videos; NEW.videos[0] is the main one (shows first). NEW.vppOpen = the index
+// whose preview-picture picker is open (null = none)
 function videoPickHtml(){
   var cfg=videoCfg(); if(!cfg.on) return "";
-  var v=NEW.video;
-  return '<div class="vpick" id="vpick"><b class="vpick-h">'+GX("videoH")+'</b>'+
-    (v ? '<div class="vprev">'+(v.preview?'<img src="'+v.preview+'" alt="">':'<span class="vph">▶</span>')+'<span class="vplay">▶</span><span class="vdur ltr">'+fmtDur(v.duration)+' · '+(Math.round(v.size/104857.6)/10)+' MB</span><button type="button" class="rm" id="vRm" aria-label="'+esc(t("del"))+'">✕</button></div>'
-       : '<button type="button" class="vadd" id="vAdd"><span class="vplay">▶</span><b>'+GX("videoAdd")+'</b><span>'+GX("videoHint").replace("{s}",cfg.s).replace("{mb}",cfg.mb)+'</span></button>')+
-    postVppHtml()+'<input type="file" id="vfile" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.mkv" hidden><div class="hintx" id="vMsg"></div></div>' }
+  var vs=NEW.videos||(NEW.videos=[]), n=vs.length;
+  return '<div class="vpick" id="vpick"><b class="vpick-h">'+GX("videoH")+(cfg.n>1?' <span class="vcnt ltr">'+n+' / '+cfg.n+'</span>':'')+'</b>'+
+    (n ? '<div class="vgrid">'+vs.map(function(v,i){ return '<div class="vitem'+(i===0&&n>1?' main':'')+'">'+
+      '<div class="vprev">'+(v.preview?'<img src="'+v.preview+'" alt="">':'<span class="vph">▶</span>')+'<span class="vplay">▶</span><span class="vdur ltr">'+fmtDur(v.duration)+' · '+(Math.round(v.size/104857.6)/10)+' MB</span><button type="button" class="rm" data-vrm="'+i+'" aria-label="'+esc(t("del"))+'">✕</button>'+
+        (n>1 ? (i===0 ? '<span class="vmain">★ '+GX("vidMain")+'</span>' : '<button type="button" class="vmk" data-vmain="'+i+'" title="'+esc(GX("vidMainL"))+'" aria-label="'+esc(GX("vidMainL"))+'">★ '+GX("vidMakeMain")+'</button>') : '')+'</div>'+
+      (NEW.vppOpen===i ? '' : '<button type="button" class="vpp-open" data-pvpopen="'+i+'">🖼️ '+GX("vpOpen")+'</button>')+'</div>' }).join("")+'</div>'+
+      (n>1 ? '<div class="hintx">'+GX("vidMainHint")+'</div>' : '') : '')+
+    (n<cfg.n ? '<button type="button" class="vadd" id="vAdd"><span class="vplay">▶</span><b>'+GX("videoAdd")+'</b><span>'+GX("videoHint").replace("{s}",cfg.s).replace("{mb}",cfg.mb)+'</span></button>' : '')+
+    postVppHtml()+'<input type="file" id="vfile" accept="video/*,.mp4,.mov,.m4v,.webm,.3gp,.mkv"'+(cfg.n-n>1?' multiple':'')+' hidden><div class="hintx" id="vMsg"></div></div>' }
+function pvCur(){ return (NEW.videos&&NEW.vppOpen!=null) ? NEW.videos[NEW.vppOpen]||null : null }
+// add chosen video files to the post form, as many as the panel number still allows
+async function postAddVideos(files){
+  var cfg=videoCfg(), vs=NEW.videos||(NEW.videos=[]), room=Math.max(0,cfg.n-vs.length), m=$("#vMsg"); if(!cfg.on||!files.length) return;
+  if(m) m.style.color="";
+  var take=files.slice(0,room), err="";
+  for(var i=0;i<take.length;i++){ try{ vs.push(pdKeep("v",await pickVideo(take[i], m))) }catch(e){ err=e.message||"error" } }
+  if(files.length>room) err=GX("videoLimit");
+  repaintVideoPick(); if(err){ var m2=$("#vMsg"); if(m2){ m2.textContent=err; m2.style.color="var(--danger)" } } }
+function repaintVideoPick(){ var w=$("#vpick"); if(!w) return; var tmp=document.createElement("div"); tmp.innerHTML=videoPickHtml(); w.replaceWith(tmp.firstChild); wireVideoPick() }
 function postVppHtml(){
-  var v=NEW.video; if(!v) return '';
-  if(!NEW.vppOpen) return '<button type="button" class="vpp-open" id="pvpOpen">🖼️ '+GX("vpOpen")+'</button>';
+  var v=pvCur(); if(!v) return '';
   var st=NEW.vpp||(NEW.vpp={mode:"video",frac:0.1,photo:-1,frames:null}), mode=st.mode, ph=NEW.photos||[];
   if(!v.objUrl) v.objUrl=URL.createObjectURL(v.file);
   return '<div class="vpp" id="pvp">'+
@@ -8217,7 +8450,7 @@ function postVppHtml(){
     '<div class="hintx">'+GX("vpNote")+'</div></div>';
 }
 function wirePostVpp(repaint){
-  var ob=$("#pvpOpen"); if(ob) ob.onclick=function(){ NEW.vppOpen=true; if(!NEW.vpp) NEW.vpp={mode:"video",frac:0.1,photo:-1,frames:null}; repaint(); var el=$("#pvp"); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:"smooth",block:"center"}) };
+  $$("[data-pvpopen]").forEach(function(ob){ ob.onclick=function(){ NEW.vppOpen=+ob.dataset.pvpopen; NEW.vpp={mode:"video",frac:0.1,photo:-1,frames:null}; repaint(); var el=$("#pvp"); if(el&&el.scrollIntoView) el.scrollIntoView({behavior:"smooth",block:"center"}) } });
   if(!$("#pvp")) return;
   var st=NEW.vpp, v=$("#pvpV"), strip=$("#pvpStrip"), sel=$("#pvpSel");
   var fmt=function(x){ x=Math.max(0,Math.round(x||0)); return Math.floor(x/60)+":"+String(x%60).padStart(2,"0") };
@@ -8240,7 +8473,7 @@ function wirePostVpp(repaint){
   place();
   var started=function(){ place(); seek(st.frac*Math.max(0,v.duration-0.1));
     if(st.frames&&st.frames.length) return;
-    var w=document.createElement("video"), i=0, out=[]; w.muted=true; w.preload="auto"; w.src=NEW.video.objUrl;
+    var w=document.createElement("video"), i=0, out=[]; w.muted=true; w.preload="auto"; w.src=pvCur().objUrl;
     var next=function(){ if(i>=8){ st.frames=out; return } try{ w.currentTime=(i+0.5)/8*w.duration }catch(e){} };
     w.addEventListener("loadedmetadata",next);
     w.addEventListener("seeked",function(){ var c=document.createElement("canvas"); c.width=150; c.height=Math.round(150*((w.videoHeight/w.videoWidth)||0.56));
@@ -8251,22 +8484,23 @@ function wirePostVpp(repaint){
     $$("[data-pvpm]").forEach(function(o){ o.classList.toggle("on",o===b) }); $("#pvpPV").hidden=!isV; $("#pvpPP").hidden=isV; v.hidden=!isV; $("#pvpTm").hidden=!isV;
     var im=$("#pvpImg"); if(isV){ im.hidden=true; snap() } else { if(st.photo<0 && (NEW.photos||[]).length) st.photo=0; var x=(NEW.photos||[])[st.photo]; if(x){ im.src=x.preview; im.hidden=false; showAfter(x.preview); $$("[data-pvpph]").forEach(function(o){ o.classList.toggle("on",+o.dataset.pvpph===st.photo) }) } } } });
   $$("[data-pvpph]").forEach(function(b){ b.onclick=function(){ st.photo=+b.dataset.pvpph; var x=NEW.photos[st.photo]; $$("[data-pvpph]").forEach(function(o){ o.classList.toggle("on",o===b) }); var im=$("#pvpImg"); im.src=x.preview; im.hidden=false; showAfter(x.preview) } });
-  $("#pvpUndo").onclick=function(){ NEW.vppOpen=false; repaint() };
+  $("#pvpUndo").onclick=function(){ NEW.vppOpen=null; repaint() };
   $("#pvpUse").onclick=async function(){ var btn=this; btn.disabled=true;
     try{
-      if(st.mode==="photo"){ var x=(NEW.photos||[])[st.photo]; if(!x) throw new Error(GX("vpNoPhotos")); NEW.video.poster=x.full||x.thumb; NEW.video.preview=x.preview }
-      else{ var blob=await new Promise(function(res,rej){ try{ grab().toBlob(function(b){ b?res(b):rej(new Error("encode")) },"image/jpeg",.85) }catch(e){ rej(e) } }); NEW.video.poster=blob; NEW.video.preview=blobUrl(blob) }
-      NEW.vppOpen=false; repaint();
+      if(st.mode==="photo"){ var x=(NEW.photos||[])[st.photo]; if(!x) throw new Error(GX("vpNoPhotos")); pvCur().poster=x.full||x.thumb; pvCur().preview=x.preview }
+      else{ var blob=await new Promise(function(res,rej){ try{ grab().toBlob(function(b){ b?res(b):rej(new Error("encode")) },"image/jpeg",.85) }catch(e){ rej(e) } }); pvCur().poster=blob; pvCur().preview=blobUrl(blob) }
+      pdPoster(pvCur()); NEW.vppOpen=null; repaint();
     }catch(e){ btn.disabled=false; alert((e&&e.message)||"error") } };
 }
 function wireVideoPick(){
   var wrap=$("#vpick"); if(!wrap) return;
-  var repaint=function(){ var w=$("#vpick"); if(!w) return; var tmp=document.createElement("div"); tmp.innerHTML=videoPickHtml(); w.replaceWith(tmp.firstChild); wireVideoPick() };
+  var repaint=repaintVideoPick;
   wirePostVpp(repaint);
   if($("#vAdd")) $("#vAdd").onclick=function(){ $("#vfile").click() };
-  if($("#vRm")) $("#vRm").onclick=function(){ NEW.video=null; NEW.vpp=null; NEW.vppOpen=false; repaint() };
-  if($("#vfile")) $("#vfile").onchange=async function(){ var f=this.files&&this.files[0]; this.value=""; if(!f) return;
-    try{ NEW.video=await pickVideo(f, $("#vMsg")); NEW.vpp=null; NEW.vppOpen=false; repaint() }catch(e){ var m=$("#vMsg"); if(m){ m.textContent=e.message||"error"; m.style.color="var(--danger)" } } };
+  // remove one / make one the main video (it moves to the front); the open picker closes, its index would point elsewhere
+  $$("#vpick [data-vrm]").forEach(function(b){ b.onclick=function(){ NEW.videos.splice(+b.dataset.vrm,1); NEW.vpp=null; NEW.vppOpen=null; repaint() } });
+  $$("#vpick [data-vmain]").forEach(function(b){ b.onclick=function(){ var i=+b.dataset.vmain, v=NEW.videos.splice(i,1)[0]; NEW.videos.unshift(v); NEW.vpp=null; NEW.vppOpen=null; repaint() } });
+  if($("#vfile")) $("#vfile").onchange=function(){ var fs=[].slice.call(this.files||[]); this.value=""; postAddVideos(fs) };
 }
 
 var PHOTO_MAX=20;   // photos per listing on the site form and the edit page (the bot has its own setting: intake_max_photos)
@@ -8274,8 +8508,8 @@ async function addFiles(list){
   var all=[].slice.call(list), files=all.filter(function(f){ return /^image\//.test(f.type) });
   var room=Math.max(0, PHOTO_MAX-NEW.photos.length);
   if(files.length>room){ files=files.slice(0,room); if($("#msg")) $("#msg").textContent=GX("photoMaxHit").replace("{n}",PHOTO_MAX); if(!room){ var vid0=all.filter(isVideoFile)[0]; if(!vid0) return } }
-  var vid=all.filter(isVideoFile)[0];
-  if(vid && videoCfg().on && !NEW.video){ try{ NEW.video=await pickVideo(vid, $("#vMsg")); var w=$("#vpick"); if(w){ var tmp=document.createElement("div"); tmp.innerHTML=videoPickHtml(); w.replaceWith(tmp.firstChild); wireVideoPick() } }catch(e){ var m=$("#vMsg"); if(m){ m.textContent=e.message||"error"; m.style.color="var(--danger)" } } }
+  var vids=all.filter(isVideoFile);
+  if(vids.length && videoCfg().on) await postAddVideos(vids);
   if(!files.length) return;
   if($("#msg")) $("#msg").textContent = t("reading")+" 0/"+files.length;
   for(var i=0;i<files.length;i++){
@@ -8286,14 +8520,131 @@ async function addFiles(list){
       });
       var full  = await shrink(raw, 1200, 0.80, true);
       var thumb = await shrink(raw,  400, 0.72, true);
-      NEW.photos.push({ full:full, thumb:thumb, preview:blobUrl(thumb),
-                        kb:Math.round(full.size/1024) });
+      NEW.photos.push(pdKeep("p",{ full:full, thumb:thumb, preview:blobUrl(thumb),
+                        kb:Math.round(full.size/1024) }));
       paintShots();
       if($("#msg")) $("#msg").textContent = t("reading")+" "+(i+1)+"/"+files.length;
     }catch(e){ console.warn("photo skipped:", e.message||e) }
   }
   paintShots();
 }
+
+/* ═══ the post form is kept on the device (owner 2026-12-18: «and what about the data entered in the fields?» — a page the
+   tablet closed in the background came back empty) ═══
+   · everything typed or ticked is written to localStorage a moment after each change, and again when the page is hidden;
+   · the chosen photos (already shrunk) and videos are written once, when picked, to the browser's own database «bk_draft»;
+   · opening the form again with such a draft asks: continue it, or start a new one. Once the listing is saved the draft goes.
+   One draft per device (it belongs to the member who wrote it); older than 7 days it is dropped. Nothing leaves the device. */
+var PD_KEY="balkoun_post_draft", PD_DAYS=7, PD={t:0, dbp:null, seq:0};
+function pdDb(){ return PD.dbp||(PD.dbp=new Promise(function(res){ try{ var r=indexedDB.open("bk_draft",1);
+    r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains("b")) d.createObjectStore("b",{keyPath:"id"}) };
+    r.onsuccess=function(){ res(r.result) }; r.onerror=r.onblocked=function(){ res(null) } }catch(e){ res(null) } })) }
+function pdTx(mode, fn){ return pdDb().then(function(db){ if(!db) return null; return new Promise(function(res){ try{ var tx=db.transaction("b",mode), rq=fn(tx.objectStore("b"));
+    tx.oncomplete=function(){ res(rq&&rq.result!==undefined?rq.result:true) }; tx.onerror=tx.onabort=function(){ res(null) } }catch(e){ res(null) } }) }) }
+function pdGet(id){ return pdTx("readonly",function(s){ return s.get(id) }).then(function(r){ return r&&r!==true?r:null }) }
+// the kept draft of this member in this country, or null
+function pdRead(){ if(PREVIEW||!USER||!USER.id) return null;
+  try{ var d=JSON.parse(localStorage.getItem(PD_KEY)||"null"); if(!d||!d.v||d.uid!==USER.id||d.cc!==(COUNTRY||"SY")) return null;
+    if(!d.at||Date.now()-d.at>PD_DAYS*864e5){ pdClear(); return null } return d }catch(e){ return null } }
+function pdClear(){ clearTimeout(PD.t); PD.t=0; try{ localStorage.removeItem(PD_KEY) }catch(e){} pdTx("readwrite",function(s){ return s.clear() }) }
+// is there anything worth keeping? (a form that was only opened is not a draft)
+function pdHas(){ return !!(NEW.pdDirty || (NEW.photos||[]).length || (NEW.videos||[]).length || NEW.lat) }
+// one name per control: its id, or for the radios and the amenity ticks their group and value (the land lists apart)
+function pdKeyOf(e){ if(e.type==="file"||e.id==="pname"||(e.closest&&e.closest(".vpp,.ccpick-drop"))) return "";
+  if(e.classList.contains("amen")){ var g=e.closest(".chkgrid"); return "amen"+(e.closest(".land-c")?"~L":"")+"#"+(g?[].indexOf.call(g.querySelectorAll("input.amen"),e):e.value) }   // by place: the labels change with the language, the order does not
+  if(e.type==="radio"||(e.type==="checkbox"&&!e.id)) return (e.name||String(e.className).split(" ")[0])+(e.closest(".land-c")?"~L":"")+"="+e.value;
+  return e.id?"#"+e.id:"" }
+function pdVals(f){ var v={}; $$("input,select,textarea",f).forEach(function(e){ var k=pdKeyOf(e); if(k) v[k]=(e.type==="radio"||e.type==="checkbox")?e.checked:e.value }); return v }
+function pdSnap(){ var f=$("#postForm"); if(!f||!USER) return null; try{ xpSync("p") }catch(e){}
+  var v=pdVals(f), rp=$("#pRentalPeriod");
+  return {uid:USER.id, cc:COUNTRY||"SY", at:Date.now(), v:v, rp:!!(rp&&rp._picked), xp:NEW.xp||[], agPick:NEW.agPick==null?null:NEW.agPick, tel0:NEW.tel0||null, lat:NEW.lat||null, lng:NEW.lng||null, pcur:NEW.pcur||null,
+    ph:(NEW.photos||[]).map(function(p){ return p._d||"" }).filter(Boolean), vd:(NEW.videos||[]).map(function(x){ return x._d||"" }).filter(Boolean)} }
+function pdSave(leaving){ clearTimeout(PD.t); PD.t=0; if(PREVIEW||(VIEW!=="post"&&leaving!==true)||!USER||NEW.done||NEW.pdBusy||!pdHas()) return; var d=pdSnap(); if(!d) return;
+  try{ localStorage.setItem(PD_KEY, JSON.stringify(d)) }catch(e){}
+  pdGc() }
+function pdSoon(){ if(!PD.t) PD.t=setTimeout(pdSave,700) }
+// a photo {full,thumb,kb} or a video {file,duration,size,poster}: written once, under its own key (o._d). Returns o.
+function pdKeep(kind, o){ if(PREVIEW||!USER||!o) return o; if(!o._d) o._d=kind+Date.now().toString(36)+"-"+(++PD.seq);
+  pdTx("readwrite",function(s){ return s.put(kind==="p" ? {id:o._d, full:o.full, thumb:o.thumb, kb:o.kb} : {id:o._d, file:o.file, duration:o.duration, size:o.size}) }).then(function(){ pdSoon() });
+  if(kind==="v") pdPoster(o); return o }
+function pdPoster(v){ if(v&&v._d) pdTx("readwrite",function(s){ return s.put({id:v._d+":poster", poster:v.poster||null}) }) }
+// files of photos and videos that are no longer in the form go
+function pdGc(){ var keep={}; (NEW.photos||[]).forEach(function(p){ if(p._d) keep[p._d]=1 }); (NEW.videos||[]).forEach(function(x){ if(x._d){ keep[x._d]=1; keep[x._d+":poster"]=1 } });
+  pdTx("readonly",function(s){ return s.getAllKeys() }).then(function(keys){ if(!keys||!keys.filter) return; var drop=keys.filter(function(k){ return !keep[k] });
+    if(drop.length) pdTx("readwrite",function(s){ drop.forEach(function(k){ s.delete(k) }) }) }) }
+if(!window._pdBound){ window._pdBound=true;
+  ["input","change"].forEach(function(ev){ document.addEventListener(ev,function(e){ if(VIEW!=="post"||!e.target||!e.target.closest||!e.target.closest("#postForm")) return;
+    if(e.isTrusted) NEW.pdDirty=true; pdSoon() },true) });
+  document.addEventListener("click",function(e){ if(VIEW==="post"&&e.target&&e.target.closest&&e.target.closest("#postForm")) pdSoon() });
+  document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden") pdSave() });
+  window.addEventListener("pagehide",function(){ pdSave() }) }
+// the question in place of the form: a draft is waiting and the form in memory is still empty
+function pdOffer(){ if(NEW.pdSeen||NEW.done||pdHas()||(SHARED_IN&&!window._sharedDone)) return null; return pdRead() }
+function pdAgo(at){ var s=Math.max(0,Math.round((Date.now()-at)/1000)), n=s<3600?[Math.max(1,Math.round(s/60)),"minute"]:s<86400?[Math.round(s/3600),"hour"]:[Math.round(s/86400),"day"];
+  try{ return new Intl.RelativeTimeFormat(L+"-u-nu-latn",{numeric:"always"}).format(-n[0],n[1]) }catch(e){ try{ return new Date(at).toLocaleString() }catch(x){ return "" } } }
+function pdOfferHtml(d){ var v=d.v||{}, tp=v["#ptype"], m2=parseFloat(v["#pm2"])||0;
+  var bits=[D.TYPES[tp]?D.TYPES[tp][li()]:"", (v["#pg"]&&D.GEO[v["#pg"]])?gN(v["#pg"]):"", m2?esc(String(m2))+" "+t("sqm"):"", (d.ph||[]).length?GX("pdPhotos").replace("{n}",d.ph.length):"", (d.vd||[]).length?GX("pdVideos").replace("{n}",d.vd.length):""].filter(Boolean).join(" · ");
+  return '<div class="crumb"><div class="wrap"><a data-go="home">'+t("home")+'</a><i>›</i>'+t("postH")+'</div></div>'+
+   '<div class="wrap" style="max-width:640px;padding:34px 18px 60px"><div class="done2 pdoffer" id="pdOffer">'+
+   '<b style="font-size:19px">'+GX("pdH")+'</b>'+
+   '<p style="color:var(--grey);font-size:14.5px;margin-top:6px">'+GX("pdP")+'</p>'+(bits?'<div class="pd-sum">'+bits+'</div>':'')+'<div class="pd-when">'+GX("pdWhen").replace("{t}",esc(pdAgo(d.at)))+'</div>'+
+   '<div class="done-acts"><button type="button" class="btn-n" id="pdGo">'+GX("pdGo")+'</button><button type="button" class="gh line" id="pdNew">'+GX("pdNew")+'</button></div></div></div>' }
+// the line under the form's title: «kept automatically», or after a return what came back
+function pdNoteHtml(){ if(PREVIEW) return ""; var n=NEW.pdNote;
+  return '<div class="pdnote'+(n?(n.miss?' warn':' back'):'')+'" id="pdNote" role="status">'+(n ? (n.busy?GX("pdLoading"):n.miss?GX("pdMiss").replace("{n}",n.miss):GX("pdBack")+" "+GX("pdAuto")) : GX("pdAuto"))+'</div>' }
+function pdNote(n){ NEW.pdNote=n; var e=$("#pdNote"); if(e){ var tmp=document.createElement("div"); tmp.innerHTML=pdNoteHtml(); e.replaceWith(tmp.firstChild) } }
+// «continue»: the kept answers go back into a freshly drawn form, then the photos and videos come out of the database
+async function pdContinue(){ var d=pdRead(), N=NEW, go=$("#pdGo"); if(go) go.disabled=true;
+  if(d && USER && USER.account_type==="agency" && MYAGENCY===null){ try{ await loadMyAgency() }catch(e){} }   // its numbers are drawn into the form: wait, so the form is drawn once
+  if(N!==NEW||VIEW!=="post") return;
+  N.pdSeen=true; if(!d){ render(); return }
+  N.pdBusy=true; N.pdDirty=true; N.xp=Array.isArray(d.xp)?d.xp:[]; N.agPick=d.agPick==null?null:d.agPick; if(d.tel0) N.tel0=d.tel0; N.lat=d.lat||null; N.lng=d.lng||null; if(d.pcur) N.pcur=d.pcur;
+  if(d.v["#qfText"]) N.qfText=d.v["#qfText"];
+  var want=(d.ph||[]).length+(d.vd||[]).length; N.pdNote=want?{busy:true}:{}; N.pdApply=d; scrollTo(0,0); render();
+  var miss=0, vs=N.videos||(N.videos=[]);
+  for(var i=0;i<(d.ph||[]).length;i++){ var r=await pdGet(d.ph[i]);
+    if(r&&r.full) N.photos.push({full:r.full, thumb:r.thumb||r.full, preview:blobUrl(r.thumb||r.full), kb:r.kb||Math.round(r.full.size/1024), _d:d.ph[i]}); else miss++ }
+  for(var j=0;j<(d.vd||[]).length;j++){ var q=await pdGet(d.vd[j]), pq=await pdGet(d.vd[j]+":poster"), po=(pq&&pq.poster)||null;
+    if(q&&q.file) vs.push({file:q.file, duration:q.duration, size:q.size, poster:po, preview:po?blobUrl(po):"", _d:d.vd[j]}); else miss++ }
+  N.pdBusy=false; if(N!==NEW) return;
+  if(VIEW==="post"&&$("#postForm")){ paintShots(); repaintVideoPick(); pdNote(miss?{miss:miss}:{}); pdSave() } else N.pdNote=miss?{miss:miss}:{} }
+// a redraw of the page while the form is open (listings arriving late on a slow line, the language button, the agency's numbers
+// coming in) used to wipe the governorate, the area, the landmark and every typed number (measured on the live site 2026-12-18:
+// 7 fields). What is in the form is read before the redraw and written back after it, with the cursor where it was.
+// the value the page itself drew into a control (its starting value), as opposed to what the member put there
+function pdDef(e){ return (e.type==="radio"||e.type==="checkbox")?e.defaultChecked:e.tagName==="SELECT"?[].slice.call(e.options).filter(function(o){ return o.defaultSelected }).map(function(o){ return o.value }).join("|"):e.defaultValue }
+function pdDefs(f){ var o={}; $$("input,select,textarea",f).forEach(function(e){ var k=pdKeyOf(e); if(k) o[k]=pdDef(e) }); return o }
+function pdRedrawKeep(){ var f=$("#postForm"); PD.redo=false; if(!f||!USER||PREVIEW||PD.putting||PD.form!==NEW||NEW.done||NEW.pdApply) return;
+  var rp=$("#pRentalPeriod"), ae=document.activeElement, fo=null, here=VIEW==="post";
+  if(here&&ae&&ae.id&&f.contains(ae)){ fo={id:ae.id}; try{ fo.s=ae.selectionStart; fo.e=ae.selectionEnd }catch(e){} }
+  NEW.pdLast={N:NEW, v:pdVals(f), rp:!!(rp&&rp._picked), fo:fo};
+  if(here) PD.redo=true; else pdSave(true) }   // leaving the page: the draft is written now, not 0.7 s later when the form is gone
+function pdRedrawPut(k){ var f=$("#postForm"); if(!k||k.N!==NEW||VIEW!=="post"||!f) return;
+  // where the page drew a different starting value this time (the agency picked another number, its numbers arrived), that one stays
+  var nd=pdDefs(f), df=PD.df||nd, v={}; Object.keys(k.v).forEach(function(x){ if((x in nd)&&nd[x]===df[x]) v[x]=k.v[x] }); PD.df=nd;
+  PD.putting=true; try{ pdApplyDom({v:v, rp:k.rp}) }catch(e){} PD.putting=false;
+  var fo=k.fo; k.fo=null; if(fo){ var el=document.getElementById(fo.id); if(el&&f.contains(el)){ if(document.activeElement!==el){ try{ el.focus({preventScroll:true}) }catch(e){} } if(fo.s!=null){ try{ el.setSelectionRange(fo.s,fo.e) }catch(e){} } } } }
+// writes a kept snapshot into the drawn form: first what decides which fields exist (deal, type), then the governorate (it
+// fills the areas) and the area, then every other control, then the pieces that follow a value (counters, hints, pickers)
+function pdApplyDom(d){ var f=$("#postForm"), v=(d&&d.v)||{}; if(!f) return;
+  var fire=function(el,ev){ try{ el.dispatchEvent(new Event(ev,{bubbles:true})) }catch(e){} };
+  var has=function(k){ return Object.prototype.hasOwnProperty.call(v,k) };
+  var opt=function(sel,val){ return [].slice.call(sel.options).some(function(o){ return o.value===String(val) }) };
+  $$('input[name=dl]',f).forEach(function(r){ var k=pdKeyOf(r); if(has(k)) r.checked=!!v[k] });
+  var pt=$("#ptype"), pg=$("#pg"), pa=$("#pa");
+  if(pt){ if(has("#ptype")&&opt(pt,v["#ptype"])) pt.value=v["#ptype"]; fire(pt,"change") }
+  if(pg&&has("#pg")&&opt(pg,v["#pg"])){ pg.value=v["#pg"]; fire(pg,"change"); if(pg._combo) pg._combo.sync() }
+  if(pa&&has("#pa")){ pa.value=opt(pa,v["#pa"])&&v["#pa"]!=="__other__"?v["#pa"]:""; if(pa._combo) pa._combo.sync() }
+  var rp0=$("#pRentalPeriod"); if(rp0&&has("#pRentalPeriod")) rp0._picked=(d.rp===undefined)?true:!!d.rp;   // a period the member chose is theirs: the chalet default leaves it
+  $$("input,select,textarea",f).forEach(function(e){ var k=pdKeyOf(e); if(!k||!has(k)||e===pt||e===pg||e===pa||e.name==="dl") return;
+    if(e.type==="radio"||e.type==="checkbox") e.checked=!!v[k]; else if(e.tagName==="SELECT"){ if(opt(e,v[k])) e.value=v[k] } else e.value=v[k] });
+  if($("#pcc")&&has("#pcc")) updateCCPickerZone("pcc");
+  var fl=$("#pfl"), fw=$("#pfltW"); if(fl&&fw) fw.hidden=fl.value!=="multi";
+  var tb=$('input[name=tb2]:checked',f); if(tb) fire(tb,"change");
+  var mv=$("#paMoved"), po=$("#paOther"); if(mv&&po&&po.value){ mv.textContent=GX("areaMoved").replace("{x}",po.value); mv.style.display="" }
+  var pd=$("#pd"); if(pd) fire(pd,"input");
+  var m2=$("#pm2"); if(m2) fire(m2,"input");   // the form's own sync: which blocks show, the price line, what is still missing
+  checkPost() }
 
 var _heroVideoEl = null; // persists across renders — see video() below
 function heroVideoSpeed(){
@@ -8626,6 +8977,19 @@ function admKeep(){ var o={}, f=document.querySelectorAll(".adm input,.adlogin i
     if(!(pw||ADM_KEEP_IDS[e.id])||e.value===dv) continue;
     o[e.id]={v:e.value,t:e.type,f:e===act,s:(e===act&&e.selectionStart!=null)?[e.selectionStart,e.selectionEnd]:null} }
   return o }
+// owner 2026-12-18 («I type one letter and the cursor leaves the search box»): the panel redraws as a whole, also when an answer
+// arrives from the server a moment after a letter was typed — the box being typed in was rebuilt without the cursor. Every redraw
+// now gives the cursor back to the same box (by id), with letters typed since the last draw and the caret where it was. A box
+// the redraw changed on purpose (cleared, a new value from the server) keeps its new value.
+function admFocusKeep(){ var e=document.activeElement; if(!e||!e.id||!e.closest||!e.closest(".adm")) return null;
+  if(e.tagName!=="TEXTAREA" && !(e.tagName==="INPUT" && /^(text|search|tel|url|email|number|)$/.test(e.getAttribute("type")||""))) return null;
+  var s=null; try{ if(e.selectionStart!=null) s=[e.selectionStart,e.selectionEnd] }catch(x){}
+  return {id:e.id, v:e.value, d:e.defaultValue, s:s} }
+function admFocusPut(k){ var e=document.getElementById(k.id), ae=document.activeElement; if(!e||!e.closest||!e.closest(".adm")) return;
+  if(ae&&ae!==e&&ae!==document.body&&ae.matches&&ae.matches("input,textarea,select,[contenteditable]")) return;   // the redraw put the cursor somewhere on purpose
+  if(e.value!==k.v && e.value===k.d) e.value=k.v;   // the same text as at the last draw: the letters typed since then are the newest
+  if(ae!==e){ try{ e.removeAttribute("readonly"); e.focus({preventScroll:true}) }catch(x){} }
+  if(k.s && e.value===k.v){ try{ e.setSelectionRange(k.s[0],k.s[1]) }catch(x){} } }
 function admKeepPut(o){ var pairs={};
   Object.keys(o).forEach(function(id){ var e=document.getElementById(id), k=o[id]; if(!e) return;
     if(e.tagName==="SELECT"){ e.value=k.v; return }
@@ -8977,6 +9341,7 @@ async function savePost(){
   checkPost(); if(window._postNeed && window._postNeed.length){ NEW.tried=true; checkPost(); postJump(window._postNeed[0]); return }   // a press with a required field missing goes to it
   var val=function(id){var e=$("#"+id);return e?e.value:""};
   var btn=$("#pub"); btn.disabled=true; btn.textContent=t("saving");
+  pdSave(); NEW.pdBusy=true;
   NEW.photoErr=""; NEW.okPhotos=0; NEW.tryPhotos=NEW.photos.length;
 
   try{
@@ -9062,6 +9427,7 @@ async function savePost(){
     // the server takes the poster from the session token and forces status = pending
     var ins = { data: await rpc("bk_post_listing",{p_token:(USER&&USER.token)||null, p_row:row}) };
     var id = ins.data.id;
+    pdClear();
 
     // photos: upload full + thumbnail, then one row each.
     NEW.okPhotos = 0; NEW.tryPhotos = NEW.photos.length;
@@ -9093,10 +9459,14 @@ async function savePost(){
       }
     }
 
-    if(NEW.video && NEW.video.file){
-      try{ await uploadListingVideo(id, NEW.video, function(p){ if($("#msg")) $("#msg").textContent=GX("videoUploading").replace("{p}",p) }, true); NEW.video=null }
-      catch(ve){ NEW.photoErr=(NEW.photoErr||"")+" "+GX("videoBadge")+": "+(ve.message||ve); console.warn("video failed:", ve.message||ve) }
+    var nv=(NEW.videos||[]).filter(function(v){ return v&&v.file });
+    // owner 2026-12-18: the listing is saved and shown at once; its videos go up in the background (resumable, kept across a reload — upqAdd)
+    NEW.bgVideos=0;
+    for(var vi=0; vi<nv.length; vi++){
+      try{ upqAdd(id, nv[vi], {sort:1000+vi, ref:ins.data.ref||String(id)}); NEW.bgVideos++ }
+      catch(ve){ NEW.photoErr=(NEW.photoErr||"")+" "+GX("videoBadge")+" "+(vi+1)+": "+(ve.message||ve); console.warn("video failed:", ve.message||ve) }
     }
+    NEW.videos=[];
     NEW.ref = ins.data.ref || String(id);
     NEW.id = id;
     // members who skip review are published at once by the server (trg_listing_autopublish): say so instead of «after review»
@@ -9617,6 +9987,8 @@ function render(){
  if(typeof VIEW!=="string" || !VIEW) VIEW=(typeof _lastRenderedView==="string" && _lastRenderedView) || "home";   // 2026-11-15: one bad click must never leave the page unable to draw
  blkSync(); folSync();
  var _ek=(VIEW==="edit")?editKeep():null;
+ pdRedrawKeep();   // the post form: what is typed survives a redraw, and the back button (pdRedrawKeep → wire puts it back)
+ var _af=(VIEW==="admin")?admFocusKeep():null;
  var _ak=(VIEW==="admin"&&$(".adm,.adlogin"))?admKeep():null;   // the panel: typed passwords/phone survive a redraw (admKeep)   // the edit page's typed, unsaved values, put back after the redraw
  syncHash();
  if(window.PWA && PWA.syncBar) try{ PWA.syncBar() }catch(e){}
@@ -9682,6 +10054,8 @@ function render(){
  asAdminBar();
  wire();
  if(_ak) admKeepPut(_ak);
+ if(_af) admFocusPut(_af);
+ upqTick();
  if(_ek) editRestore(_ek);
  if(VIEW==="edit" && EDIT && !EDIT.touched && $("#eSave")) EDIT.base=editKeep() }
 // the edit page redraws itself when a photo, the video or its cover changes (and after a failed save): whatever was typed
@@ -11756,9 +12130,13 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   cChooseKeep:{ar:"المتابعة في {c}",en:"Continue in {c}"},
   cChooserH:{ar:"شاشة اختيار الدولة عند الدخول",en:"Country chooser on opening"}, cChooserHint:{ar:"تلقائي: تظهر فقط لمن يدخل من دولة لا يخدمها الموقع (يُكتشف البلد من المنطقة الزمنية للجهاز ثم من عنوان الإنترنت)، وداخل الدول المخدومة يفتح الموقع مباشرة على دولة الزائر. دائماً: تظهر لكل زائر جديد. مطفأ: لا تظهر أبداً، والموقع يفتح على الدولة المكتشفة أو الافتراضية. اختيار الزائر يُحفظ على جهازه.",en:"Auto: shown only to visitors from a country the site does not serve (the country is detected from the device time zone, then the internet address); inside a served country the site opens on the visitor's country directly. Always: shown to every new visitor. Off: never shown; the site opens on the detected or default country. The visitor's choice is remembered on their device."},
   cChooserAuto:{ar:"تلقائي (موصى به)",en:"Auto (recommended)"}, cChooserAlways:{ar:"دائماً",en:"Always"}, cChooserOff:{ar:"مطفأ",en:"Off"},
-  videoH:{ar:"فيديو العقار (اختياري)",en:"Property video (optional)"}, videoAdd:{ar:"أضف فيديو",en:"Add a video"}, videoHint:{ar:"اختياري · الإعلانات التي فيها فيديو تجذب اهتماماً أكبر · حتى {s} ثانية و{mb} ميغابايت · MP4 أو WebM",en:"Optional · listings with a video get more attention · up to {s} seconds and {mb} MB · MP4 or WebM"},
+  videoH:{ar:"فيديو العقار (اختياري)",en:"Property video (optional)"}, videoAdd:{ar:"أضف فيديو",en:"Add a video"}, vidMain:{ar:"الرئيسي",en:"Main"}, vidMakeMain:{ar:"اجعله الرئيسي",en:"Make main"}, vidMainL:{ar:"اجعل هذا الفيديو الرئيسي: يظهر أولاً في الإعلان",en:"Make this the main video: it shows first on the listing"}, vidMainHint:{ar:"الفيديو الرئيسي يظهر أولاً في الإعلان. لتغييره اضغط «اجعله الرئيسي» على أي فيديو.",en:"The main video shows first on the listing. To change it, tap «Make main» on any video."}, videoHint:{ar:"اختياري · الإعلانات التي فيها فيديو تجذب اهتماماً أكبر · حتى {s} ثانية و{mb} ميغابايت · MP4 أو WebM",en:"Optional · listings with a video get more attention · up to {s} seconds and {mb} MB · MP4 or WebM"},
   videoTooLong:{ar:"الفيديو أطول من {s} ثانية. قصّه ثم أعد المحاولة.",en:"The video is longer than {s} seconds. Trim it and try again."}, videoTooBig:{ar:"حجم الفيديو أكبر من {mb} ميغابايت.",en:"The video is larger than {mb} MB."}, videoBad:{ar:"تعذّر قراءة هذا الفيديو. جرّب ملف MP4.",en:"This video could not be read. Try an MP4 file."},
-  videoReading:{ar:"جارٍ قراءة الفيديو…",en:"Reading the video…"}, videoUploading:{ar:"جارٍ رفع الفيديو… {p}%",en:"Uploading the video… {p}%"}, videoDone:{ar:"تم رفع الفيديو ✓",en:"Video uploaded ✓"}, videoBadge:{ar:"فيديو",en:"Video"}, videoWatch:{ar:"شاهد الفيديو",en:"Watch the video"}, videoOff:{ar:"رفع الفيديو غير متاح حالياً.",en:"Video upload is not available right now."}, videoLimit:{ar:"وصلت إلى الحد الأقصى من الفيديوهات لهذا الإعلان.",en:"This listing already has the maximum number of videos."},
+  videoReading:{ar:"جارٍ قراءة الفيديو…",en:"Reading the video…"}, videoUploading:{ar:"جارٍ رفع الفيديو… {p}%",en:"Uploading the video… {p}%"}, videoDone:{ar:"تم رفع الفيديو ✓",en:"Video uploaded ✓"},
+  upKeep:{ar:"أبقِ الصفحة مفتوحة حتى يكتمل الرفع",en:"Keep this page open until it finishes"}, upNet:{ar:"بانتظار الاتصال… يُكمل تلقائياً من حيث توقف",en:"Waiting for the connection… it continues by itself"}, upFail:{ar:"تعذّر رفع الفيديو",en:"The video could not be uploaded"}, upCancelQ:{ar:"إلغاء رفع الفيديو؟",en:"Cancel the video upload?"}, upCancel:{ar:"إلغاء الرفع",en:"Cancel the upload"}, upHide:{ar:"إخفاء",en:"Dismiss"},
+  upBg:{ar:"الفيديو يُرفع الآن في الخلفية ويظهر في الإعلان عند اكتماله. أبقِ الصفحة مفتوحة — إذا انقطع الاتصال يُكمل من حيث توقف.",en:"The video is uploading in the background and appears on the listing when it finishes. Keep this page open — if the connection drops, it continues where it stopped."}, videoBadge:{ar:"فيديو",en:"Video"}, videoWatch:{ar:"شاهد الفيديو",en:"Watch the video"}, videoOff:{ar:"رفع الفيديو غير متاح حالياً.",en:"Video upload is not available right now."}, videoLimit:{ar:"وصلت إلى الحد الأقصى من الفيديوهات لهذا الإعلان.",en:"This listing already has the maximum number of videos."},
+  pdH:{ar:"لديك إعلان لم يكتمل",en:"You have an unfinished listing"}, pdP:{ar:"حفظناه على هذا الجهاز. هل تريد إكماله؟",en:"It was kept on this device. Continue it?"}, pdWhen:{ar:"آخر تعديل {t}",en:"Last change {t}"}, pdGo:{ar:"أكمل الإعلان",en:"Continue the listing"}, pdNew:{ar:"ابدأ إعلاناً جديداً",en:"Start a new listing"}, pdNewQ:{ar:"حذف الإعلان غير المكتمل والبدء من جديد؟",en:"Delete the unfinished listing and start again?"}, pdPhotos:{ar:"الصور: {n}",en:"Photos: {n}"}, pdVideos:{ar:"الفيديو: {n}",en:"Videos: {n}"},
+  pdAuto:{ar:"ما تكتبه يُحفظ تلقائياً على هذا الجهاز حتى تنشر.",en:"What you enter is kept on this device automatically until you publish."}, pdBack:{ar:"استرجعنا إعلانك غير المكتمل.",en:"Your unfinished listing is back."}, pdLoading:{ar:"جارٍ استرجاع الصور والفيديو…",en:"Bringing the photos and videos back…"}, pdMiss:{ar:"تعذّر استرجاع {n} من الصور أو الفيديو — أضفها من جديد.",en:"{n} photos or videos could not be brought back — add them again."},
   videoSetH:{ar:"فيديو الإعلانات",en:"Listing videos"}, videoSetHint:{ar:"يرفع المعلن فيديو قصيراً مع صور إعلانه؛ يظهر في صفحة الإعلان وعلى البطاقة بشارة ▶. الحد الأقصى المسموح به على الخادم لملف واحد هو 100 ميغابايت.",en:"Advertisers can upload a short video with their photos; it appears on the listing page and as a ▶ badge on the card. The server accepts single files up to 100 MB."},
   videoEnabledL:{ar:"السماح للمعلنين برفع فيديو",en:"Allow advertisers to upload a video"}, videoMaxMbL:{ar:"الحد الأقصى للحجم (ميغابايت)",en:"Maximum size (MB)"}, videoMaxSL:{ar:"الحد الأقصى للمدة (ثانية)",en:"Maximum length (seconds)"}, videoMaxNL:{ar:"عدد الفيديوهات لكل إعلان",en:"Videos per listing"},
   desc_contact:{ar:"حسابات التواصل الاجتماعي وأرقام التواصل كما تظهر في أسفل الموقع، مع معاينة حيّة.",en:"Social accounts and contact numbers as they appear in the site footer, with a live preview."},
@@ -12626,7 +13004,7 @@ window.PWA=(function(){
         // a new worker installed while the page is open: offer a one-tap update
         // a new worker installed while the page is open: on a read-only page it takes over and the page reloads itself
         // (like any website after a deploy); in the middle of a form the visitor gets the one-tap toast instead
-        var quiet=function(){ return /^(home|search|mapsearch|agencies|projects|wanted|about|contact|contactus|areas)$/.test(VIEW||"") || /^(listing|agency:|by:)/.test(VIEW||"") };
+        var quiet=function(){ if(typeof UPQ!=="undefined"&&UPQ.cur) return false; return /^(home|search|mapsearch|agencies|projects|wanted|about|contact|contactus|areas)$/.test(VIEW||"") || /^(listing|agency:|by:)/.test(VIEW||"") };
         reg.addEventListener("updatefound", function(){ var nw=reg.installing; if(!nw) return; nw.addEventListener("statechange", function(){ if(nw.state==="installed" && navigator.serviceWorker.controller){
           if(quiet()){ window._swAutoReload=true; nw.postMessage("skipWaiting") } else toast(GX("pwaUpdate"), GX("pwaReload"), function(){ nw.postMessage("skipWaiting"); location.reload() }) } }) });
         navigator.serviceWorker.addEventListener("controllerchange", function(){ if(window._swAutoReload){ window._swAutoReload=false; location.reload() } });
@@ -12659,4 +13037,4 @@ function startLoads(){
   return Promise.all([loadListings(),loadCounts(),sp,loadAdSlots()].concat(waitGeo?[g]:[])) }
 _bootLoads = COUNTRIES ? startLoads() : refreshCountries().then(startLoads);   // first visit ever: learn the served countries first, so a visitor in Lebanon or Jordan opens on their own country
 if(COUNTRIES) refreshCountries();
-_bootLoads.then(function(){ _bootDrawn=true; render(); startAdRotation(); startAdCarouselRotation(); startBannerRotation(); startFeaturedPolling(); startListingsPolling(); setTimeout(maybeShowChooser, _openingActive?1500:400) });
+_bootLoads.then(function(){ _bootDrawn=true; render(); try{ upqBoot() }catch(e){} startAdRotation(); startAdCarouselRotation(); startBannerRotation(); startFeaturedPolling(); startListingsPolling(); setTimeout(maybeShowChooser, _openingActive?1500:400) });
