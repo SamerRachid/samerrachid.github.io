@@ -862,7 +862,10 @@ function adminView(){
    '</div></div>'+
    '<div class="blk"><h3>'+GX("photoSetH")+'</h3><div class="in">'+
     '<div class="hintx" style="margin-bottom:10px">'+GX("photoSetHint")+'</div>'+
-    '<div class="row"><div class="fl"><label>'+GX("photoMaxNL")+'</label><input id="scPhotoN" type="number" min="1" max="50" inputmode="numeric" value="'+(typeof photoMax==="function"?photoMax():20)+'"'+mlDis+'></div></div>'+
+    '<div class="hintx" style="margin:0 0 6px;font-weight:700;color:var(--ink)">'+GX("photoMaxNL")+'</div>'+
+    '<div class="row"><div class="fl"><label>'+GX("limMembersL")+'</label><input id="scPhotoN" type="number" min="1" max="50" inputmode="numeric" value="'+(typeof photoMax==="function"?photoMax("member"):20)+'"'+mlDis+'></div>'+
+    '<div class="fl"><label>'+GX("limAdminsL")+'</label><input id="scPhotoNA" type="number" min="1" max="50" inputmode="numeric" value="'+(typeof photoMax==="function"?photoMax("admin"):20)+'"'+mlDis+'></div></div>'+
+    '<div class="hintx" style="margin:0 0 10px">'+GX("limAdminsHint")+'</div>'+
     (mlOk?'<button class="ab ok" id="scPhotoSave">'+t("save")+'</button>'+
     '<span style="font-size:12.5px;color:var(--ok);margin-inline-start:8px" id="scPhotoMsg"></span>':mlNote)+
    '</div></div>'+
@@ -870,8 +873,11 @@ function adminView(){
     '<div class="hintx" style="margin-bottom:10px">'+GX("videoSetHint")+'</div>'+
     '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:10px"><input type="checkbox" id="scVideoOn"'+(videoCfg().on?' checked':'')+mlDis+'>'+GX("videoEnabledL")+'</label>'+
     '<div class="row"><div class="fl"><label>'+GX("videoMaxMbL")+'</label><input id="scVideoMb" type="number" min="5" max="100" value="'+videoCfg().mb+'"'+mlDis+'></div>'+
-    '<div class="fl"><label>'+GX("videoMaxSL")+'</label><input id="scVideoS" type="number" min="10" max="600" value="'+videoCfg().s+'"'+mlDis+'></div>'+
-    '<div class="fl"><label>'+GX("videoMaxNL")+'</label><input id="scVideoN" type="number" min="1" max="5" value="'+videoCfg().n+'"'+mlDis+'></div></div>'+
+    '<div class="fl"><label>'+GX("videoMaxSL")+'</label><input id="scVideoS" type="number" min="10" max="600" value="'+videoCfg().s+'"'+mlDis+'></div></div>'+
+    '<div class="hintx" style="margin:0 0 6px;font-weight:700;color:var(--ink)">'+GX("videoMaxNL")+'</div>'+
+    '<div class="row"><div class="fl"><label>'+GX("limMembersL")+'</label><input id="scVideoN" type="number" min="1" max="5" inputmode="numeric" value="'+videoCfg("member").n+'"'+mlDis+'></div>'+
+    '<div class="fl"><label>'+GX("limAdminsL")+'</label><input id="scVideoNA" type="number" min="1" max="5" inputmode="numeric" value="'+videoCfg("admin").n+'"'+mlDis+'></div></div>'+
+    '<div class="hintx" style="margin:0 0 10px">'+GX("limAdminsHint")+'</div>'+
     (mlOk?'<button class="ab ok" id="scVideoSave">'+t("save")+'</button>'+
     '<span style="font-size:12.5px;color:var(--ok);margin-inline-start:8px" id="scVideoMsg"></span>':mlNote)+
    '</div></div>'+
@@ -2525,13 +2531,15 @@ function wireAdmin(){
   if($("#scHeroGapM")) $("#scHeroGapM").oninput=function(){ this.removeAttribute("data-empty"); var lbl=$("#scHeroGapMVal"); if(lbl) lbl.textContent=this.value+"px";
   };
                 if($("#scVideoSave")) $("#scVideoSave").onclick=function(){
-    var mb=Math.min(100, Math.max(5, parseInt(($("#scVideoMb")||{}).value,10)||100)), sec=Math.max(10, parseInt(($("#scVideoS")||{}).value,10)||90), n=Math.max(1, parseInt(($("#scVideoN")||{}).value,10)||1);
-    saveSiteContent({extras:{video_enabled:!!($("#scVideoOn")||{}).checked, video_max_mb:mb, video_max_s:sec, video_max:n}},"scVideoMsg",this);
+    var mb=Math.min(100, Math.max(5, parseInt(($("#scVideoMb")||{}).value,10)||100)), sec=Math.max(10, parseInt(($("#scVideoS")||{}).value,10)||90), n=Math.min(5, Math.max(1, parseInt(($("#scVideoN")||{}).value,10)||1)), na=Math.min(5, Math.max(n, parseInt(($("#scVideoNA")||{}).value,10)||n));   // the admins' number is never below the members'
+    if($("#scVideoN")) $("#scVideoN").value=n; if($("#scVideoNA")) $("#scVideoNA").value=na;
+    saveSiteContent({extras:{video_enabled:!!($("#scVideoOn")||{}).checked, video_max_mb:mb, video_max_s:sec, video_max:n, video_max_admin:na}},"scVideoMsg",this);
   };
   if($("#scPhotoSave")) $("#scPhotoSave").onclick=function(){
     var n=Math.min(50, Math.max(1, parseInt(($("#scPhotoN")||{}).value,10)||20));
-    if($("#scPhotoN")) $("#scPhotoN").value=n;
-    saveSiteContent({extras:{photo_max:n}},"scPhotoMsg",this);
+    var na=Math.min(50, Math.max(n, parseInt(($("#scPhotoNA")||{}).value,10)||n));   // the admins' number is never below the members'
+    if($("#scPhotoN")) $("#scPhotoN").value=n; if($("#scPhotoNA")) $("#scPhotoNA").value=na;
+    saveSiteContent({extras:{photo_max:n, photo_max_admin:na}},"scPhotoMsg",this);
   };
   if($("#scPriceReqSave")) $("#scPriceReqSave").onclick=function(){
     saveSiteContent({extras:{intake_price_required:!!($("#scPriceReq")||{}).checked, intake_tabu_required:!!($("#scTabuReq")||{}).checked}},"scPriceReqMsg",this);
@@ -4347,7 +4355,7 @@ async function admLoginAs(e, uid, name){
   try{ var r=await DB.rpc("bk_admin_login_as",{p_token:ADM.token,p_user:uid}); var d=(r&&r.data)||{}; if(r&&r.error) throw r.error; if(d.error) throw new Error(d.error==="isadmin"?GX("delUserIsAdmin"):d.error);
     // keep the admin's own site account aside so «إنهاء والعودة» can put it back (not when already browsing as someone)
     try{ if(localStorage.getItem("balkoun_as_admin")!=="1"){ var mine=localStorage.getItem("balkoun_user"); if(mine) localStorage.setItem("balkoun_user_before_as",mine); else localStorage.removeItem("balkoun_user_before_as") } }catch(x){}
-    saveSession(d); try{ localStorage.setItem("balkoun_as_admin","1") }catch(x){}
+    saveSession(d); try{ localStorage.setItem("balkoun_as_admin","1"); if(d.by_admin&&d.token) localStorage.setItem("balkoun_as_tok",d.token); else localStorage.removeItem("balkoun_as_tok") }catch(x){}   // by_admin: the server marked this session, so the admins' photo/video numbers apply in it
     if(w&&!w.closed){ w.location.href="/mine"; admToast(GX("uLoginAsOk").replace("{n}",name||"")) }
     else { location.assign("/mine"); return } }
   catch(err){ if(w&&!w.closed){ try{ w.close() }catch(x){} } admToast(err.message||"error","bad") }
@@ -5366,8 +5374,10 @@ function ikLogSay(l){ var k=IK_LOG_SAY[l.event]; if(!k) return ""; var dt=l.deta
   return x.replace("{r}","").replace("{c}","") }
 Object.assign(GX_T,{
   photoSetH:{ar:"صور الإعلانات",en:"Listing photos",de:"Anzeigen-Fotos"},
-  photoSetHint:{ar:"أقصى عدد صور يرفعها المعلن في الإعلان الواحد من الموقع والتطبيق (صفحة النشر وصفحة التعديل). البوت له حدّه الخاص في: البوت ← الحدود.",en:"The most photos an advertiser can add to one listing from the site and the app (post page and edit page). The bot has its own limit under Bot → Limits.",de:"So viele Fotos kann ein Inserent pro Anzeige über Website und App hinzufügen (Seite „Inserieren“ und „Bearbeiten“). Der Bot hat eine eigene Grenze unter Bot → Grenzen."},
+  photoSetHint:{ar:"أقصى عدد صور في الإعلان الواحد من الموقع والتطبيق (صفحة النشر وصفحة التعديل). البوت له حدّه الخاص في: البوت ← الحدود.",en:"The most photos an advertiser can add to one listing from the site and the app (post page and edit page). The bot has its own limit under Bot → Limits.",de:"So viele Fotos kann ein Inserent pro Anzeige über Website und App hinzufügen (Seite „Inserieren“ und „Bearbeiten“). Der Bot hat eine eigene Grenze unter Bot → Grenzen."},
   photoMaxNL:{ar:"عدد الصور لكل إعلان",en:"Photos per listing",de:"Fotos je Anzeige"},
+  limMembersL:{ar:"للأعضاء",en:"For members",de:"Für Mitglieder"}, limAdminsL:{ar:"للمشرفين",en:"For admins",de:"Für Admins"},
+  limAdminsHint:{ar:"رقم المشرفين يُطبَّق حين ينشر المشرف عبر «ادخل بحسابه»، أو بحسابه هو، أو يعدّل إعلاناً من اللوحة. لا يقلّ عن رقم الأعضاء.",en:"The admins' number applies when an admin posts through «Sign in as», with their own account, or edits a listing from the panel. It is never below the members' number.",de:"Die Admin-Zahl gilt, wenn ein Admin über „Als Nutzer anmelden“, mit dem eigenen Konto oder aus dem Panel heraus arbeitet. Sie liegt nie unter der Mitglieder-Zahl."},
   mediaLimNo:{ar:"حدود الصور والفيديو يغيّرها المشرف الرئيسي فقط، أو مشرف أُعطي صلاحية «تغيير حدود الصور والفيديو».",en:"Only the main admin changes the photo and video limits, or an admin given the «Change photo and video limits» permission.",de:"Die Foto- und Video-Grenzen ändert nur der Hauptadmin oder ein Admin mit der Berechtigung „Foto- und Video-Grenzen ändern“."},
   ikt_run:{ar:"التشغيل والتدخّل",en:"On/off and takeover",de:"Betrieb und Übernahme"}, ikt_read:{ar:"قراءة الإعلانات",en:"Reading listings",de:"Inserate lesen"},
   ikt_limits:{ar:"الحدود",en:"Limits",de:"Grenzen"}, ikt_welcome:{ar:"رسائل الترحيب",en:"Welcome messages",de:"Willkommensnachrichten"},

@@ -363,7 +363,8 @@ var FR_GX={
   navLegal:"Consultations juridiques", navLegalTx:"Démarches juridiques", soon:"Bientôt", mdServices:"Services", soonAsk:"Demandez-nous sur WhatsApp", soonOk:"OK", altResH:"Rien ne correspond ici — annonces similaires ailleurs", altResH2:"Rien ne correspond — voici les dernières annonces", altResBtn:"Afficher toutes les annonces", allAreas:"Tous les quartiers", city:"Ville", area:"Quartier", village:"Village",
   price:"Prix", anyPrice:"Tout prix", from:"De", to:"À", done:"OK", upTo:"Jusqu'à", andUp:"et plus", map:"Carte", cSince:"il y a {d} jours", lAllPhotos:"Toutes les photos", lIn:"à", byOwner:"Directement du propriétaire", lgProp:"Le bien", lgLoc:"Emplacement", lgRent:"Conditions de location", adsH:"Annonces en vedette", sponsored:"Sponsorisé", featured:"En vedette",
   cCountry:"Pays", cChooseH:"Choisissez votre pays", cChooseP:"Balkoun est présent dans plusieurs pays. Choisissez celui où vous cherchez un bien ; vous pourrez le changer à tout moment en haut de la page.", cChooseKeep:"Continuer en {c}", cOff:"Hors service",
-  videoH:"Vidéo du bien (facultatif)", videoAdd:"Ajouter une vidéo", vidMain:"Principale", vidMakeMain:"En principale", vidMainL:"En faire la vidéo principale : elle s’affiche en premier dans l’annonce", vidMainHint:"La vidéo principale s’affiche en premier dans l’annonce. Pour la changer, touchez « En principale » sur une vidéo.", videoHint:"Facultatif · les annonces avec vidéo attirent plus d'attention · jusqu'à {s} secondes et {mb} Mo · MP4 ou WebM", videoTooLong:"La vidéo dépasse {s} secondes. Raccourcissez-la et réessayez.", videoTooBig:"La vidéo dépasse {mb} Mo.", videoBad:"Impossible de lire cette vidéo. Essayez un fichier MP4.", videoReading:"Lecture de la vidéo…", videoUploading:"Envoi de la vidéo… {p}%", videoDone:"Vidéo envoyée ✓", upKeep:"Gardez cette page ouverte jusqu’à la fin de l’envoi", upNet:"En attente de la connexion… l’envoi reprend tout seul", upFail:"La vidéo n’a pas pu être envoyée", upCancelQ:"Annuler l’envoi de la vidéo ?", upCancel:"Annuler l’envoi", upHide:"Masquer", upBg:"La vidéo est envoyée en arrière-plan et apparaît dans l’annonce une fois terminée. Gardez cette page ouverte — si la connexion se coupe, l’envoi reprend là où il s’est arrêté.", videoBadge:"Vidéo", videoWatch:"Voir la vidéo", videoOff:"L'envoi de vidéos n'est pas disponible pour le moment.", videoLimit:"Cette annonce a déjà le nombre maximal de vidéos."
+  videoH:"Vidéo du bien (facultatif)", videoAdd:"Ajouter une vidéo", vidMain:"Principale", vidMakeMain:"En principale", vidMainL:"En faire la vidéo principale : elle s’affiche en premier dans l’annonce", vidMainHint:"La vidéo principale s’affiche en premier dans l’annonce. Pour la changer, touchez « En principale » sur une vidéo.", videoHint:"Facultatif · les annonces avec vidéo attirent plus d'attention · jusqu'à {s} secondes et {mb} Mo · MP4 ou WebM", videoTooLong:"La vidéo dépasse {s} secondes. Raccourcissez-la et réessayez.", videoTooBig:"La vidéo dépasse {mb} Mo.", videoBad:"Impossible de lire cette vidéo. Essayez un fichier MP4.", videoReading:"Lecture de la vidéo…", videoUploading:"Envoi de la vidéo… {p}%", videoDone:"Vidéo envoyée ✓", upKeep:"Gardez cette page ouverte jusqu’à la fin de l’envoi", upNet:"En attente de la connexion… l’envoi reprend tout seul", upFail:"La vidéo n’a pas pu être envoyée", upCancelQ:"Annuler l’envoi de la vidéo ?", upCancel:"Annuler l’envoi", upHide:"Masquer", upBg:"La vidéo est envoyée en arrière-plan et apparaît dans l’annonce une fois terminée. Gardez cette page ouverte — si la connexion se coupe, l’envoi reprend là où il s’est arrêté.", videoBadge:"Vidéo", videoWatch:"Voir la vidéo", videoOff:"L'envoi de vidéos n'est pas disponible pour le moment.", videoLimit:"Cette annonce a déjà le nombre maximal de vidéos.",
+  pdH:"Vous avez une annonce inachevée", pdP:"Elle a été conservée sur cet appareil. La continuer ?", pdWhen:"Dernière modification {t}", pdGo:"Continuer l’annonce", pdNew:"Commencer une nouvelle annonce", pdNewQ:"Supprimer l’annonce inachevée et recommencer ?", pdPhotos:"Photos : {n}", pdVideos:"Vidéos : {n}", pdAuto:"Ce que vous saisissez est conservé automatiquement sur cet appareil jusqu’à la publication.", pdBack:"Votre annonce inachevée est de retour.", pdLoading:"Récupération des photos et vidéos…", pdMiss:"{n} photos ou vidéos n’ont pas pu être récupérées — ajoutez-les à nouveau."
 };
 var FR_LABELS={
   COND:{"intact":"Intact","deluxe":"Finitions de luxe","superdeluxe":"Finitions super luxe","old":"Finitions anciennes","repair":"À rénover","shell":"Gros œuvre","finishing":"Finitions en cours","stripped":"Brut (sans finitions)","damaged":"Endommagé"}, LANDC:{"empty":"Terrain nu","built":"Avec construction","fenced":"Clôturé","planted":"Planté"},
@@ -600,7 +601,7 @@ var USER=null, AU={mode:"in",step:1,cc:"",phone:"",name:"",code:"",email:""};   
    blocks browser storage, so there it simply won't persist.        */
 function saveSession(u){ try{ localStorage.setItem("balkoun_user", JSON.stringify(u)) }catch(e){} }
 function loadSession(){ try{ var s=localStorage.getItem("balkoun_user"); return s?JSON.parse(s):null }catch(e){ return null } }
-function clearSession(){ try{ localStorage.removeItem("balkoun_user"); localStorage.removeItem("balkoun_as_admin") }catch(e){} }
+function clearSession(){ try{ localStorage.removeItem("balkoun_user"); localStorage.removeItem("balkoun_as_admin"); localStorage.removeItem("balkoun_as_tok") }catch(e){} }
 // the admin opened the site as a member ("ادخل بحسابه" in the panel): a fixed bar says so and offers the way out
 function asAdminBar(){
   var on=false; try{ on=!!USER && localStorage.getItem("balkoun_as_admin")==="1" }catch(e){}
@@ -2659,12 +2660,13 @@ function post(){
       : '<span style="color:var(--danger)">'+(NEW.err||"")+'</span>')+'</p>'+
    '<div class="done-acts">'+(NEW.saved?'<button class="btn-n" data-open="'+NEW.id+'">'+t("okBtn")+'</button>':'')+
    '<button class="gh line" data-go="post">'+t("again")+'</button></div></div></div>';
+ var pdd=pdOffer(); if(pdd) return pdOfferHtml(pdd);   // an unfinished listing kept on this device: continue it, or start a new one
  var pk=function(obj,name){return Object.keys(obj).map(function(k){
    return '<label><input type="radio" name="'+name+'" value="'+k+'"><span>'+obj[k][li()]+'</span></label>'}).join("")};
  return '<div class="crumb"><div class="wrap"><a data-go="home">'+t("home")+'</a><i>›</i>'+t("postH")+'</div></div>'+postMsgCardHtml()+
- '<div class="wrap" style="max-width:860px;padding:20px 18px 60px">'+
+ '<div class="wrap" id="postForm" style="max-width:860px;padding:20px 18px 60px">'+
  '<h1 style="font-size:23px;font-weight:700">'+t("postH")+'</h1>'+
- '<p style="color:var(--grey);font-size:14.5px;margin-bottom:16px">'+t("postS")+'</p>'+quickFillHtml()+
+ '<p style="color:var(--grey);font-size:14.5px;margin-bottom:16px">'+t("postS")+'</p>'+pdNoteHtml()+quickFillHtml()+
  '<div class="steps"><div id="k1"><b>1</b>'+t("p1")+'</div><div id="k2"><b>2</b>'+t("p2")+'</div>'+
   '<div id="k3"><b>3</b>'+t("p3")+'</div><div id="k4"><b>4</b>'+t("p4")+'</div>'+
   '<div id="k5"><b>5</b>'+t("photos")+'</div><div id="k6"><b>6</b>'+t("p5")+'</div></div>'+
@@ -2730,7 +2732,7 @@ function post(){
   '<div class="deedbox g" id="dbG">'+t("deedG")+'</div>'+
   '<div class="deedbox y" id="dbY">'+t("deedY")+'</div></div></div></div>'+
  '<div class="blk"><h3 aria-level="2"><span class="n">5</span>'+t("photos")+'</h3><div class="in">'+
-  '<div class="drop" id="drop"><b>'+t("dropB")+'</b><span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",PHOTO_MAX)+'</span>'+
+  '<div class="drop" id="drop"><b>'+t("dropB")+'</b><span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",photoMax())+'</span>'+
    (NEW.photos.length?'<div style="margin-top:8px;font-weight:700;color:var(--ok)">'+
      t("photoPicked").replace("{n}",NEW.photos.length)+'</div>':'')+'</div>'+
   '<input type="file" id="files" accept="image/*,video/*" multiple hidden><div class="shots" id="shots"></div>'+
@@ -2774,7 +2776,7 @@ function editMediaHtml(){
       '<button type="button" class="rm" data-delphoto="'+p.id+'" aria-label="'+esc(t("del"))+'">✕</button>'+shotOrd(i,n)+'</div>'}).join("")+
    '</div>'+(n>1?'<p class="hint" id="eOrdHint" style="margin:8px 0 0;font-size:12px;color:var(--grey)">'+esc(GX("phOrderHint"))+'</p>':'') })()+
    '<div class="drop" id="eDrop" style="margin-top:12px"><b>'+t("addPhotos")+'</b>'+
-    '<span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",PHOTO_MAX)+'</span></div>'+
+    '<span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",photoMax())+'</span></div>'+
    '<input type="file" id="eFiles" accept="image/*,video/*" multiple hidden><div class="hintx" id="ePhMsg"></div>'+
    (function(){ var vids=(EDIT.photos||[]).filter(function(p){ return p.kind==="video" }), cfg=videoCfg(); if(!cfg.on && !vids.length) return '';
      var nV=vids.length;
@@ -7460,7 +7462,8 @@ function wire(){
  if(VIEW==="mine"&&USER&&!LOADED.mine){
    LOADED.mine=true; loadMyListings().then(function(){render()}) }
 
- if(VIEW==="post"&&USER&&!NEW.done&&!needsVerify()){
+ if($("#pdGo")){ $("#pdGo").onclick=pdContinue; $("#pdNew").onclick=function(){ if(!confirm(GX("pdNewQ"))) return; pdClear(); NEW.pdSeen=true; render() } }
+ if(VIEW==="post"&&USER&&!NEW.done&&!needsVerify()&&$("#postForm")){
    // an agency: its profile numbers fill the form once (all of them), the chips above the number change that
    if(USER.account_type==="agency"&&MYAGENCY===null&&!window._agLoading){ window._agLoading=true; loadMyAgency().then(function(){ window._agLoading=false; if(VIEW==="post") render() }) }
    fillGeo($("#pg"),$("#pa"),false);
@@ -7557,7 +7560,11 @@ function wire(){
    if($("#postMap") && NEW.lat){ setTimeout(initPostMap,50) }
    $("#pub").onclick=savePost;
    wireQuickFill();
-   paintShots();checkPost()}}
+   paintShots();checkPost();
+   (function(){ var pf=$("#postForm"), fresh=!pf._pdOn; pf._pdOn=true;
+     if(PD.form!==NEW){ PD.form=NEW; PD.df=pdDefs(pf); PD.redo=false }
+     else if((fresh||PD.redo)&&!NEW.pdApply&&NEW.pdLast){ PD.redo=false; pdRedrawPut(NEW.pdLast) } })();
+   if(NEW.pdApply){ var _pd=NEW.pdApply; NEW.pdApply=null; pdApplyDom(_pd) }}}
 
 // balkoun.com/app — the install page for ads and links: one button that installs where the browser can, the steps for this phone
 // where it cannot (iPhone, Facebook/Instagram's own browser, Firefox…), and what the app gives
@@ -8054,9 +8061,9 @@ function wireEditMedia(){
       var el=this, files=[].slice.call(el.files);
       var msg=$("#ePhMsg"), bad=false;
       var vid=files.filter(isVideoFile)[0]; if(vid && $("#eVAdd")) editVideoPick(vid);   // a video chosen through the photo button goes to the video flow
-      var have=(EDIT.photos||[]).filter(function(p){ return p.kind!=="video" }).length, room=Math.max(0, PHOTO_MAX-have);
+      var have=(EDIT.photos||[]).filter(function(p){ return p.kind!=="video" }).length, room=Math.max(0, photoMax()-have);
       var imgs=files.filter(function(f){ return /^image\//.test(f.type) });
-      if(imgs.length>room){ if(msg) msg.textContent=GX("photoMaxHit").replace("{n}",PHOTO_MAX); files=files.filter(function(f){ return !/^image\//.test(f.type) }).concat(imgs.slice(0,room)); if(!room){ el.value=""; return } }
+      if(imgs.length>room){ if(msg) msg.textContent=GX("photoMaxHit").replace("{n}",photoMax()); files=files.filter(function(f){ return !/^image\//.test(f.type) }).concat(imgs.slice(0,room)); if(!room){ el.value=""; return } }
       for(var i=0;i<files.length;i++){
         if(!/^image\//.test(files[i].type)) continue;
         if(msg) msg.textContent=t("uploading")+" "+(i+1)+"/"+files.length;
@@ -8162,7 +8169,17 @@ async function editVideoPick(f){ var m=$("#eVMsg"); if(m) m.style.color="";
 // owner, 2026-10-23: a panel switch makes the price required (site form, edit page and bot); off = «السعر عند التواصل»
 function priceReq(){ return SXb("intake_price_required",false)===true }
 function tabuReq(){ return SXb("intake_tabu_required",true)===true }   // panel «قواعد إضافة الإعلان»; on unless switched off
-function videoCfg(){ return { on: SX("video_enabled",true)!==false, mb: Math.min(100, +SX("video_max_mb",100)||100), s: +SX("video_max_s",90)||90, n: +SX("video_max",1)||1 } }
+// (2026-12-19) the photo and video numbers come in two: one for members, one for admins (never lower than the members' one).
+// An admin is acting when: the signed-in account is an admin, the panel opened this account with «ادخل بحسابه» (the server marked that
+// session), or the panel's own edit form is open. bk_photo_add / bk_admin_photo_add decide the same way on the server.
+function actAdmin(){ try{
+  if(USER&&USER.role==="admin") return true;
+  if(USER&&USER.token&&localStorage.getItem("balkoun_as_admin")==="1"&&localStorage.getItem("balkoun_as_tok")===USER.token) return true;
+  if(typeof VIEW!=="undefined"&&VIEW==="edit"&&typeof EDIT!=="undefined"&&EDIT&&EDIT.isAdmin&&typeof ADM!=="undefined"&&ADM&&ADM.token) return true;
+}catch(e){} return false }
+function limFor(who){ return who==="admin" || (who!=="member" && actAdmin()) }   // who: "member" | "admin" | nothing = whoever is acting now
+function videoCfg(who){ var n=+SX("video_max",1)||1; if(limFor(who)) n=Math.max(n, parseInt(SX("video_max_admin",0),10)||0);
+  return { on: SX("video_enabled",true)!==false, mb: Math.min(100, +SX("video_max_mb",100)||100), s: +SX("video_max_s",90)||90, n: n } }
 function fmtDur(sec){ sec=Math.round(sec||0); return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0") }
 // the sharpest of several frames of a video, as the poster (owner 2026-10-31: «the video's image is mostly blurred — take a later
 // frame»): never the very start (fades, the phone still focusing), candidates at 1 s and at 10–58% of the length, each scored by
@@ -8424,7 +8441,7 @@ async function postAddVideos(files){
   var cfg=videoCfg(), vs=NEW.videos||(NEW.videos=[]), room=Math.max(0,cfg.n-vs.length), m=$("#vMsg"); if(!cfg.on||!files.length) return;
   if(m) m.style.color="";
   var take=files.slice(0,room), err="";
-  for(var i=0;i<take.length;i++){ try{ vs.push(await pickVideo(take[i], m)) }catch(e){ err=e.message||"error" } }
+  for(var i=0;i<take.length;i++){ try{ vs.push(pdKeep("v",await pickVideo(take[i], m))) }catch(e){ err=e.message||"error" } }
   if(files.length>room) err=GX("videoLimit");
   repaintVideoPick(); if(err){ var m2=$("#vMsg"); if(m2){ m2.textContent=err; m2.style.color="var(--danger)" } } }
 function repaintVideoPick(){ var w=$("#vpick"); if(!w) return; var tmp=document.createElement("div"); tmp.innerHTML=videoPickHtml(); w.replaceWith(tmp.firstChild); wireVideoPick() }
@@ -8482,7 +8499,7 @@ function wirePostVpp(repaint){
     try{
       if(st.mode==="photo"){ var x=(NEW.photos||[])[st.photo]; if(!x) throw new Error(GX("vpNoPhotos")); pvCur().poster=x.full||x.thumb; pvCur().preview=x.preview }
       else{ var blob=await new Promise(function(res,rej){ try{ grab().toBlob(function(b){ b?res(b):rej(new Error("encode")) },"image/jpeg",.85) }catch(e){ rej(e) } }); pvCur().poster=blob; pvCur().preview=blobUrl(blob) }
-      NEW.vppOpen=null; repaint();
+      pdPoster(pvCur()); NEW.vppOpen=null; repaint();
     }catch(e){ btn.disabled=false; alert((e&&e.message)||"error") } };
 }
 function wireVideoPick(){
@@ -8496,11 +8513,11 @@ function wireVideoPick(){
   if($("#vfile")) $("#vfile").onchange=function(){ var fs=[].slice.call(this.files||[]); this.value=""; postAddVideos(fs) };
 }
 
-var PHOTO_MAX=20;   // photos per listing on the site form and the edit page (the bot has its own setting: intake_max_photos)
+function photoMax(who){ var n=parseInt(SX("photo_max",20),10); n=Math.min(50, Math.max(1, n||20)); if(limFor(who)) n=Math.max(n, Math.min(50, parseInt(SX("photo_max_admin",0),10)||0)); return n }   // photos per listing on the site form and the edit page: panel → Storage → «صور الإعلانات» (extras.photo_max; bk_photo_add checks the same number on the server). The bot has its own setting: intake_max_photos
 async function addFiles(list){
   var all=[].slice.call(list), files=all.filter(function(f){ return /^image\//.test(f.type) });
-  var room=Math.max(0, PHOTO_MAX-NEW.photos.length);
-  if(files.length>room){ files=files.slice(0,room); if($("#msg")) $("#msg").textContent=GX("photoMaxHit").replace("{n}",PHOTO_MAX); if(!room){ var vid0=all.filter(isVideoFile)[0]; if(!vid0) return } }
+  var room=Math.max(0, photoMax()-NEW.photos.length);
+  if(files.length>room){ files=files.slice(0,room); if($("#msg")) $("#msg").textContent=GX("photoMaxHit").replace("{n}",photoMax()); if(!room){ var vid0=all.filter(isVideoFile)[0]; if(!vid0) return } }
   var vids=all.filter(isVideoFile);
   if(vids.length && videoCfg().on) await postAddVideos(vids);
   if(!files.length) return;
@@ -8513,14 +8530,131 @@ async function addFiles(list){
       });
       var full  = await shrink(raw, 1200, 0.80, true);
       var thumb = await shrink(raw,  400, 0.72, true);
-      NEW.photos.push({ full:full, thumb:thumb, preview:blobUrl(thumb),
-                        kb:Math.round(full.size/1024) });
+      NEW.photos.push(pdKeep("p",{ full:full, thumb:thumb, preview:blobUrl(thumb),
+                        kb:Math.round(full.size/1024) }));
       paintShots();
       if($("#msg")) $("#msg").textContent = t("reading")+" "+(i+1)+"/"+files.length;
     }catch(e){ console.warn("photo skipped:", e.message||e) }
   }
   paintShots();
 }
+
+/* ═══ the post form is kept on the device (owner 2026-12-18: «and what about the data entered in the fields?» — a page the
+   tablet closed in the background came back empty) ═══
+   · everything typed or ticked is written to localStorage a moment after each change, and again when the page is hidden;
+   · the chosen photos (already shrunk) and videos are written once, when picked, to the browser's own database «bk_draft»;
+   · opening the form again with such a draft asks: continue it, or start a new one. Once the listing is saved the draft goes.
+   One draft per device (it belongs to the member who wrote it); older than 7 days it is dropped. Nothing leaves the device. */
+var PD_KEY="balkoun_post_draft", PD_DAYS=7, PD={t:0, dbp:null, seq:0};
+function pdDb(){ return PD.dbp||(PD.dbp=new Promise(function(res){ try{ var r=indexedDB.open("bk_draft",1);
+    r.onupgradeneeded=function(){ var d=r.result; if(!d.objectStoreNames.contains("b")) d.createObjectStore("b",{keyPath:"id"}) };
+    r.onsuccess=function(){ res(r.result) }; r.onerror=r.onblocked=function(){ res(null) } }catch(e){ res(null) } })) }
+function pdTx(mode, fn){ return pdDb().then(function(db){ if(!db) return null; return new Promise(function(res){ try{ var tx=db.transaction("b",mode), rq=fn(tx.objectStore("b"));
+    tx.oncomplete=function(){ res(rq&&rq.result!==undefined?rq.result:true) }; tx.onerror=tx.onabort=function(){ res(null) } }catch(e){ res(null) } }) }) }
+function pdGet(id){ return pdTx("readonly",function(s){ return s.get(id) }).then(function(r){ return r&&r!==true?r:null }) }
+// the kept draft of this member in this country, or null
+function pdRead(){ if(PREVIEW||!USER||!USER.id) return null;
+  try{ var d=JSON.parse(localStorage.getItem(PD_KEY)||"null"); if(!d||!d.v||d.uid!==USER.id||d.cc!==(COUNTRY||"SY")) return null;
+    if(!d.at||Date.now()-d.at>PD_DAYS*864e5){ pdClear(); return null } return d }catch(e){ return null } }
+function pdClear(){ clearTimeout(PD.t); PD.t=0; try{ localStorage.removeItem(PD_KEY) }catch(e){} pdTx("readwrite",function(s){ return s.clear() }) }
+// is there anything worth keeping? (a form that was only opened is not a draft)
+function pdHas(){ return !!(NEW.pdDirty || (NEW.photos||[]).length || (NEW.videos||[]).length || NEW.lat) }
+// one name per control: its id, or for the radios and the amenity ticks their group and value (the land lists apart)
+function pdKeyOf(e){ if(e.type==="file"||e.id==="pname"||(e.closest&&e.closest(".vpp,.ccpick-drop"))) return "";
+  if(e.classList.contains("amen")){ var g=e.closest(".chkgrid"); return "amen"+(e.closest(".land-c")?"~L":"")+"#"+(g?[].indexOf.call(g.querySelectorAll("input.amen"),e):e.value) }   // by place: the labels change with the language, the order does not
+  if(e.type==="radio"||(e.type==="checkbox"&&!e.id)) return (e.name||String(e.className).split(" ")[0])+(e.closest(".land-c")?"~L":"")+"="+e.value;
+  return e.id?"#"+e.id:"" }
+function pdVals(f){ var v={}; $$("input,select,textarea",f).forEach(function(e){ var k=pdKeyOf(e); if(k) v[k]=(e.type==="radio"||e.type==="checkbox")?e.checked:e.value }); return v }
+function pdSnap(){ var f=$("#postForm"); if(!f||!USER) return null; try{ xpSync("p") }catch(e){}
+  var v=pdVals(f), rp=$("#pRentalPeriod");
+  return {uid:USER.id, cc:COUNTRY||"SY", at:Date.now(), v:v, rp:!!(rp&&rp._picked), xp:NEW.xp||[], agPick:NEW.agPick==null?null:NEW.agPick, tel0:NEW.tel0||null, lat:NEW.lat||null, lng:NEW.lng||null, pcur:NEW.pcur||null,
+    ph:(NEW.photos||[]).map(function(p){ return p._d||"" }).filter(Boolean), vd:(NEW.videos||[]).map(function(x){ return x._d||"" }).filter(Boolean)} }
+function pdSave(leaving){ clearTimeout(PD.t); PD.t=0; if(PREVIEW||(VIEW!=="post"&&leaving!==true)||!USER||NEW.done||NEW.pdBusy||!pdHas()) return; var d=pdSnap(); if(!d) return;
+  try{ localStorage.setItem(PD_KEY, JSON.stringify(d)) }catch(e){}
+  pdGc() }
+function pdSoon(){ if(!PD.t) PD.t=setTimeout(pdSave,700) }
+// a photo {full,thumb,kb} or a video {file,duration,size,poster}: written once, under its own key (o._d). Returns o.
+function pdKeep(kind, o){ if(PREVIEW||!USER||!o) return o; if(!o._d) o._d=kind+Date.now().toString(36)+"-"+(++PD.seq);
+  pdTx("readwrite",function(s){ return s.put(kind==="p" ? {id:o._d, full:o.full, thumb:o.thumb, kb:o.kb} : {id:o._d, file:o.file, duration:o.duration, size:o.size}) }).then(function(){ pdSoon() });
+  if(kind==="v") pdPoster(o); return o }
+function pdPoster(v){ if(v&&v._d) pdTx("readwrite",function(s){ return s.put({id:v._d+":poster", poster:v.poster||null}) }) }
+// files of photos and videos that are no longer in the form go
+function pdGc(){ var keep={}; (NEW.photos||[]).forEach(function(p){ if(p._d) keep[p._d]=1 }); (NEW.videos||[]).forEach(function(x){ if(x._d){ keep[x._d]=1; keep[x._d+":poster"]=1 } });
+  pdTx("readonly",function(s){ return s.getAllKeys() }).then(function(keys){ if(!keys||!keys.filter) return; var drop=keys.filter(function(k){ return !keep[k] });
+    if(drop.length) pdTx("readwrite",function(s){ drop.forEach(function(k){ s.delete(k) }) }) }) }
+if(!window._pdBound){ window._pdBound=true;
+  ["input","change"].forEach(function(ev){ document.addEventListener(ev,function(e){ if(VIEW!=="post"||!e.target||!e.target.closest||!e.target.closest("#postForm")) return;
+    if(e.isTrusted) NEW.pdDirty=true; pdSoon() },true) });
+  document.addEventListener("click",function(e){ if(VIEW==="post"&&e.target&&e.target.closest&&e.target.closest("#postForm")) pdSoon() });
+  document.addEventListener("visibilitychange",function(){ if(document.visibilityState==="hidden") pdSave() });
+  window.addEventListener("pagehide",function(){ pdSave() }) }
+// the question in place of the form: a draft is waiting and the form in memory is still empty
+function pdOffer(){ if(NEW.pdSeen||NEW.done||pdHas()||(SHARED_IN&&!window._sharedDone)) return null; return pdRead() }
+function pdAgo(at){ var s=Math.max(0,Math.round((Date.now()-at)/1000)), n=s<3600?[Math.max(1,Math.round(s/60)),"minute"]:s<86400?[Math.round(s/3600),"hour"]:[Math.round(s/86400),"day"];
+  try{ return new Intl.RelativeTimeFormat(L+"-u-nu-latn",{numeric:"always"}).format(-n[0],n[1]) }catch(e){ try{ return new Date(at).toLocaleString() }catch(x){ return "" } } }
+function pdOfferHtml(d){ var v=d.v||{}, tp=v["#ptype"], m2=parseFloat(v["#pm2"])||0;
+  var bits=[D.TYPES[tp]?D.TYPES[tp][li()]:"", (v["#pg"]&&D.GEO[v["#pg"]])?gN(v["#pg"]):"", m2?esc(String(m2))+" "+t("sqm"):"", (d.ph||[]).length?GX("pdPhotos").replace("{n}",d.ph.length):"", (d.vd||[]).length?GX("pdVideos").replace("{n}",d.vd.length):""].filter(Boolean).join(" · ");
+  return '<div class="crumb"><div class="wrap"><a data-go="home">'+t("home")+'</a><i>›</i>'+t("postH")+'</div></div>'+
+   '<div class="wrap" style="max-width:640px;padding:34px 18px 60px"><div class="done2 pdoffer" id="pdOffer">'+
+   '<b style="font-size:19px">'+GX("pdH")+'</b>'+
+   '<p style="color:var(--grey);font-size:14.5px;margin-top:6px">'+GX("pdP")+'</p>'+(bits?'<div class="pd-sum">'+bits+'</div>':'')+'<div class="pd-when">'+GX("pdWhen").replace("{t}",esc(pdAgo(d.at)))+'</div>'+
+   '<div class="done-acts"><button type="button" class="btn-n" id="pdGo">'+GX("pdGo")+'</button><button type="button" class="gh line" id="pdNew">'+GX("pdNew")+'</button></div></div></div>' }
+// the line under the form's title: «kept automatically», or after a return what came back
+function pdNoteHtml(){ if(PREVIEW) return ""; var n=NEW.pdNote;
+  return '<div class="pdnote'+(n?(n.miss?' warn':' back'):'')+'" id="pdNote" role="status">'+(n ? (n.busy?GX("pdLoading"):n.miss?GX("pdMiss").replace("{n}",n.miss):GX("pdBack")+" "+GX("pdAuto")) : GX("pdAuto"))+'</div>' }
+function pdNote(n){ NEW.pdNote=n; var e=$("#pdNote"); if(e){ var tmp=document.createElement("div"); tmp.innerHTML=pdNoteHtml(); e.replaceWith(tmp.firstChild) } }
+// «continue»: the kept answers go back into a freshly drawn form, then the photos and videos come out of the database
+async function pdContinue(){ var d=pdRead(), N=NEW, go=$("#pdGo"); if(go) go.disabled=true;
+  if(d && USER && USER.account_type==="agency" && MYAGENCY===null){ try{ await loadMyAgency() }catch(e){} }   // its numbers are drawn into the form: wait, so the form is drawn once
+  if(N!==NEW||VIEW!=="post") return;
+  N.pdSeen=true; if(!d){ render(); return }
+  N.pdBusy=true; N.pdDirty=true; N.xp=Array.isArray(d.xp)?d.xp:[]; N.agPick=d.agPick==null?null:d.agPick; if(d.tel0) N.tel0=d.tel0; N.lat=d.lat||null; N.lng=d.lng||null; if(d.pcur) N.pcur=d.pcur;
+  if(d.v["#qfText"]) N.qfText=d.v["#qfText"];
+  var want=(d.ph||[]).length+(d.vd||[]).length; N.pdNote=want?{busy:true}:{}; N.pdApply=d; scrollTo(0,0); render();
+  var miss=0, vs=N.videos||(N.videos=[]);
+  for(var i=0;i<(d.ph||[]).length;i++){ var r=await pdGet(d.ph[i]);
+    if(r&&r.full) N.photos.push({full:r.full, thumb:r.thumb||r.full, preview:blobUrl(r.thumb||r.full), kb:r.kb||Math.round(r.full.size/1024), _d:d.ph[i]}); else miss++ }
+  for(var j=0;j<(d.vd||[]).length;j++){ var q=await pdGet(d.vd[j]), pq=await pdGet(d.vd[j]+":poster"), po=(pq&&pq.poster)||null;
+    if(q&&q.file) vs.push({file:q.file, duration:q.duration, size:q.size, poster:po, preview:po?blobUrl(po):"", _d:d.vd[j]}); else miss++ }
+  N.pdBusy=false; if(N!==NEW) return;
+  if(VIEW==="post"&&$("#postForm")){ paintShots(); repaintVideoPick(); pdNote(miss?{miss:miss}:{}); pdSave() } else N.pdNote=miss?{miss:miss}:{} }
+// a redraw of the page while the form is open (listings arriving late on a slow line, the language button, the agency's numbers
+// coming in) used to wipe the governorate, the area, the landmark and every typed number (measured on the live site 2026-12-18:
+// 7 fields). What is in the form is read before the redraw and written back after it, with the cursor where it was.
+// the value the page itself drew into a control (its starting value), as opposed to what the member put there
+function pdDef(e){ return (e.type==="radio"||e.type==="checkbox")?e.defaultChecked:e.tagName==="SELECT"?[].slice.call(e.options).filter(function(o){ return o.defaultSelected }).map(function(o){ return o.value }).join("|"):e.defaultValue }
+function pdDefs(f){ var o={}; $$("input,select,textarea",f).forEach(function(e){ var k=pdKeyOf(e); if(k) o[k]=pdDef(e) }); return o }
+function pdRedrawKeep(){ var f=$("#postForm"); PD.redo=false; if(!f||!USER||PREVIEW||PD.putting||PD.form!==NEW||NEW.done||NEW.pdApply) return;
+  var rp=$("#pRentalPeriod"), ae=document.activeElement, fo=null, here=VIEW==="post";
+  if(here&&ae&&ae.id&&f.contains(ae)){ fo={id:ae.id}; try{ fo.s=ae.selectionStart; fo.e=ae.selectionEnd }catch(e){} }
+  NEW.pdLast={N:NEW, v:pdVals(f), rp:!!(rp&&rp._picked), fo:fo};
+  if(here) PD.redo=true; else pdSave(true) }   // leaving the page: the draft is written now, not 0.7 s later when the form is gone
+function pdRedrawPut(k){ var f=$("#postForm"); if(!k||k.N!==NEW||VIEW!=="post"||!f) return;
+  // where the page drew a different starting value this time (the agency picked another number, its numbers arrived), that one stays
+  var nd=pdDefs(f), df=PD.df||nd, v={}; Object.keys(k.v).forEach(function(x){ if((x in nd)&&nd[x]===df[x]) v[x]=k.v[x] }); PD.df=nd;
+  PD.putting=true; try{ pdApplyDom({v:v, rp:k.rp}) }catch(e){} PD.putting=false;
+  var fo=k.fo; k.fo=null; if(fo){ var el=document.getElementById(fo.id); if(el&&f.contains(el)){ if(document.activeElement!==el){ try{ el.focus({preventScroll:true}) }catch(e){} } if(fo.s!=null){ try{ el.setSelectionRange(fo.s,fo.e) }catch(e){} } } } }
+// writes a kept snapshot into the drawn form: first what decides which fields exist (deal, type), then the governorate (it
+// fills the areas) and the area, then every other control, then the pieces that follow a value (counters, hints, pickers)
+function pdApplyDom(d){ var f=$("#postForm"), v=(d&&d.v)||{}; if(!f) return;
+  var fire=function(el,ev){ try{ el.dispatchEvent(new Event(ev,{bubbles:true})) }catch(e){} };
+  var has=function(k){ return Object.prototype.hasOwnProperty.call(v,k) };
+  var opt=function(sel,val){ return [].slice.call(sel.options).some(function(o){ return o.value===String(val) }) };
+  $$('input[name=dl]',f).forEach(function(r){ var k=pdKeyOf(r); if(has(k)) r.checked=!!v[k] });
+  var pt=$("#ptype"), pg=$("#pg"), pa=$("#pa");
+  if(pt){ if(has("#ptype")&&opt(pt,v["#ptype"])) pt.value=v["#ptype"]; fire(pt,"change") }
+  if(pg&&has("#pg")&&opt(pg,v["#pg"])){ pg.value=v["#pg"]; fire(pg,"change"); if(pg._combo) pg._combo.sync() }
+  if(pa&&has("#pa")){ pa.value=opt(pa,v["#pa"])&&v["#pa"]!=="__other__"?v["#pa"]:""; if(pa._combo) pa._combo.sync() }
+  var rp0=$("#pRentalPeriod"); if(rp0&&has("#pRentalPeriod")) rp0._picked=(d.rp===undefined)?true:!!d.rp;   // a period the member chose is theirs: the chalet default leaves it
+  $$("input,select,textarea",f).forEach(function(e){ var k=pdKeyOf(e); if(!k||!has(k)||e===pt||e===pg||e===pa||e.name==="dl") return;
+    if(e.type==="radio"||e.type==="checkbox") e.checked=!!v[k]; else if(e.tagName==="SELECT"){ if(opt(e,v[k])) e.value=v[k] } else e.value=v[k] });
+  if($("#pcc")&&has("#pcc")) updateCCPickerZone("pcc");
+  var fl=$("#pfl"), fw=$("#pfltW"); if(fl&&fw) fw.hidden=fl.value!=="multi";
+  var tb=$('input[name=tb2]:checked',f); if(tb) fire(tb,"change");
+  var mv=$("#paMoved"), po=$("#paOther"); if(mv&&po&&po.value){ mv.textContent=GX("areaMoved").replace("{x}",po.value); mv.style.display="" }
+  var pd=$("#pd"); if(pd) fire(pd,"input");
+  var m2=$("#pm2"); if(m2) fire(m2,"input");   // the form's own sync: which blocks show, the price line, what is still missing
+  checkPost() }
 
 var _heroVideoEl = null; // persists across renders — see video() below
 function heroVideoSpeed(){
@@ -9217,6 +9351,7 @@ async function savePost(){
   checkPost(); if(window._postNeed && window._postNeed.length){ NEW.tried=true; checkPost(); postJump(window._postNeed[0]); return }   // a press with a required field missing goes to it
   var val=function(id){var e=$("#"+id);return e?e.value:""};
   var btn=$("#pub"); btn.disabled=true; btn.textContent=t("saving");
+  pdSave(); NEW.pdBusy=true;
   NEW.photoErr=""; NEW.okPhotos=0; NEW.tryPhotos=NEW.photos.length;
 
   try{
@@ -9302,6 +9437,7 @@ async function savePost(){
     // the server takes the poster from the session token and forces status = pending
     var ins = { data: await rpc("bk_post_listing",{p_token:(USER&&USER.token)||null, p_row:row}) };
     var id = ins.data.id;
+    pdClear();
 
     // photos: upload full + thumbnail, then one row each.
     NEW.okPhotos = 0; NEW.tryPhotos = NEW.photos.length;
@@ -9861,6 +9997,7 @@ function render(){
  if(typeof VIEW!=="string" || !VIEW) VIEW=(typeof _lastRenderedView==="string" && _lastRenderedView) || "home";   // 2026-11-15: one bad click must never leave the page unable to draw
  blkSync(); folSync();
  var _ek=(VIEW==="edit")?editKeep():null;
+ pdRedrawKeep();   // the post form: what is typed survives a redraw, and the back button (pdRedrawKeep → wire puts it back)
  var _af=(VIEW==="admin")?admFocusKeep():null;
  var _ak=(VIEW==="admin"&&$(".adm,.adlogin"))?admKeep():null;   // the panel: typed passwords/phone survive a redraw (admKeep)   // the edit page's typed, unsaved values, put back after the redraw
  syncHash();
@@ -12008,6 +12145,8 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   videoReading:{ar:"جارٍ قراءة الفيديو…",en:"Reading the video…"}, videoUploading:{ar:"جارٍ رفع الفيديو… {p}%",en:"Uploading the video… {p}%"}, videoDone:{ar:"تم رفع الفيديو ✓",en:"Video uploaded ✓"},
   upKeep:{ar:"أبقِ الصفحة مفتوحة حتى يكتمل الرفع",en:"Keep this page open until it finishes"}, upNet:{ar:"بانتظار الاتصال… يُكمل تلقائياً من حيث توقف",en:"Waiting for the connection… it continues by itself"}, upFail:{ar:"تعذّر رفع الفيديو",en:"The video could not be uploaded"}, upCancelQ:{ar:"إلغاء رفع الفيديو؟",en:"Cancel the video upload?"}, upCancel:{ar:"إلغاء الرفع",en:"Cancel the upload"}, upHide:{ar:"إخفاء",en:"Dismiss"},
   upBg:{ar:"الفيديو يُرفع الآن في الخلفية ويظهر في الإعلان عند اكتماله. أبقِ الصفحة مفتوحة — إذا انقطع الاتصال يُكمل من حيث توقف.",en:"The video is uploading in the background and appears on the listing when it finishes. Keep this page open — if the connection drops, it continues where it stopped."}, videoBadge:{ar:"فيديو",en:"Video"}, videoWatch:{ar:"شاهد الفيديو",en:"Watch the video"}, videoOff:{ar:"رفع الفيديو غير متاح حالياً.",en:"Video upload is not available right now."}, videoLimit:{ar:"وصلت إلى الحد الأقصى من الفيديوهات لهذا الإعلان.",en:"This listing already has the maximum number of videos."},
+  pdH:{ar:"لديك إعلان لم يكتمل",en:"You have an unfinished listing"}, pdP:{ar:"حفظناه على هذا الجهاز. هل تريد إكماله؟",en:"It was kept on this device. Continue it?"}, pdWhen:{ar:"آخر تعديل {t}",en:"Last change {t}"}, pdGo:{ar:"أكمل الإعلان",en:"Continue the listing"}, pdNew:{ar:"ابدأ إعلاناً جديداً",en:"Start a new listing"}, pdNewQ:{ar:"حذف الإعلان غير المكتمل والبدء من جديد؟",en:"Delete the unfinished listing and start again?"}, pdPhotos:{ar:"الصور: {n}",en:"Photos: {n}"}, pdVideos:{ar:"الفيديو: {n}",en:"Videos: {n}"},
+  pdAuto:{ar:"ما تكتبه يُحفظ تلقائياً على هذا الجهاز حتى تنشر.",en:"What you enter is kept on this device automatically until you publish."}, pdBack:{ar:"استرجعنا إعلانك غير المكتمل.",en:"Your unfinished listing is back."}, pdLoading:{ar:"جارٍ استرجاع الصور والفيديو…",en:"Bringing the photos and videos back…"}, pdMiss:{ar:"تعذّر استرجاع {n} من الصور أو الفيديو — أضفها من جديد.",en:"{n} photos or videos could not be brought back — add them again."},
   videoSetH:{ar:"فيديو الإعلانات",en:"Listing videos"}, videoSetHint:{ar:"يرفع المعلن فيديو قصيراً مع صور إعلانه؛ يظهر في صفحة الإعلان وعلى البطاقة بشارة ▶. الحد الأقصى المسموح به على الخادم لملف واحد هو 100 ميغابايت.",en:"Advertisers can upload a short video with their photos; it appears on the listing page and as a ▶ badge on the card. The server accepts single files up to 100 MB."},
   videoEnabledL:{ar:"السماح للمعلنين برفع فيديو",en:"Allow advertisers to upload a video"}, videoMaxMbL:{ar:"الحد الأقصى للحجم (ميغابايت)",en:"Maximum size (MB)"}, videoMaxSL:{ar:"الحد الأقصى للمدة (ثانية)",en:"Maximum length (seconds)"}, videoMaxNL:{ar:"عدد الفيديوهات لكل إعلان",en:"Videos per listing"},
   desc_contact:{ar:"حسابات التواصل الاجتماعي وأرقام التواصل كما تظهر في أسفل الموقع، مع معاينة حيّة.",en:"Social accounts and contact numbers as they appear in the site footer, with a live preview."},

@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-yF79wQMPsQe5+s02UIU6otJg2aQ4gsnTpqm/AvfKlZg=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-b2Vn+YxpLJathfbE2dmUwGiKvPYftzJSu+RB2urVk0c=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -5848,7 +5848,7 @@ var USER=null, AU={mode:"in",step:1,cc:"",phone:"",name:"",code:"",email:""};   
    blocks browser storage, so there it simply won't persist.        */
 function saveSession(u){ try{ localStorage.setItem("balkoun_user", JSON.stringify(u)) }catch(e){} }
 function loadSession(){ try{ var s=localStorage.getItem("balkoun_user"); return s?JSON.parse(s):null }catch(e){ return null } }
-function clearSession(){ try{ localStorage.removeItem("balkoun_user"); localStorage.removeItem("balkoun_as_admin") }catch(e){} }
+function clearSession(){ try{ localStorage.removeItem("balkoun_user"); localStorage.removeItem("balkoun_as_admin"); localStorage.removeItem("balkoun_as_tok") }catch(e){} }
 // the admin opened the site as a member ("ادخل بحسابه" in the panel): a fixed bar says so and offers the way out
 function asAdminBar(){
   var on=false; try{ on=!!USER && localStorage.getItem("balkoun_as_admin")==="1" }catch(e){}
@@ -13416,7 +13416,17 @@ async function editVideoPick(f){ var m=$("#eVMsg"); if(m) m.style.color="";
 // owner, 2026-10-23: a panel switch makes the price required (site form, edit page and bot); off = «السعر عند التواصل»
 function priceReq(){ return SXb("intake_price_required",false)===true }
 function tabuReq(){ return SXb("intake_tabu_required",true)===true }   // panel «قواعد إضافة الإعلان»; on unless switched off
-function videoCfg(){ return { on: SX("video_enabled",true)!==false, mb: Math.min(100, +SX("video_max_mb",100)||100), s: +SX("video_max_s",90)||90, n: +SX("video_max",1)||1 } }
+// (2026-12-19) the photo and video numbers come in two: one for members, one for admins (never lower than the members' one).
+// An admin is acting when: the signed-in account is an admin, the panel opened this account with «ادخل بحسابه» (the server marked that
+// session), or the panel's own edit form is open. bk_photo_add / bk_admin_photo_add decide the same way on the server.
+function actAdmin(){ try{
+  if(USER&&USER.role==="admin") return true;
+  if(USER&&USER.token&&localStorage.getItem("balkoun_as_admin")==="1"&&localStorage.getItem("balkoun_as_tok")===USER.token) return true;
+  if(typeof VIEW!=="undefined"&&VIEW==="edit"&&typeof EDIT!=="undefined"&&EDIT&&EDIT.isAdmin&&typeof ADM!=="undefined"&&ADM&&ADM.token) return true;
+}catch(e){} return false }
+function limFor(who){ return who==="admin" || (who!=="member" && actAdmin()) }   // who: "member" | "admin" | nothing = whoever is acting now
+function videoCfg(who){ var n=+SX("video_max",1)||1; if(limFor(who)) n=Math.max(n, parseInt(SX("video_max_admin",0),10)||0);
+  return { on: SX("video_enabled",true)!==false, mb: Math.min(100, +SX("video_max_mb",100)||100), s: +SX("video_max_s",90)||90, n: n } }
 function fmtDur(sec){ sec=Math.round(sec||0); return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0") }
 // the sharpest of several frames of a video, as the poster (owner 2026-10-31: «the video's image is mostly blurred — take a later
 // frame»): never the very start (fades, the phone still focusing), candidates at 1 s and at 10–58% of the length, each scored by
@@ -13750,7 +13760,7 @@ function wireVideoPick(){
   if($("#vfile")) $("#vfile").onchange=function(){ var fs=[].slice.call(this.files||[]); this.value=""; postAddVideos(fs) };
 }
 
-function photoMax(){ var n=parseInt(SX("photo_max",20),10); return Math.min(50, Math.max(1, n||20)) }   // photos per listing on the site form and the edit page: panel → Storage → «صور الإعلانات» (extras.photo_max; bk_photo_add checks the same number on the server). The bot has its own setting: intake_max_photos
+function photoMax(who){ var n=parseInt(SX("photo_max",20),10); n=Math.min(50, Math.max(1, n||20)); if(limFor(who)) n=Math.max(n, Math.min(50, parseInt(SX("photo_max_admin",0),10)||0)); return n }   // photos per listing on the site form and the edit page: panel → Storage → «صور الإعلانات» (extras.photo_max; bk_photo_add checks the same number on the server). The bot has its own setting: intake_max_photos
 async function addFiles(list){
   var all=[].slice.call(list), files=all.filter(function(f){ return /^image\//.test(f.type) });
   var room=Math.max(0, photoMax()-NEW.photos.length);
