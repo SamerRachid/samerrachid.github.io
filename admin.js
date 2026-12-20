@@ -111,7 +111,8 @@ var AA_X=[
   ["x.passwords",{ar:"تغيير كلمات مرور الأعضاء",en:"Change member passwords",de:"Passwörter ändern"},null],
   ["x.verify",{ar:"تذاكر التحقق",en:"Verification tickets",de:"Verifizierungen"},{ar:"تأكيد أرقام التسجيل واسترجاع الحسابات",en:"Confirm sign-up numbers and account recovery",de:"Nummern bestätigen"}],
   ["x.block",{ar:"حظر الأعضاء",en:"Block members",de:"Mitglieder sperren"},null],
-  ["x.broadcast",{ar:"رسالة لكل الأعضاء وإرسال الحملات",en:"Message all members and send campaigns",de:"An alle senden"},{ar:"تنبيه جماعي أو حملة واتساب",en:"Mass notification or WhatsApp campaign",de:"Massennachricht"}]];
+  ["x.broadcast",{ar:"رسالة لكل الأعضاء وإرسال الحملات",en:"Message all members and send campaigns",de:"An alle senden"},{ar:"تنبيه جماعي أو حملة واتساب",en:"Mass notification or WhatsApp campaign",de:"Massennachricht"}],
+  ["x.media_limits",{ar:"تغيير حدود الصور والفيديو",en:"Change photo and video limits",de:"Foto- und Video-Grenzen ändern"},{ar:"عدد الصور والفيديوهات لكل إعلان، وحجم الفيديو ومدته (الموقع والتطبيق والبوت)",en:"Photos and videos per listing, video size and length (site, app and bot)",de:"Fotos und Videos je Anzeige, Videogröße und -länge (Website, App, Bot)"}]];
 var AA_PAGE_KEYS=[].concat.apply([],ADM_PAGES.map(function(s){ return s[1].map(function(r){ return r[0] }) }));
 // templates: a starting point; every row can still be changed
 ADM_ROLES={content:["listings.edit","intake.edit","wanted.edit","reports.edit","reviews.edit","photos.edit"],
@@ -851,6 +852,7 @@ function adminView(){
  else if(ADM.tab==="design"){ body = hsStudioHtml("design"); }
  else if(ADM.tab==="audit"){ body=adminAuditBody() }
  else if(ADM.tab==="storage"){
+  var mlOk=can("x.media_limits"), mlDis=mlOk?'':' disabled', mlNote='<div class="hintx" data-mlnote style="margin-top:4px">'+GX("mediaLimNo")+'</div>';   // 2026-12-19: the photo/video limits are the main admin's, or an admin given the switch
   body = adminStorageBody('<div class="blk" style="margin-top:16px"><h3>'+t("storageLimitH")+'</h3><div class="in">'+
     '<div class="hintx" style="margin-bottom:10px">'+t("storageLimitHint")+'</div>'+
     '<div class="fl"><label>'+t("storageLimitL")+'</label>'+
@@ -858,14 +860,20 @@ function adminView(){
     '<button class="ab ok" id="scStorageLimitSave">'+t("save")+'</button>'+
     '<span style="font-size:12.5px;color:var(--ok);margin-inline-start:8px" id="scStorageLimitMsg"></span>'+
    '</div></div>'+
+   '<div class="blk"><h3>'+GX("photoSetH")+'</h3><div class="in">'+
+    '<div class="hintx" style="margin-bottom:10px">'+GX("photoSetHint")+'</div>'+
+    '<div class="row"><div class="fl"><label>'+GX("photoMaxNL")+'</label><input id="scPhotoN" type="number" min="1" max="50" inputmode="numeric" value="'+(typeof photoMax==="function"?photoMax():20)+'"'+mlDis+'></div></div>'+
+    (mlOk?'<button class="ab ok" id="scPhotoSave">'+t("save")+'</button>'+
+    '<span style="font-size:12.5px;color:var(--ok);margin-inline-start:8px" id="scPhotoMsg"></span>':mlNote)+
+   '</div></div>'+
    '<div class="blk"><h3>'+GX("videoSetH")+'</h3><div class="in">'+
     '<div class="hintx" style="margin-bottom:10px">'+GX("videoSetHint")+'</div>'+
-    '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:10px"><input type="checkbox" id="scVideoOn"'+(videoCfg().on?' checked':'')+'>'+GX("videoEnabledL")+'</label>'+
-    '<div class="row"><div class="fl"><label>'+GX("videoMaxMbL")+'</label><input id="scVideoMb" type="number" min="5" max="100" value="'+videoCfg().mb+'"></div>'+
-    '<div class="fl"><label>'+GX("videoMaxSL")+'</label><input id="scVideoS" type="number" min="10" max="600" value="'+videoCfg().s+'"></div>'+
-    '<div class="fl"><label>'+GX("videoMaxNL")+'</label><input id="scVideoN" type="number" min="1" max="5" value="'+videoCfg().n+'"></div></div>'+
-    '<button class="ab ok" id="scVideoSave">'+t("save")+'</button>'+
-    '<span style="font-size:12.5px;color:var(--ok);margin-inline-start:8px" id="scVideoMsg"></span>'+
+    '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:10px"><input type="checkbox" id="scVideoOn"'+(videoCfg().on?' checked':'')+mlDis+'>'+GX("videoEnabledL")+'</label>'+
+    '<div class="row"><div class="fl"><label>'+GX("videoMaxMbL")+'</label><input id="scVideoMb" type="number" min="5" max="100" value="'+videoCfg().mb+'"'+mlDis+'></div>'+
+    '<div class="fl"><label>'+GX("videoMaxSL")+'</label><input id="scVideoS" type="number" min="10" max="600" value="'+videoCfg().s+'"'+mlDis+'></div>'+
+    '<div class="fl"><label>'+GX("videoMaxNL")+'</label><input id="scVideoN" type="number" min="1" max="5" value="'+videoCfg().n+'"'+mlDis+'></div></div>'+
+    (mlOk?'<button class="ab ok" id="scVideoSave">'+t("save")+'</button>'+
+    '<span style="font-size:12.5px;color:var(--ok);margin-inline-start:8px" id="scVideoMsg"></span>':mlNote)+
    '</div></div>'+
    '<div class="blk"><h3>'+GX("priceReqH")+'</h3><div class="in">'+
     '<label style="display:flex;gap:8px;align-items:center;font-size:14px;margin-bottom:8px"><input type="checkbox" id="scPriceReq"'+(priceReq()?' checked':'')+'>'+GX("priceReqL")+'</label>'+
@@ -2519,6 +2527,11 @@ function wireAdmin(){
                 if($("#scVideoSave")) $("#scVideoSave").onclick=function(){
     var mb=Math.min(100, Math.max(5, parseInt(($("#scVideoMb")||{}).value,10)||100)), sec=Math.max(10, parseInt(($("#scVideoS")||{}).value,10)||90), n=Math.max(1, parseInt(($("#scVideoN")||{}).value,10)||1);
     saveSiteContent({extras:{video_enabled:!!($("#scVideoOn")||{}).checked, video_max_mb:mb, video_max_s:sec, video_max:n}},"scVideoMsg",this);
+  };
+  if($("#scPhotoSave")) $("#scPhotoSave").onclick=function(){
+    var n=Math.min(50, Math.max(1, parseInt(($("#scPhotoN")||{}).value,10)||20));
+    if($("#scPhotoN")) $("#scPhotoN").value=n;
+    saveSiteContent({extras:{photo_max:n}},"scPhotoMsg",this);
   };
   if($("#scPriceReqSave")) $("#scPriceReqSave").onclick=function(){
     saveSiteContent({extras:{intake_price_required:!!($("#scPriceReq")||{}).checked, intake_tabu_required:!!($("#scTabuReq")||{}).checked}},"scPriceReqMsg",this);
@@ -5168,7 +5181,8 @@ function adminIntakeBody(mode){
       (nChats?'<div class="hintx" style="margin-top:6px">'+GX("ik_ownerLinked").replace("{n}",nChats)+'</div>':'')+'</div>'+
     '<div class="iktest"><b>'+GX("ik_testH")+'</b><textarea id="ikTestText" data-allow-autofill placeholder="'+esc(GX("ik_testPH"))+'">'+escOnce(ADM.ikTestText||"")+'</textarea><div class="xactions"><button type="button" class="ab" id="ikTestBtn">'+GX("ik_testBtn")+'</button><span class="xmsg" id="ikTestMsg"></span></div>'+(ADM.ikTest?'<pre class="ikpre">'+esc(ADM.ikTest)+'</pre>':'')+'</div>'+
   '</div></div>';
-  var num=function(k,lbl,def,min,max,step){ return '<div class="fl"><label>'+lbl+'</label><input type="number" data-ikc="'+k+'" data-ikt="num" value="'+(cfg[k]!=null?cfg[k]:"")+'" placeholder="'+def+'"'+(min!=null?' min="'+min+'"':'')+(max!=null?' max="'+max+'"':'')+(step?' step="'+step+'"':'')+' data-allow-autofill></div>' };
+  var mlOk=can("x.media_limits"), ML_KEYS={intake_max_photos:1,intake_max_videos:1,intake_video_max_mb:1,intake_video_max_s:1};
+  var num=function(k,lbl,def,min,max,step){ var lock=ML_KEYS[k]&&!mlOk; return '<div class="fl"><label>'+lbl+'</label><input type="number" '+(lock?'disabled data-mllock="'+k+'"':'data-ikc="'+k+'" data-ikt="num"')+' value="'+(cfg[k]!=null?cfg[k]:"")+'" placeholder="'+def+'"'+(min!=null?' min="'+min+'"':'')+(max!=null?' max="'+max+'"':'')+(step?' step="'+step+'"':'')+' data-allow-autofill></div>' };
   var sel=function(k,lbl,opts){ return '<div class="fl"><label>'+lbl+'</label><select data-ikc="'+k+'" data-ikt="str">'+opts.map(function(o){ return '<option value="'+o[0]+'"'+(String(cfg[k]||"")===o[0]?' selected':'')+'>'+o[1]+'</option>' }).join("")+'</select></div>' };
   var txt=function(k,lbl){ return '<div class="fl"><label>'+lbl+'</label><input data-ikc="'+k+'" data-ikt="str" class="ltr" value="'+escOnce(cfg[k]||"")+'" data-allow-autofill></div>' };
   var chk=function(k,lbl){ return '<label class="xcheck"><input type="checkbox" data-ikc="'+k+'" data-ikt="bool"'+(cfg[k]!==false&&cfg[k]!=="false"?' checked':'')+'><span>'+lbl+'</span></label>' };
@@ -5194,7 +5208,7 @@ function adminIntakeBody(mode){
     '<h4 style="margin:18px 0 6px">'+GX("ik_qfH")+'</h4>'+
     '<div class="row"><div class="fl"><div class="chkgrid">'+chk("intake_qf_on",GX("ik_qfOn"))+'</div></div>'+sel("intake_qf_mode",GX("ik_qfMode"),[["free",GX("ik_qfFree")],["ai",GX("ik_qfAi")]])+'</div>'+
     '<div class="hintx">'+GX("ik_qfHint")+'</div>');
-  var tLimits=tabBlk(GX("ikt_limits"),"",
+  var tLimits=tabBlk(GX("ikt_limits"),mlOk?"":GX("mediaLimNo"),
     '<div class="row3">'+num("intake_wait_s",GX("ik_wait"),90,20,900)+num("intake_max_photos",GX("ik_maxPhotos"),12,1,30)+num("intake_daily_limit",GX("ik_daily"),30,1,500)+'</div>'+
     '<div class="row3">'+num("intake_max_videos",GX("ik_maxVideos"),1,0,5)+num("intake_video_max_mb",GX("ik_videoMb"),50,5,100)+num("intake_video_max_s",GX("ik_videoSec"),180,10,600)+'</div><div class="hintx">'+GX("ik_videoHint")+'</div>');
   var wcard=function(title,parts){ return '<div class="ikwcard"><b>'+title+'</b>'+parts+'</div>' };
@@ -5351,6 +5365,10 @@ function ikLogSay(l){ var k=IK_LOG_SAY[l.event]; if(!k) return ""; var dt=l.deta
   var x=GX(k); if(l.event==="admin_cmd") x=x.replace("{c}",dt.cmd||""); if(l.event==="admin_post"||l.event==="published") x=x.replace("{r}",dt.ref||""); if(l.event==="quiet") x=x.replace("{r}",GX(dt.reason==="member"?"ikl_qMember":"ikl_qDirect"));
   return x.replace("{r}","").replace("{c}","") }
 Object.assign(GX_T,{
+  photoSetH:{ar:"صور الإعلانات",en:"Listing photos",de:"Anzeigen-Fotos"},
+  photoSetHint:{ar:"أقصى عدد صور يرفعها المعلن في الإعلان الواحد من الموقع والتطبيق (صفحة النشر وصفحة التعديل). البوت له حدّه الخاص في: البوت ← الحدود.",en:"The most photos an advertiser can add to one listing from the site and the app (post page and edit page). The bot has its own limit under Bot → Limits.",de:"So viele Fotos kann ein Inserent pro Anzeige über Website und App hinzufügen (Seite „Inserieren“ und „Bearbeiten“). Der Bot hat eine eigene Grenze unter Bot → Grenzen."},
+  photoMaxNL:{ar:"عدد الصور لكل إعلان",en:"Photos per listing",de:"Fotos je Anzeige"},
+  mediaLimNo:{ar:"حدود الصور والفيديو يغيّرها المشرف الرئيسي فقط، أو مشرف أُعطي صلاحية «تغيير حدود الصور والفيديو».",en:"Only the main admin changes the photo and video limits, or an admin given the «Change photo and video limits» permission.",de:"Die Foto- und Video-Grenzen ändert nur der Hauptadmin oder ein Admin mit der Berechtigung „Foto- und Video-Grenzen ändern“."},
   ikt_run:{ar:"التشغيل والتدخّل",en:"On/off and takeover",de:"Betrieb und Übernahme"}, ikt_read:{ar:"قراءة الإعلانات",en:"Reading listings",de:"Inserate lesen"},
   ikt_limits:{ar:"الحدود",en:"Limits",de:"Grenzen"}, ikt_welcome:{ar:"رسائل الترحيب",en:"Welcome messages",de:"Willkommensnachrichten"},
   ikt_notify:{ar:"إشعاراتي",en:"My alerts",de:"Meine Hinweise"}, ikt_connT:{ar:"الاتصال والاختبار",en:"Connection and test",de:"Verbindung und Test"},
