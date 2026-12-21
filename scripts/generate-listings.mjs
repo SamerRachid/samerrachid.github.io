@@ -24,6 +24,7 @@ import path from "path";
 import vm from "vm";
 import { renderOgCard, OG_WIDTH, OG_HEIGHT } from "./generate-og.mjs";
 import { countryLangs, forceEnable, frIn, loadFrLabels, addFrLabels } from "./lang.mjs";
+import { curInit, curOn, curUsd, curListing, curUnit, curSchema } from "./cur.mjs";
 
 const SUPABASE_URL = "https://coajrqynjrptujmzjjdh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"; // public anon key — safe, RLS restricts it to live listings
@@ -104,7 +105,7 @@ const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").re
 const money = (v) => v == null ? "" : "$" + Number(v).toLocaleString("en");
 // the listing's own currency, as its seller chose it (owner, 2026-10-23)
 const CUR_LBL = { SYP: { ar: "ل.س", en: "SYP" }, LBP: { ar: "ل.ل", en: "LBP" }, JOD: { ar: "د.أ", en: "JOD" }, TRY: { ar: "ل.ت", en: "TRY" }, EUR: { ar: "€", en: "€" } };
-const moneyL = (l, lang) => (l && l.price_local > 0 && l.price_cur) ? Number(l.price_local).toLocaleString("en") + " " + ((CUR_LBL[l.price_cur] || {})[lang === "ar" ? "ar" : "en"] || l.price_cur) : money(l && l.price_usd);
+const moneyL = (l, lang) => (l && curOn(l) && l.price_usd != null) ? curListing(l, lang) : (l && l.price_local > 0 && l.price_cur) ? Number(l.price_local).toLocaleString("en") + " " + ((CUR_LBL[l.price_cur] || {})[lang === "ar" ? "ar" : "en"] || l.price_cur) : money(l && l.price_usd);
 const PU = { ar: { m2: "للمتر", dunam: "للدونم" }, en: { m2: "per m²", dunam: "per dunam" }, de: { m2: "pro m²", dunam: "pro Dunam" }, fr: { m2: "par m²", dunam: "par dounam" } };
 const PU_TOT = { ar: "الإجمالي ≈", en: "total ≈", de: "gesamt ≈", fr: "total ≈" };
 const POR = { ar: "السعر عند التواصل", en: "Price on request", de: "Preis auf Anfrage", fr: "Prix sur demande" };
@@ -175,7 +176,7 @@ function stubPage(l, photos, ogPath) {
   const W = S.ar, typeLabel = typeAct(l, "ar"), dealLabel = l.deal === "rent" ? W.forRent : W.forSale;
   const sizeTxt = has(l.area_m2) ? `${l.area_m2} ${W.sqm}` : "", areaName = placeNm(l, "ar"), gov = govName(l, "ar");
   const title = `${typeLabel} ${dealLabel} ${sizeTxt} — ${areaName} ${gov} | بلكون`.replace(/\s+/g, " ");
-  const desc = ([`${typeLabel} ${dealLabel} ${W.inPlace([areaName, gov].filter(Boolean).join(W.sep))}`, sizeTxt, has(l.rooms) ? `${l.rooms} ${W.roomsShort}` : "", l.tabu ? tabuName(l.tabu, "ar") : "", money(l.price_usd)].filter(Boolean).join(W.sep) + ".").slice(0, 155);
+  const desc = ([`${typeLabel} ${dealLabel} ${W.inPlace([areaName, gov].filter(Boolean).join(W.sep))}`, sizeTxt, has(l.rooms) ? `${l.rooms} ${W.roomsShort}` : "", l.tabu ? tabuName(l.tabu, "ar") : "", (curOn(l) && l.price_usd != null ? moneyL(l, "ar") : money(l.price_usd))].filter(Boolean).join(W.sep) + ".").slice(0, 155);
   const url = urlFor(l, "ar"), cover = photos[0] || l.cover_url || SITE + "/brand/og-image.png";
   const pages = Object.fromEntries(CUR_LANGS.map((lg) => [lg, urlFor(l, lg).slice(SITE.length)]));   // the slug page per language, as paths
   const shareImg = ogPath || cover, dims = ogPath ? `<meta property="og:image:width" content="${OG_WIDTH}"><meta property="og:image:height" content="${OG_HEIGHT}">` : "";
@@ -223,6 +224,7 @@ function similarFor(l, max) {
   return out;
 }
 const fmtUsd = (v) => "$" + Math.round(v).toLocaleString("en");
+const fmtUsdX = (v, l, lang, mine) => curOn(l) ? (mine ? curListing(l, lang, v) : curUsd(v, lang)) : fmtUsd(v);   // panel model: the site's main currency
 const X = {
   ar: { aboutArea: "عن المنطقة", similar: "إعلانات مشابهة", seeArea: (d, a) => `كل العقارات ${d} في ${a}`, seeGov: (d, g) => `كل العقارات ${d} في محافظة ${g}`,
     count: (d, a, n, g, gn) => `عدد العقارات المعروضة ${d} على بلكون في ${a} الآن: ${n}، وفي محافظة ${g} كلها: ${gn}.`,
@@ -280,9 +282,9 @@ function summaryLine(l, lang, typeLabel, dealLabel, place, tabuLabel) {
   if (tabuLabel && l.deal !== "rent") bits.push(Z.deed(esc(tabuLabel)));
   // a sale priced per m² / per dunam (2026-11-08): «170$ للمتر (الإجمالي ≈ 102,000$)»
   if (has(l.price_usd) && l.deal !== "rent" && (l.price_unit === "m2" || l.price_unit === "dunam") && Number(l.price_unit_value) > 0) {
-    const uv = (l.price_local > 0 && l.price_cur) ? Number(l.price_unit_value).toLocaleString("en") + " " + ((CUR_LBL[l.price_cur] || {})[lang === "ar" ? "ar" : "en"] || l.price_cur) : money(l.price_unit_value);
+    const uv = curOn(l) ? curUnit(l, lang) : (l.price_local > 0 && l.price_cur) ? Number(l.price_unit_value).toLocaleString("en") + " " + ((CUR_LBL[l.price_cur] || {})[lang === "ar" ? "ar" : "en"] || l.price_cur) : money(l.price_unit_value);
     bits.push(Z.price(`${ltr(uv)} ${PU[lang] ? PU[lang][l.price_unit] : PU.en[l.price_unit]} (${PU_TOT[lang] || PU_TOT.en} ${ltr(moneyL(l, lang))})`));
-  } else if (has(l.price_usd)) { bits.push(Z.price(ltr(moneyL(l, lang)))); const v = ppm(l); if (v && l.deal !== "rent") bits.push(Z.ppm(ltr(fmtUsd(v)))); }
+  } else if (has(l.price_usd)) { bits.push(Z.price(ltr(moneyL(l, lang)))); const v = ppm(l); if (v && l.deal !== "rent") bits.push(Z.ppm(ltr(fmtUsdX(v, l, lang, 1)))); }
   if (l.by_owner) bits.push(Z.owner);
   if (l.price_negotiable) bits.push(Z.neg);
   const sep = lang === "ar" ? "، " : ", ", head = `${esc(typeLabel)} ${esc(dealLabel)}${place ? " " + esc(W.inPlace(place)) : ""}`;
@@ -300,10 +302,10 @@ function areaSection(l, lang, typeLabel, dealLabel, areaName, gov) {
   const m = marketFor(l);
   if (m) {
     const sc = m.scope === "area" && areaName ? esc(areaName) : esc(Z.inGov(gov));
-    if (l.deal === "rent") ps.push(Z.rentLine(esc(typeLabel), sc, ltr(fmtUsd(m.med)), Z.perP[l.rental_period] || "", ltr(m.n)));
-    else ps.push(Z.ppmLine(esc(typeLabel), esc(dealLabel), sc, ltr(fmtUsd(m.med)), ltr(m.n)));
+    if (l.deal === "rent") ps.push(Z.rentLine(esc(typeLabel), sc, ltr(fmtUsdX(m.med, l, lang)), Z.perP[l.rental_period] || "", ltr(m.n)));
+    else ps.push(Z.ppmLine(esc(typeLabel), esc(dealLabel), sc, ltr(fmtUsdX(m.med, l, lang)), ltr(m.n)));
     if (m.mine) {
-      const pct = Math.round((m.mine / m.med - 1) * 100), mv = ltr(fmtUsd(m.mine) + (l.deal === "rent" ? "" : " " + Z.perM2));
+      const pct = Math.round((m.mine / m.med - 1) * 100), mv = ltr(fmtUsdX(m.mine, l, lang, 1) + (l.deal === "rent" ? "" : " " + Z.perM2));
       ps.push(Math.abs(pct) < 5 ? Z.mineNear(mv) : pct > 0 ? Z.mineAbove(mv, ltr(pct)) : Z.mineBelow(mv, ltr(-pct)));
     }
   }
@@ -395,7 +397,7 @@ function renderPage(l, photos, lang, ogPath) {
     "datePosted": l.created_at, "identifier": refCode, ...(allPhotos.length ? { "image": allPhotos } : {}),
     // schema.org's Offer.price must be a number when present; a price-on-request listing (price_usd null) used
     // to emit "price":null, which fails structured-data validation — omit the key entirely instead
-    "offers": { "@type": "Offer", ...(has(l.price_usd) ? { "price": l.price_usd } : {}), "priceCurrency": "USD", "availability": "https://schema.org/InStock", "url": url },
+    "offers": { "@type": "Offer", ...(has(l.price_usd) ? { "price": curOn(l) ? curSchema(l).price : l.price_usd } : {}), "priceCurrency": curOn(l) ? curSchema(l).priceCurrency : "USD", "availability": "https://schema.org/InStock", "url": url },
     "address": { "@type": "PostalAddress", "addressLocality": areaName || gov, "addressRegion": gov, "addressCountry": CUR_CN.code },
     ...(has(l.lat) && has(l.lng) ? { "geo": { "@type": "GeoCoordinates", "latitude": l.lat, "longitude": l.lng } } : {}),
     ...(has(l.area_m2) ? { "floorSize": { "@type": "QuantitativeValue", "value": l.area_m2, "unitCode": "MTK" } } : {}),
@@ -562,7 +564,7 @@ async function main() {
   console.log(`Found ${listings.length} live listing(s).`);
   indexListings(listings);
   // the admin's live property-type list (renames + types added from the admin) on top of the page's built-in table
-  try { const ex = (await sb("site_content?select=extras&id=eq.1&limit=1"))[0]; mergePropertyTypes((ex && ex.extras && ex.extras.property_types) || null); }
+  try { const ex = (await sb("site_content?select=extras,syp_rate&id=eq.1&limit=1"))[0]; curInit(ex); mergePropertyTypes((ex && ex.extras && ex.extras.property_types) || null); }
   catch (e) { console.warn("property types unreadable, built-ins only:", e.message); }
   let countries = [];
   try { countries = await sb("countries?select=code,name_ar,name_en,name_de,name_fr,enabled,is_default,languages&order=sort_order.asc"); if (!Array.isArray(countries) || !countries.length) throw new Error("empty list"); }

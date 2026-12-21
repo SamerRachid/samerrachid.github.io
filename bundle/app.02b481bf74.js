@@ -418,6 +418,7 @@ function localCur(){ var c=countryOf(COUNTRY); var l=((c&&c.currencies)||["USD",
    the header switch; closing the sheet without choosing keeps the country's default and is not asked again. Not for a member (the
    account carries the choice), a robot, a preview or the admin panel, and never over the opening curtain or an open window. ── */
 function curAskDue(){ try{
+    if(curPanel()) return false;   // one money for everybody: nothing to ask
     if(!SXb("cur_ask_on",false)) return false;   // the panel's switch (Settings → «سؤال العملة»); off: prices stay in the country's first currency (US dollars) unless the member's account says otherwise
     if(IS_BOT||PREVIEW||USER||VIEW==="admin"||document.getElementById("curAsk")) return false;
     var c=countryOf(COUNTRY), list=(c&&c.currencies)||[]; if(list.length<2||list.indexOf("USD")<0) return false;
@@ -436,9 +437,89 @@ function curAsk(tries){ if(!curAskDue()) return;
 // a price typed in the local currency, as the USD the filter keeps: not rounded to whole dollars, which turned 1,500 ل.س into
 // $0 (no filter) and 15,000 into $1 (shown as 13,500) — owner, 2026-10-27
 function usdFromLocal(v,rate){ return rate>0 ? Math.round(v/rate*1e4)/1e4 : v }
-function curRate(cur){ cur=cur||CUR; if(cur==="USD") return 1; if(COUNTRY==="SY") return SITE.syp_rate || CONFIG.rate; var c=countryOf(COUNTRY); var r=c&&c.rates&&+c.rates[cur]; return r>0 ? r : (SITE.syp_rate || CONFIG.rate) }
-var CUR_LABEL={SYP:["ل.س","SYP"],LBP:["ل.ل","LBP"],JOD:["د.أ","JOD"],TRY:["₺","TRY"],EUR:["€","€"],EGP:["ج.م","EGP"],IQD:["د.ع","IQD"],SAR:["ر.س","SAR"],AED:["د.إ","AED"],QAR:["ر.ق","QAR"],BHD:["د.ب","BHD"],OMR:["ر.ع","OMR"],KWD:["د.ك","KWD"],DZD:["د.ج","DZD"],MAD:["د.م.","MAD"],TND:["د.ت","TND"],LYD:["د.ل","LYD"],ILS:["₪","ILS"],YER:["ر.ي","YER"],SDG:["ج.س","SDG"],MRU:["أوقية","MRU"],SOS:["ش.ص","SOS"],DJF:["ف.ج","DJF"],KMF:["ف.ق","KMF"]};
-function curLabel(cur,lang){ cur=cur||CUR; if(cur==="USD") return "$"; var o=CUR_LABEL[cur]; return o ? (lang==="ar"?o[0]:o[1]) : cur }
+/* ═══ currency display model (owner 2026-12-20): the panel decides which money the whole site shows prices in.
+   cur_model "classic" (the default) = every listing in the currency its seller typed, as before.
+   cur_model "panel" (Syria only) = one main currency for everybody (cur_main: SYN new lira · SYP old lira · USD) and the
+   chosen others in a small line under it (cur_show). SYN = the new Syrian lira = old ÷ 100.
+   site_content.syp_rate stays OLD lira for 1 USD (the panel shows and edits it as new lira). ═══ */
+function curPanel(){ try{ return COUNTRY==="SY" && SX("cur_model","classic")==="panel" }catch(e){ return false } }
+function curMainC(){ var m=String(SX("cur_main","SYN")||"").toUpperCase(); return (m==="SYN"||m==="SYP"||m==="USD")?m:"SYN" }
+function curSubs(){ var a=SX("cur_show",["SYP"]); if(typeof a==="string"){ try{ a=JSON.parse(a) }catch(e){ a=a.split(",") } } if(!Array.isArray(a)) a=[];
+  var m=curMainC(), out=[]; a.forEach(function(c){ c=String(c||"").trim().toUpperCase(); if((c==="SYN"||c==="SYP"||c==="USD")&&c!==m&&out.indexOf(c)<0) out.push(c) }); return out }
+function curShown(c){ return curMainC()===c || curSubs().indexOf(c)>-1 }
+// an amount from one currency to another: lira ↔ lira is exact (two zeros), anything else goes through the dollar at today's rate
+function curConv(v,from,to){ v=+v||0; from=from||"USD"; to=to||"USD"; if(from===to) return v; if(from==="SYN"&&to==="SYP") return v*100; if(from==="SYP"&&to==="SYN") return v/100;
+  var rf=from==="USD"?1:curRate(from), usd=rf>0?v/rf:v; return to==="USD"?usd:usd*curRate(to) }
+// Arabic page: «12,325,000 ل.س» reads number first then the unit to its left, also inside the left-to-right price boxes
+function curDir(str){ try{ return rtlNow() ? "\u2067"+str+"\u2069" : str }catch(e){ return str } }
+// a square ad is narrow: a price with a currency word («36,250,000 ل.س») is fitted to the square's width, the word smaller than the number.
+// --pc = how many digit-widths the price takes; up to 13 all squares share one size, a longer price shrinks alone. A plain «$340,000» stays as it was.
+function adPriceHtml(str){ var raw=String(str==null?"":str), p=curPlain(raw), m=p.match(/^([\d.,]+)\s+(\D.*)$/);
+  if(!m) return '<span class="adslot-price ltr fit usd" style="--pc:'+Math.max(10,p.length)+'">'+esc(raw)+'</span>';   // «$340,000» keeps its size; only a very long one shrinks to fit
+  var pc=Math.max(13, m[1].length+1+Math.ceil(m[2].length*.66));
+  return '<span class="adslot-price ltr fit" style="--pc:'+pc+'"><span dir="'+(raw!==p?"rtl":"ltr")+'">'+esc(m[1])+'<i>'+esc(m[2])+'</i></span></span>' }
+function curPlain(str){ return String(str==null?"":str).replace(/[\u2066-\u2069]/g,"") }
+function curShortN(n){ n=Math.round(+n||0); return n>=1e9?(Math.round(n/1e7)/100).toString()+"B":n>=1e6?(Math.round(n/1e5)/10).toString().replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1000)+"K":n.toLocaleString("en") }
+function curFmt(v,cur,short){ var n=Math.round(+v||0); cur=cur||"USD"; var num=short?curShortN(n):n.toLocaleString("en"); if(cur==="USD") return "$"+num; return curDir(num+" "+curLabel(cur,L)) }
+// a long figure in words: 1,232,500,000 → «1.23 مليار ليرة قديمة»
+function curWords(v,cur){ var n=Math.round(+v||0), lab=curLabel(cur,L); if(!(n>=1e6)) return n.toLocaleString("en")+" "+lab;
+  var m=Math.round(n/1e5)/10, b=m>=1000, num=b?Math.round(n/1e7)/100:m; return num.toLocaleString("en",{maximumFractionDigits:2})+" "+GX(b?"mwB":"mwM")+" "+lab }
+function curNice(n){ n=+n||0; if(!(n>=1000)) return Math.round(n); var p=Math.pow(10,Math.floor(Math.log10(n))-2); return Math.round(n/p)*p }   // 499,963 → 500,000
+// a dollar figure that belongs to listing x (its price, old price, deposit, price per m²) in another currency: by the listing's
+// own typed figure when it has one (exact), else by today's rate
+function xVal(v,x,cur){ v=+v||0; if(x&&x.pl>0&&x.pcur&&+x.p>0) return v/(+x.p)*curConv(x.pl,x.pcur,cur); return curConv(v,"USD",cur) }
+function xMoney(v,x,short,nice){ if(v==null||v===""||isNaN(+v)) return ""; if(!curPanel()) return short?moneyShortIn(v,lcur(x)):moneyIn(v,lcur(x));
+  var mc=curMainC(), n=xVal(v,x,mc); return curFmt(nice&&mc!=="USD"?curNice(n):n,mc,short) }
+// a dollar amount that belongs to no listing (area averages, projects, our own service prices)
+function usdTxt(v){ if(curPanel()&&curMainC()!=="USD"&&v!==""&&v!=null&&!isNaN(+v)){ var mc=curMainC(); return curFmt(curConv(+v,"USD",mc),mc) } return "$"+Number(v).toLocaleString("en") }
+// the small line under a price: the same price in the other currencies the panel switched on
+function curSubsHtml(x){ if(!x||x.p==null||!(+x.p>0)) return ""; var from=lcur(x), unit=puOn(x), mc=curMainC(), est=false;
+  var parts=curSubs().map(function(c){ var v=unit?curConv(x.puv,from,c):xVal(x.p,x,c); if(!(v>0)) return "";
+    var cross=(c==="USD")!==(mc==="USD"), mark=cross&&!est; if(cross) est=true;
+    var txt=c==="USD" ? "$"+Math.round(v).toLocaleString("en") : curWords(v,c);
+    return '<span class="pc-i"'+(c==="USD"?' dir="ltr"':'')+'>'+(mark?"≈ ":"")+esc(txt)+'</span>' }).filter(Boolean);
+  return parts.length ? '<span class="pconv pcsub" dir="'+(rtlNow()?"rtl":"ltr")+'">'+parts.join('<i class="pc-dot"> · </i>')+'</span>' : "" }
+var CURX={
+  optNew:{ar:"ليرة سورية جديدة",en:"New Syrian pound",de:"Neues syrisches Pfund",fr:"Nouvelle livre syrienne"},
+  optOld:{ar:"ليرة قديمة",en:"Old Syrian pound",de:"Altes syrisches Pfund",fr:"Ancienne livre syrienne"},
+  optUsd:{ar:"دولار أمريكي ($)",en:"US dollar ($)",de:"US-Dollar ($)",fr:"Dollar US ($)"},
+  noteNew:{ar:"السعر بالليرة الجديدة (احذف صفرين من السعر القديم).",en:"Price in NEW Syrian pounds (drop two zeros from the old figure).",de:"Preis in NEUEN syrischen Pfund (zwei Nullen vom alten Betrag streichen).",fr:"Prix en NOUVELLES livres syriennes (retirez deux zéros de l'ancien montant)."},
+  noteOld:{ar:"هذا السعر بالليرة القديمة. الموقع يعرضه بالليرة الجديدة.",en:"This price is in old pounds. The site shows it in new pounds.",de:"Dieser Preis ist in alten Pfund. Die Seite zeigt ihn in neuen Pfund.",fr:"Ce prix est en anciennes livres. Le site l'affiche en nouvelles livres."},
+  usdOnly:{ar:"سيظهر السعر على الموقع بالليرة السورية فقط، محسوباً بسعر صرف اليوم.",en:"The site will show this price in Syrian pounds only, at today's rate.",de:"Die Seite zeigt diesen Preis nur in syrischen Pfund, zum Tageskurs.",fr:"Le site affichera ce prix en livres syriennes uniquement, au taux du jour."},
+  usdSmall:{ar:"سيظهر السعر على الموقع بالليرة السورية، والدولار بخط صغير تحته.",en:"The site shows this price in Syrian pounds, with the dollar figure in small print under it.",de:"Die Seite zeigt den Preis in syrischen Pfund, den Dollarbetrag klein darunter.",fr:"Le site affiche ce prix en livres syriennes, le montant en dollars en petit dessous."},
+  oldWarn:{ar:"الرقم كبير جداً — هل كتبته بالليرة القديمة؟ اكتب السعر بالليرة الجديدة (احذف صفرين).",en:"Very high — did you type it in old pounds? Enter the price in new pounds (drop two zeros).",de:"Sehr hoch — in alten Pfund eingegeben? Bitte in neuen Pfund (zwei Nullen weniger).",fr:"Très élevé — saisi en anciennes livres ? Indiquez le prix en nouvelles livres (deux zéros de moins)."},
+  toLira:{ar:"حوّل سعرك لليرة",en:"Set your price in pounds",de:"Preis in Pfund festlegen",fr:"Fixer votre prix en livres"},
+  toLiraHint:{ar:"سعرك كان بالدولار، وحسبناه لك بالليرة الجديدة على سعر اليوم. عدّل الرقم إذا أردت ثم اضغط «حفظ»، فيثبت سعرك ولا يتغيّر مع سعر الصرف.",en:"Your price was in dollars; we worked it out in new pounds at today's rate. Change the figure if you like, then save: your price stays fixed and no longer moves with the rate.",de:"Ihr Preis war in Dollar; wir haben ihn zum Tageskurs in neue Pfund umgerechnet. Betrag bei Bedarf ändern und speichern: der Preis bleibt dann fest.",fr:"Votre prix était en dollars ; nous l'avons calculé en nouvelles livres au taux du jour. Modifiez le montant si besoin puis enregistrez : le prix reste fixe."},
+  depCur:{ar:"بعملة السعر",en:"in the price currency",de:"in der Preiswährung",fr:"dans la devise du prix"},
+  inNew:{ar:"بالليرة السورية",en:"in Syrian pounds",de:"in syrischen Pfund",fr:"en livres syriennes"},
+  inOld:{ar:"بالليرة السورية القديمة",en:"in old Syrian pounds",de:"in alten syrischen Pfund",fr:"en anciennes livres syriennes"},
+  minMsg:{ar:"السعر أقل من الحد الأدنى ({min}) — اكتب السعر الحقيقي",en:"The price is below the minimum ({min}) — enter the real price",de:"Der Preis liegt unter dem Minimum ({min}) — bitte den echten Preis eingeben",fr:"Le prix est inférieur au minimum ({min}) — saisissez le vrai prix"}
+};
+function cx(k){ var o=CURX[k]||{}; return o[L]||o.en||"" }
+function curOptText(c){ if(curPanel()){ if(c==="SYN") return cx("optNew"); if(c==="SYP") return cx("optOld"); if(c==="USD") return cx("optUsd") } return c+" "+curLabel(c,L) }
+// the line under the price box of the post / edit form: which money the figure is in, and what the site will do with it
+function curNoteText(cur){ if(!curPanel()) return ""; cur=String(cur||"").toUpperCase(); if(cur==="SYN") return cx("noteNew"); if(cur==="SYP") return cx("noteOld");
+  if(cur==="USD") return curMainC()==="USD" ? "" : curSubs().indexOf("USD")>-1 ? cx("usdSmall") : cx("usdOnly"); return "" }
+// a listing its seller priced in dollars (no lira figure of its own): in the panel model its lira price follows the rate
+function usdPriced(x){ return !!x && !(x.pl>0&&x.pcur) && +x.p>0 }
+function usdFollows(x){ return curPanel() && curMainC()!=="USD" && usdPriced(x) }
+// the edit page opened from «حوّل سعرك لليرة»: the form starts in new lira at today's rate
+function editToLira(x){ return !!(EDIT && EDIT.toLira && usdFollows(x)) }
+// the edit page's currency selector: the note under the price follows it, and an untouched deposit is shown in the new currency
+function editCurSync(){ var sel=document.getElementById("ecur"); if(!sel||!curPanel()) return; var cur=String(sel.value||"USD").toUpperCase(); curNoteSync("eCurNote",cur);
+  var d=document.getElementById("eDep"); if(d && d.dataset.usd && d.value===d.dataset.shown && d.dataset.cur!==cur){ var nv=String(curNice(curConv(+d.dataset.usd,"USD",cur))); d.value=nv; d.dataset.shown=nv; d.dataset.cur=cur } }
+function curNoteHtml(id,cur){ if(!curPanel()) return ""; var tx=curNoteText(cur); return '<div class="curnote" id="'+id+'"'+(tx?'':' hidden')+'>'+esc(tx)+'</div>' }
+function curNoteSync(id,cur){ var el=document.getElementById(id); if(!el) return; var tx=curNoteText(cur); el.textContent=tx; el.hidden=!tx }
+// the price-too-low message with the minimum in the money the form is in
+function curMinMsg(isRent,cur){ var min=PRICE_MIN[isRent?"rent":"sale"]; if(!curPanel()) return GX("priceMinMsg").replace("{min}",min);
+  cur=String(cur||"USD").toUpperCase(); return cx("minMsg").replace("{min}",curPlain(curFmt(curNice(curConv(min,"USD",cur)),cur))) }
+// the model owns the visitor's currency: one money for everybody while it is on
+function curForce(){ try{ if(curPanel()){ var m=curMainC(); if(CUR!==m) CUR=m } else if(CUR==="SYN"){ CUR=detectCurrency() } }catch(e){} }
+function curRate(cur){ cur=cur||CUR; if(cur==="USD") return 1; if(cur==="SYN") return (+SITE.syp_rate || +CONFIG.rate)/100; if(COUNTRY==="SY") return SITE.syp_rate || CONFIG.rate; var c=countryOf(COUNTRY); var r=c&&c.rates&&+c.rates[cur]; return r>0 ? r : (SITE.syp_rate || CONFIG.rate) }
+var CUR_LABEL={SYN:["ل.س جديدة","SYP (new)"],SYP:["ل.س","SYP"],LBP:["ل.ل","LBP"],JOD:["د.أ","JOD"],TRY:["₺","TRY"],EUR:["€","€"],EGP:["ج.م","EGP"],IQD:["د.ع","IQD"],SAR:["ر.س","SAR"],AED:["د.إ","AED"],QAR:["ر.ق","QAR"],BHD:["د.ب","BHD"],OMR:["ر.ع","OMR"],KWD:["د.ك","KWD"],DZD:["د.ج","DZD"],MAD:["د.م.","MAD"],TND:["د.ت","TND"],LYD:["د.ل","LYD"],ILS:["₪","ILS"],YER:["ر.ي","YER"],SDG:["ج.س","SDG"],MRU:["أوقية","MRU"],SOS:["ش.ص","SOS"],DJF:["ف.ج","DJF"],KMF:["ف.ق","KMF"]};
+function curLabel(cur,lang){ cur=cur||CUR; if(cur==="USD") return "$";
+  if((cur==="SYN"||cur==="SYP")&&curPanel()){ var ar=lang==="ar"; if(cur==="SYN") return curMainC()==="SYP"?(ar?"ل.س جديدة":"new SYP"):(ar?"ل.س":"SYP"); return ar?"ليرة قديمة":"old SYP" }
+  var o=CUR_LABEL[cur]; return o ? (lang==="ar"?o[0]:o[1]) : cur }
 function phoneCC(){ var c=countryOf(COUNTRY); return String((c&&c.phone_code)||"+963").replace(/\D/g,"")||"963" }
 function strongDeed(code){ if(COUNTRY==="SY") return code==="green"; var c=countryOf(COUNTRY); var d=c&&(c.deeds||[]).filter(function(d){ return d.code===code })[0]; return !!(d&&d.strong) }
 var D_TABU_SY=D.TABU, D_COND_SY=D.COND, D_TYPES_SY=D.TYPES;
@@ -601,7 +682,7 @@ var USER=null, AU={mode:"in",step:1,cc:"",phone:"",name:"",code:"",email:""};   
    blocks browser storage, so there it simply won't persist.        */
 function saveSession(u){ try{ localStorage.setItem("balkoun_user", JSON.stringify(u)) }catch(e){} }
 function loadSession(){ try{ var s=localStorage.getItem("balkoun_user"); return s?JSON.parse(s):null }catch(e){ return null } }
-function clearSession(){ try{ localStorage.removeItem("balkoun_user"); localStorage.removeItem("balkoun_as_admin") }catch(e){} }
+function clearSession(){ try{ localStorage.removeItem("balkoun_user"); localStorage.removeItem("balkoun_as_admin"); localStorage.removeItem("balkoun_as_tok") }catch(e){} }
 // the admin opened the site as a member ("ادخل بحسابه" in the panel): a fixed bar says so and offers the way out
 function asAdminBar(){
   var on=false; try{ on=!!USER && localStorage.getItem("balkoun_as_admin")==="1" }catch(e){}
@@ -735,19 +816,21 @@ function periodLbl(p){ return p==="quarterly"||p==="semiannual" ? GX("period_"+p
 function rentPeriodOpts(sel,hotel){ return RENT_PERIODS.filter(function(p){ return hotel || (p!=="weekly"&&p!=="daily") || p===sel }).map(function(p){ return '<option value="'+p+'"'+(p===sel?" selected":"")+'>'+periodLbl(p)+'</option>' }).join("") }
 // a sale priced per m² / per dunam (owner, 2026-11-08): the figure the seller gave, in the listing's currency
 function puOn(x){ return !!(x && x.pu && x.puv>0 && x.d!=="rent" && +x.p>0) }
-function puMoney(x){ return (x.pl>0&&x.pcur) ? Number(x.puv).toLocaleString("en")+" "+curLabel(x.pcur,L) : "$"+Number(x.puv).toLocaleString("en") }
-function puTotal(x,short){ return GX("pu_total").replace("{p}",'<span class="ltr">'+(short?moneyShortIn(x.p,lcur(x)):money(x.p,x))+'</span>') }
+function puMoney(x){ if(curPanel()){ var mc=curMainC(); return curFmt(curConv(x.puv,lcur(x),mc),mc) } return (x.pl>0&&x.pcur) ? Number(x.puv).toLocaleString("en")+" "+curLabel(x.pcur,L) : "$"+Number(x.puv).toLocaleString("en") }
+function puTotal(x,short){ return GX("pu_total").replace("{p}",'<span class="ltr">'+(short?xMoney(x.p,x,1):money(x.p,x))+'</span>') }
 function priceBlock(x,big){
   if(puOn(x)) return '<span class="ltr">'+puMoney(x)+'</span> <span class="pu-l">'+GX(x.pu==="m2"?"pu_m2":"pu_dunam")+'</span>';
   var cut = x.orig && x.orig > x.p;
   var pct = cut ? Math.round((1 - x.p/x.orig)*100) : 0;
+  if(cut && pct < 1) cut = false;   // a rounding-sized difference (a price re-typed in another currency) is not a price cut
   return '<span class="ltr">'+money(x.p,x)+'</span>'+(big?'':priceConv(x))+
-   (cut ? ' <span class="wasprice ltr">'+moneyIn(x.orig,lcur(x))+'</span>'+
+   (cut ? ' <span class="wasprice ltr">'+xMoney(x.orig,x)+'</span>'+
           (SX("price_cut_pct_on",true)!==false ? '<span class="cutbadge">↓ '+pct+'%</span>' : '') : '');
 }
 var money=function(v,x){ if(v==null||v===""||isNaN(+v)) return GX("priceOnRequest");   // no price on the listing → "السعر عند التواصل"
   // a listing shows in the currency its seller chose for it (owner, 2026-10-23: 200,000,000 ل.س was shown as $14,815):
   // the amount typed, never converted; a listing priced in dollars stays in dollars
+  if(curPanel()){ var mc=curMainC(); return x ? curFmt(xVal(v,x,mc),mc) : curFmt(curConv(v,"USD",mc),mc) }   // panel model: one main currency for everybody
   if(x){ if(x.pl>0&&x.pcur) return Number(x.pl).toLocaleString("en")+" "+curLabel(x.pcur,L); return "$"+Number(v).toLocaleString("en") }
   return CUR==="USD"?"$"+Number(v).toLocaleString("en")
   :(v*(curRate())).toLocaleString("en")+" "+curLabel(CUR,L)};
@@ -757,7 +840,7 @@ function lcur(x){ return (x&&x.pl>0&&x.pcur) ? x.pcur : "USD" }
 function moneyShortIn(v,cur){ if(!cur||cur==="USD") return moneyIn(v,cur); var n=Math.round(+v*curRate(cur)); var sh=n>=1e6?(Math.round(n/1e5)/10).toString().replace(/\.0$/,"")+"M":n>=1e4?Math.round(n/1000)+"K":n.toLocaleString("en"); return sh+" "+curLabel(cur,L) }
 function moneyIn(v,cur){ if(v==null||v===""||isNaN(+v)) return ""; if(!cur||cur==="USD") return "$"+Math.round(+v).toLocaleString("en"); return Math.round(+v*curRate(cur)).toLocaleString("en")+" "+curLabel(cur,L) }
 // small print under a price: the same price in the visitor's chosen currency, when the listing is in another one
-function priceConv(x){ if(!x||x.p==null||!(+x.p>0)||lcur(x)===CUR) return ""; var w=moneyWords(x.p); return '<span class="pconv ltr'+(w&&L==="ar"?' pw':'')+'">≈ '+(w||money(x.p))+'</span>' }
+function priceConv(x){ if(curPanel()) return curSubsHtml(x); if(!x||x.p==null||!(+x.p>0)||lcur(x)===CUR) return ""; var w=moneyWords(x.p); return '<span class="pconv ltr'+(w&&L==="ar"?' pw':'')+'">≈ '+(w||money(x.p))+'</span>' }
 // a long local figure in words for that «≈» line (owner 2026-11-11): 7,087,500,000 ل.س → 7.09 مليار ل.س, 270,000,000 → 270 مليون.
 // Only this converted estimate is shortened: a price its seller typed in local money stays to the last digit (money(v,x)).
 function moneyWords(v){ if(CUR==="USD"||v==null||isNaN(+v)) return ""; var n=Math.round(+v*curRate()); if(!(n>=1e6)) return "";
@@ -1000,7 +1083,7 @@ function mdrawer(){
   var en=countryList().filter(function(c){ return c.enabled });
   var countries = en.length>1 ? '<div class="mm-seg">'+en.map(function(x){ return '<a class="'+(x.code===COUNTRY?'on':'')+'" data-cpick="'+x.code+'">'+flagSvg(x.code)+esc(countryName(x))+'</a>' }).join("")+'</div>' : '';
   var langs = '<div class="mm-seg">'+langKeys().map(function(k){ return '<a class="'+(k===L?'on':'')+'" data-langpick="'+k+'"><span class="langflag">'+(LANG_FLAGS[k]||"")+'</span>'+D.I18N[k].name+'</a>' }).join("")+'</div>';
-  var curs = '<div class="mm-seg">'+["USD",localCur()].map(function(c){ return '<a class="'+(c===CUR?'on':'')+'" data-mdcur="'+c+'">'+(c==="USD"?"$ USD":curLabel(c,"ar")+" "+c)+'</a>' }).join("")+'</div>';
+  var curs = curPanel() ? '' : '<div class="mm-seg">'+["USD",localCur()].map(function(c){ return '<a class="'+(c===CUR?'on':'')+'" data-mdcur="'+c+'">'+(c==="USD"?"$ USD":curLabel(c,"ar")+" "+c)+'</a>' }).join("")+'</div>';
   // (the green WhatsApp «شكاوى واقتراحات» that sat here repeated the site link of the same name; removed 2026-10-30, owner)
   var foot='<div class="mm-foot mm-box" style="--i:3">'+countries+langs+curs+(USER?'<a class="mm-out" data-md="out">'+mi("out")+t("logout")+'</a>':'')+'</div>';
   return '<div class="mdw" id="mdw"><div class="mdw-bg" id="mdwBg"></div><aside class="mdw-p mdw2 mm" role="dialog" aria-label="'+GX("mdMenu")+'">'+
@@ -1510,9 +1593,9 @@ function authModal(){
    '<div class="auf"><label>'+t("password")+'</label>'+pwField("auPass","new-password",t("min6"))+'</div>'+
    '<div class="auf"><label>'+t("password2")+'</label>'+pwField("auPass2","new-password")+'</div>'+
    '<div class="auf"><label>'+GX("auEmailOptL")+'</label><input id="auEmail" type="email" autocomplete="email" inputmode="email" value="'+esc(AU.email||"")+'" placeholder="name@example.com"></div>'+
-   '<div class="auf"><label>'+t("defaultCurrencyL")+'</label>'+
+   (curPanel() ? '' : '<div class="auf"><label>'+t("defaultCurrencyL")+'</label>'+
     '<select id="auCurrency">'+wCurrencies().map(function(c){ var cur=(AU.currency||CUR||"USD").toUpperCase(); if(wCurrencies().indexOf(cur)<0) cur="USD"; return '<option value="'+c+'"'+(c===cur?' selected':'')+'>'+(c==="USD"?t("currUSD"):c==="SYP"?t("currSYP"):c+' '+esc(curLabel(c,L)))+'</option>' }).join("")+
-    '</select></div>'+
+    '</select></div>')+
    '<label class="agree"><input type="checkbox" id="auAgree">'+
    '<span>'+t("agreeIntro")+' <span class="au-legal">'+GX("auLegalLinks").replace("{terms}",'<a href="/terms/" target="_blank" rel="noopener">'+PAGE_T.terms[L]+'</a>').replace("{privacy}",'<a href="/privacy/" target="_blank" rel="noopener">'+PAGE_T.privacy[L]+'</a>')+'</span></span></label>'+
    // marketing / new-listing alerts by WhatsApp + email: the member's own choice, stored on their contacts row
@@ -1853,7 +1936,7 @@ function card(x,i,isListView){
 
  var title = ar ? typeName+' '+m2Txt(x)+' '+inLoc(x)
                : typeName+m2Txt(x,", ")+' '+inLoc(x);
- var perm2 = puOn(x) ? '<span class="cpm">'+puTotal(x,1)+'</span>' : (x.d!=="rent" && x.m2 && +x.p>0) ? '<span class="cpm"><span class="ltr">'+moneyShortIn(x.p/x.m2,lcur(x))+'</span>/'+t("sqm")+'</span>' : (x.d==="rent"?'<span class="cpm">'+rentLbl(x.rentalPeriod)+'</span>':'');
+ var perm2 = puOn(x) ? '<span class="cpm">'+puTotal(x,1)+'</span>' : (x.d!=="rent" && x.m2 && +x.p>0) ? '<span class="cpm"><span class="ltr">'+xMoney(x.p/x.m2,x,1)+'</span>/'+t("sqm")+'</span>' : (x.d==="rent"?'<span class="cpm">'+rentLbl(x.rentalPeriod)+'</span>':'');
  var deedPill = (x.d!=="rent" && D.TABU[x.tb]) ? '<span class="cpill'+(strongDeed(x.tb)?' green':'')+'">'+(strongDeed(x.tb)?'<span class="tabu-green">'+D.TABU[x.tb][li()]+'</span>':D.TABU[x.tb][li()])+'</span>' : '';
  // who posted: an agency shows its name (and logo when allowed) + ✓, a broker shows "broker", everyone else "owner"
  var poster = x.oag ? '<span class="cpill agency">'+(x.clogo&&x.oav?'<img src="'+x.oav+'" alt="">':'')+esc(x.oagName||x.who||GX("acctAgency"))+(x.oagVer?' ✓':'')+'</span>'
@@ -1997,10 +2080,10 @@ function rsTitle(){
 function rsMarket(r){
  if(SX("results_market_line",true)===false || F.deal==="rent") return "";
  var areas=(F.areas&&F.areas.length)?F.areas:(F.a?[F.a]:[]);
- if(areas.length===1 && !govsFree().length){ var x=r.filter(function(l){ return l.a===areas[0] && l.aid })[0]; var ap=x&&AREA_PRICES[x.aid]; if(ap && +ap.avg_price_per_m2) return ' · <span class="rs-avg">'+GX("rsAvg")+' <span class="ltr">$'+Math.round(+ap.avg_price_per_m2).toLocaleString("en")+'</span>/'+t("sqm")+'</span> '+GX("rsInArea") }
+ if(areas.length===1 && !govsFree().length){ var x=r.filter(function(l){ return l.a===areas[0] && l.aid })[0]; var ap=x&&AREA_PRICES[x.aid]; if(ap && +ap.avg_price_per_m2) return ' · <span class="rs-avg">'+GX("rsAvg")+' <span class="ltr">'+usdTxt(Math.round(+ap.avg_price_per_m2))+'</span>/'+t("sqm")+'</span> '+GX("rsInArea") }
  var sale=r.filter(function(l){ return l.d==="sale" && l.m2>0 && l.p>0 }); if(sale.length<3) return "";
  var avg=Math.round(sale.reduce(function(a,l){ return a+l.p/l.m2 },0)/sale.length);
- return ' · <span class="rs-avg">'+GX("rsAvg")+' <span class="ltr">$'+avg.toLocaleString("en")+'</span>/'+t("sqm")+'</span>' }
+ return ' · <span class="rs-avg">'+GX("rsAvg")+' <span class="ltr">'+usdTxt(avg)+'</span>/'+t("sqm")+'</span>' }
 function rsChipsHtml(){
  var c=[], ar=L==="ar";
  (F.govs||[]).forEach(function(v){ c.push(["govs",v,gN(v)]) }); if(!(F.govs&&F.govs.length)&&F.g) c.push(["g",F.g,gN(F.g)]);
@@ -2090,9 +2173,10 @@ function rsAvgBox(r){
  var by={}; r.forEach(function(x){ if(!x.aid) return; var ap=AREA_PRICES[x.aid]; if(!ap||!+ap.avg_price_per_m2) return; if(!by[x.aid]) by[x.aid]={a:x.a,n:0,v:+ap.avg_price_per_m2}; by[x.aid].n++ });
  var rows=Object.keys(by).map(function(k){ return by[k] }).sort(function(a,b){ return b.n-a.n }).slice(0,5);
  if(!rows.length) return "";
- return '<div class="rs-avgbox"><b>'+GX("rsAvgH")+'</b>'+rows.map(function(o){ return '<div class="rs-avgrow"><span>'+aN(o.a)+'</span><span class="ltr">$'+Math.round(o.v).toLocaleString("en")+'/'+t("sqm")+'</span></div>' }).join("")+'</div>' }
+ return '<div class="rs-avgbox"><b>'+GX("rsAvgH")+'</b>'+rows.map(function(o){ return '<div class="rs-avgrow"><span>'+aN(o.a)+'</span><span class="ltr">'+usdTxt(Math.round(o.v))+'/'+t("sqm")+'</span></div>' }).join("")+'</div>' }
 // a map pin in the listing's own currency (owner, 2026-10-23)
-function rsShort(x){ var cur=lcur(x), v=cur==="USD"?(+x.p||0):(+x.pl||0); if(!v) return "—"; /* no price yet: a dash, not «$0» */ var sh = v>=1e6 ? (Math.round(v/1e5)/10).toString().replace(/\.0$/,"")+"M" : v>=1000 ? Math.round(v/1000)+"K" : String(v); return cur==="USD" ? "$"+sh : sh+" "+curLabel(cur,"ar") }
+function rsShort(x){ if(curPanel()){ var mc=curMainC(), pv=Math.round(xVal(x.p,x,mc)); if(!(pv>0)) return "—"; var ps=pv>=1e9?(Math.round(pv/1e7)/100).toString()+"B":pv>=1e6?(Math.round(pv/1e5)/10).toString().replace(/\.0$/,"")+"M":pv>=1000?Math.round(pv/1000)+"K":String(pv); return mc==="USD"?"$"+ps:ps+" "+curLabel(mc,"ar") }
+  var cur=lcur(x), v=cur==="USD"?(+x.p||0):(+x.pl||0); if(!v) return "—"; /* no price yet: a dash, not «$0» */ var sh = v>=1e6 ? (Math.round(v/1e5)/10).toString().replace(/\.0$/,"")+"M" : v>=1000 ? Math.round(v/1000)+"K" : String(v); return cur==="USD" ? "$"+sh : sh+" "+curLabel(cur,"ar") }
 function rsMapStop(){ rsFloatHide(); if(RS.map){ try{ RS.map.remove() }catch(e){} RS.map=null; RS.pins={}; RS.clu=null } }
 // open a listing from a map card (the hover card and the clicked pin's card)
 function rsGoListing(id){ rsFloatHide(); rsMapStop(); GI=0; LIGHTBOX_OPEN=false; VIEW="listing:"+id; scrollTo(0,0); render(); refreshListingsOnNavigate();
@@ -2418,7 +2502,7 @@ function listing(id){
  if(isRent){
    if(x.lease) rent.push(row(t("leaseM"),'<span class="ltr">'+x.lease+'</span> '+t("months")));
    if(x.adv)   rent.push(row(t("advanceM"),'<span class="ltr">'+x.adv+'</span> '+t("months")));
-   if(x.dep)   rent.push(row(t("depositL"),moneyIn(x.dep,lcur(x))));
+   if(x.dep)   rent.push(row(t("depositL"),xMoney(x.dep,x,0,1)));
    rent.push(row(t("billsL"), x.bills?t("yes"):t("no")), row(t("furnishedL"), x.furn?t("yes"):t("no")));
  }
  var details='<section class="lsec"><h2>'+t("detH")+'</h2><div class="ldl">'+
@@ -2454,8 +2538,9 @@ function listing(id){
  var side='<aside class="lside">'+
   '<div class="lprice">'+
    '<div class="big">'+priceBlock(x,1)+(x.negot?' <span class="negot">'+t("negot")+'</span>':'')+'</div>'+
-   '<div class="sub">'+(isRent?rentLbl(x.rentalPeriod):puOn(x)?puTotal(x):(x.p>0&&x.m2>0?'<span class="ltr">'+moneyIn(x.p/x.m2,lcur(x))+'</span> '+t("perm"):''))+'</div>'+
-   origPriceLine(x)+
+   (curPanel()?origPriceLine(x):'')+
+   '<div class="sub">'+(isRent?rentLbl(x.rentalPeriod):puOn(x)?puTotal(x):(x.p>0&&x.m2>0?'<span class="ltr">'+xMoney(x.p/x.m2,x)+'</span> '+t("perm"):''))+'</div>'+
+   (curPanel()?'':origPriceLine(x))+
    priceContextHtml(x)+
    // 2026-11-16 (owner): the advertiser's card and the contact buttons sit side by side on a computer (.lcontact, theme-hu.css);
    // the buttons share one wrapper (.lbtns) so the card can stand beside them, the save / share / report row runs under both
@@ -2594,7 +2679,7 @@ function priceContextHtml(x){
   var w = W.length ? W : ["below the area average","above the area average","at the area average","listings"];
   var main = Math.abs(diff) < 5 ? w[2] : '<span class="ltr">'+Math.abs(diff)+'%</span> '+(diff<0 ? w[0] : w[1]);
   return '<div class="pricecmp'+(diff<=-5?' good':diff>=5?' high':'')+'">'+main+
-         ' · <span class="ltr">$'+Math.round(avg)+'</span>/'+t("sqm")+' · <span class="ltr">'+ap.listings+'</span> '+w[3]+'</div>';
+         ' · <span class="ltr">'+(curPanel()?usdTxt(Math.round(avg)):"$"+Math.round(avg))+'</span>/'+t("sqm")+' · <span class="ltr">'+ap.listings+'</span> '+w[3]+'</div>';
 }
 
 function similarListingsSection(x){
@@ -2700,7 +2785,7 @@ function post(){
    '<div class="row3">'+
    '<div class="fl"><label>'+t("leaseM")+'</label><input type="number" id="pLease" autocomplete="off" placeholder="12"></div>'+
    '<div class="fl"><label>'+t("advanceM")+'</label><input type="number" id="pAdv" autocomplete="off" placeholder="6"></div>'+
-   '<div class="fl"><label>'+t("depositL")+' USD</label><input type="number" id="pDep" autocomplete="off"></div></div>'+
+   '<div class="fl"><label>'+t("depositL")+(curPanel()?' <small class="curdep">('+cx("depCur")+')</small>':' USD')+'</label><input type="number" id="pDep" autocomplete="off"></div></div>'+
    '<div class="fl"><div class="chkgrid">'+
    '<label><input type="checkbox" id="pBills"> '+t("billsL")+'</label></div></div></div>'+
   '<div class="fl"><label>'+t("cond")+'</label>'+
@@ -2732,7 +2817,7 @@ function post(){
   '<div class="deedbox g" id="dbG">'+t("deedG")+'</div>'+
   '<div class="deedbox y" id="dbY">'+t("deedY")+'</div></div></div></div>'+
  '<div class="blk"><h3 aria-level="2"><span class="n">5</span>'+t("photos")+'</h3><div class="in">'+
-  '<div class="drop" id="drop"><b>'+t("dropB")+'</b><span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",PHOTO_MAX)+'</span>'+
+  '<div class="drop" id="drop"><b>'+t("dropB")+'</b><span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",photoMax())+'</span>'+
    (NEW.photos.length?'<div style="margin-top:8px;font-weight:700;color:var(--ok)">'+
      t("photoPicked").replace("{n}",NEW.photos.length)+'</div>':'')+'</div>'+
   '<input type="file" id="files" accept="image/*,video/*" multiple hidden><div class="shots" id="shots"></div>'+
@@ -2740,7 +2825,7 @@ function post(){
  '<div class="blk"><h3 aria-level="2"><span class="n">6</span>'+t("p5")+'</h3><div class="in"><div class="row">'+
   '<div class="fl"><label id="priceLabel">'+t("price")+'</label>'+
    '<div style="display:flex;gap:8px"><input type="number" id="pp" autocomplete="off" placeholder="" style="flex:1">'+
-   curSelHtml("pcur", NEW.pcur||CUR)+'</div>'+
+   curSelHtml("pcur", curPanel()?(NEW.pcur||"SYN"):(NEW.pcur||CUR))+'</div>'+curNoteHtml("pCurNote", curPanel()?(NEW.pcur||"SYN"):"")+
    perPickHtml("pper")+
    '<div class="hintx" id="ppm"></div></div>'+
   '<div class="fl"><label>'+t("contactName")+'</label>'+
@@ -2776,7 +2861,7 @@ function editMediaHtml(){
       '<button type="button" class="rm" data-delphoto="'+p.id+'" aria-label="'+esc(t("del"))+'">✕</button>'+shotOrd(i,n)+'</div>'}).join("")+
    '</div>'+(n>1?'<p class="hint" id="eOrdHint" style="margin:8px 0 0;font-size:12px;color:var(--grey)">'+esc(GX("phOrderHint"))+'</p>':'') })()+
    '<div class="drop" id="eDrop" style="margin-top:12px"><b>'+t("addPhotos")+'</b>'+
-    '<span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",PHOTO_MAX)+'</span></div>'+
+    '<span>'+t("dropS")+' · '+GX("photoMaxHint").replace("{n}",photoMax())+'</span></div>'+
    '<input type="file" id="eFiles" accept="image/*,video/*" multiple hidden><div class="hintx" id="ePhMsg"></div>'+
    (function(){ var vids=(EDIT.photos||[]).filter(function(p){ return p.kind==="video" }), cfg=videoCfg(); if(!cfg.on && !vids.length) return '';
      var nV=vids.length;
@@ -2811,7 +2896,7 @@ function editView(){
    '<div class="fl"><label>'+t("ptype")+'</label><select id="eType">'+Object.keys(D.TYPES).concat(D.TYPES[x.t]||!x.t?[]:[x.t]).map(function(k){ return '<option value="'+k+'"'+(x.t===k?" selected":"")+'>'+(D.TYPES[k]?D.TYPES[k][li()]:k)+'</option>' }).join("")+'</select></div>')+
   '<div class="fl"><label for="eAct">'+GX("actL")+'</label><input id="eAct" maxlength="40" autocomplete="off" value="'+escOnce(x.act||"")+'" placeholder="'+esc(GX("actPH"))+'"><div class="hintx">'+GX("actH")+'</div></div>'+
   '<div class="row"><div class="fl"><label>'+t("price")+'</label>'+
-   '<div style="display:flex;gap:8px"><input type="number" id="ePrice" value="'+(puOn(x)?x.puv:(x.pl>0&&x.pcur?x.pl:(x.p==null?"":x.p)))+'" autocomplete="off" style="flex:1">'+curSelHtml("ecur",(x.pl>0&&x.pcur)?x.pcur:"USD")+'</div>'+perPickHtml("eper",puOn(x)?x.pu:"whole")+'<div class="hintx" id="epm"></div>'+
+   '<div style="display:flex;gap:8px"><input type="number" id="ePrice" value="'+(editToLira(x)?Math.round(curConv(puOn(x)?x.puv:x.p,"USD","SYN")):(puOn(x)?x.puv:(x.pl>0&&x.pcur?x.pl:(x.p==null?"":x.p))))+'" autocomplete="off" style="flex:1">'+curSelHtml("ecur",editToLira(x)?"SYN":(x.pl>0&&x.pcur)?x.pcur:"USD")+'</div>'+(editToLira(x)?'<div class="curnote tolira" id="eToLira">'+esc(cx("toLiraHint"))+'</div>':'')+curNoteHtml("eCurNote",editToLira(x)?"SYN":(x.pl>0&&x.pcur)?x.pcur:"USD")+perPickHtml("eper",puOn(x)?x.pu:"whole")+'<div class="hintx" id="epm"></div>'+
    (x.orig&&x.orig>x.p?'<div class="hintx">'+t("wasPrice")+' <span class="ltr">'+money(x.orig)+'</span></div>':'')+
    '</div>'+
   '<div class="fl"><label class="req">'+t("areaM")+'</label><input type="number" id="eArea" value="'+(x.m2||"")+'" autocomplete="off"></div></div>'+
@@ -2848,7 +2933,7 @@ function editView(){
   (x.d==="rent"?'<div class="row3">'+
    '<div class="fl"><label>'+t("leaseM")+'</label><input type="number" id="eLease" value="'+(x.lease||"")+'" autocomplete="off"></div>'+
    '<div class="fl"><label>'+t("advanceM")+'</label><input type="number" id="eAdv" value="'+(x.adv||"")+'" autocomplete="off"></div>'+
-   '<div class="fl"><label>'+t("depositL")+'</label><input type="number" id="eDep" value="'+(x.dep||"")+'" autocomplete="off"></div></div>':'')+
+   '<div class="fl"><label>'+t("depositL")+(curPanel()?' <small class="curdep">('+cx("depCur")+')</small>':'')+'</label><input type="number" id="eDep" value="'+(curPanel()&&x.dep?curNice(curConv(x.dep,"USD",editToLira(x)?"SYN":lcur(x))):(x.dep||""))+'"'+(curPanel()&&x.dep?' data-usd="'+x.dep+'" data-shown="'+curNice(curConv(x.dep,"USD",editToLira(x)?"SYN":lcur(x)))+'" data-cur="'+(editToLira(x)?"SYN":lcur(x))+'"':'')+' autocomplete="off"></div></div>':'')+
  '</div></div>'+
    (!EDIT.isAdmin ? '<div class="blk"><h3 aria-level="2"><span class="n">4</span>'+GX("edLocH")+'</h3><div class="in"><div class="hintx" style="margin-bottom:8px">'+GX("edLocHint")+'</div>'+
    '<div class="row"><div class="fl"><label>'+t("gov")+'</label><select id="eGov" data-cur="'+esc(x.g||"")+'"></select></div><div class="fl"><label>'+t("area")+'</label><select id="eAreaSel" data-cur="'+esc(x.a||"")+'"></select></div></div>'+
@@ -3520,6 +3605,7 @@ function mine(){
        ((x.status==="live"||x.status==="paused")&&ownDaysLeft(x)!==null?'<span class="mstat">'+(x.status==="paused"?GX("ownExpPaused"):GX("ownExpIn")).replace("{n}",'<span class="ltr">'+ownDaysLeft(x)+'</span>')+'</span>':'')+'</span>'+
        (ownRenewDue(x)?'<button class="ab rwuse mb-wide" data-renew="'+x.id+'">'+GX("ownRenew")+'</button>':'')+
        (canUse&&(x.status||"live")==="live"&&String(rw.active_listing_id||"")!==String(x.id)?'<button class="ab rwuse" data-rwuse="'+x.id+'">★ '+GX("rwUseBtn").replace("{h}",rw.hours)+'</button>':'')+
+       (!closed&&usdFollows(x)?'<button class="ab usd-hint mb-wide" data-editid="'+x.id+'" data-tolira="1">'+esc(cx("toLira"))+'</button>':'')+
        (closed?'':'<button class="ab" data-editid="'+x.id+'">'+t("editListing")+'</button>')+
        (x.status==="live"?'<button class="ab" data-pause="'+x.id+'">'+GX("ownPause")+'</button>':x.status==="paused"?'<button class="ab ab-resume" data-resume="'+x.id+'">'+GX("ownResume")+'</button>':'')+
        '<button class="ab bad" data-delid="'+x.id+'">'+t("del")+'</button>'+
@@ -3824,7 +3910,7 @@ function checkPost(){
  if(priceReq() && !(+v("pp")>0)) add(t("price"),"pp");
  // a typed price must be a real one: at least PRICE_MIN after a per-metre / per-dunam price is multiplied out
  if(+v("pp")>0 && $("#ppm")){ var totUsd=toUsdFrom(priceTotal(v("pp"), perOf("pper"), (parseFloat(v("pm2"))||0)*(parseInt(v("pUnit"),10)||1)), v("pcur"));
-   if(perOf("pper")==="whole" || (parseFloat(v("pm2"))||0)>0){ if(priceMinBad(totUsd, isRent)){ add(t("price"),"pp"); var pmEl=$("#ppm"); pmEl.textContent=GX("priceMinMsg").replace("{min}",PRICE_MIN[isRent?"rent":"sale"]); pmEl.style.color="var(--danger)" } } }
+   if(perOf("pper")==="whole" || (parseFloat(v("pm2"))||0)>0){ if(priceMinBad(totUsd, isRent)){ add(t("price"),"pp"); var pmEl=$("#ppm"); pmEl.textContent=curMinMsg(isRent, v("pcur")); pmEl.style.color="var(--danger)" } } }
  if(tabuReq() && !isRent && !$('input[name=tb2]:checked')) add(t("deed"),"ptabu");   // owner 2026-11-01: no sale without its deed (rent has none)
  var needPh = 0;   // photos and videos are optional (listings with photos get more views; the hint says so)
  if(NEW.photos.length<needPh) add(t("photos"),"drop");
@@ -3988,9 +4074,9 @@ function adSlotsRow(){
        encodeURIComponent(JSON.stringify(a.l_photos))+'" data-idx="0"' : '')+' alt="'+esc([tyName, place].filter(Boolean).join(" · "))+'" loading="lazy">'
        : '<div class="nophoto adslot-noph"><img src="/brand/logo-light-s.png" alt="بلكون" loading="lazy"></div>')+
        (a.l_deal ? '<span class="adslot-deal'+(a.l_deal==="rent"?' rent':'')+'" style="color:'+textColor+'">'+esc(a.l_deal==="rent"?t("forrent"):t("forsale"))+'</span>' : '')+
-       '<div class="adslot-info" style="'+tShadow+'color:'+textColor+';'+
+       '<div class="adslot-info fit" style="'+tShadow+'color:'+textColor+';'+
          'background:linear-gradient(to top,rgba('+shadeRgb+','+(.95*shadeOp)+') 0%,rgba('+shadeRgb+','+(.78*shadeOp)+') 45%,rgba('+shadeRgb+','+(.35*shadeOp)+') 75%,rgba('+shadeRgb+',0) 100%)">'+
-        (showPrice && a.l_price!=null && +a.l_price>0 ? '<span class="adslot-price ltr">'+esc(money(+a.l_price,{pl:a.l_price_local!=null?+a.l_price_local:null,pcur:a.l_price_cur||null}))+'</span>' : '')+
+        (showPrice && a.l_price!=null && +a.l_price>0 ? adPriceHtml(money(+a.l_price,{p:+a.l_price,pl:a.l_price_local!=null?+a.l_price_local:null,pcur:a.l_price_cur||null})) : '')+
         (l2 ? '<span class="adslot-l2">'+esc(l2)+'</span>' : '')+
         (specs.length ? '<span class="adslot-l3">'+specs.join(" · ")+'</span>' : '')+
        '</div>';
@@ -4586,9 +4672,10 @@ function wireAreasView(){
 var WANTED=null, WANTEDONE=null, MYWANTED=null, WF={deal:"",g:"",t:"",tab:"all"}, WEDIT=null, ADM_W=null, ADM_WC=null;
 function wantedOn(){ return SX("wanted_enabled",true)!==false }
 function wTypeName(k){ return k && D.TYPES[k] ? D.TYPES[k][li()] : "" }
-function wMoney(n,cur){ n=+n||0; cur=(cur||"USD").toUpperCase(); return cur==="USD" ? '<span class="ltr">$'+n.toLocaleString("en")+'</span>' : '<span class="ltr">'+n.toLocaleString("en")+'</span> '+curLabel(cur,L) }
-function curSelHtml(id, sel, extraStyle){ var list=wCurrencies(); sel=(sel||"").toUpperCase(); if(list.indexOf(sel)<0) sel=list[0];
-  return '<select id="'+id+'" style="'+(extraStyle||"width:110px")+'">'+list.map(function(c){ return '<option value="'+c+'"'+(c===sel?' selected':'')+'>'+c+' '+esc(curLabel(c,L))+'</option>' }).join("")+'</select>' }
+function wMoney(n,cur){ n=+n||0; cur=(cur||"USD").toUpperCase(); if(curPanel()){ var mc=curMainC(); return '<span class="ltr">'+esc(curFmt(curConv(n,cur,mc),mc))+'</span>' } return cur==="USD" ? '<span class="ltr">$'+n.toLocaleString("en")+'</span>' : '<span class="ltr">'+n.toLocaleString("en")+'</span> '+curLabel(cur,L) }
+function curSelHtml(id, sel, extraStyle){ var list=wCurrencies(); sel=(sel||"").toUpperCase(); if(curPanel()&&sel==="SYP") list=list.concat(["SYP"]);   // a listing typed in old lira keeps its own choice
+  if(curPanel()&&!extraStyle) extraStyle="width:auto;min-width:0;max-width:58%"; if(list.indexOf(sel)<0) sel=list[0];
+  return '<select id="'+id+'" style="'+(extraStyle||"width:110px")+'">'+list.map(function(c){ return '<option value="'+c+'"'+(c===sel?' selected':'')+'>'+esc(curOptText(c))+'</option>' }).join("")+'</select>' }
 function toUsdFrom(v, cur){ v=+v||0; cur=(cur||"USD").toUpperCase(); if(cur==="USD"||!v) return v; var r=curRate(cur); return r>0 ? Math.round(v/r) : v }
 // the price box of the post and edit forms holds the whole price, or a price per metre / per dunam that is multiplied by
 // the size before saving (owner 2026-11-05: «سعر المتر 275$» was published as a $275 apartment). Sale only; the dunam
@@ -4603,13 +4690,28 @@ function perSync(name, isRent, isLand){ var box=$("#"+name+"Box"); if(!box) retu
 // the line under the price: the total when a unit price is typed, else ≈ per metre (per dunam for land), plus a nudge when a
 // sale price is so small for its size that it looks like a price per metre
 function perHint(raw, cur, per, m2, isRent, isLand){
+ if(curPanel()) return perHintPanel(raw, cur, per, m2, isRent, isLand);
  var tot=toUsdFrom(priceTotal(raw, per, m2), cur); if(isRent || !(tot>0)) return { text:"", warn:false };
  if(per!=="whole") return { text: m2>0 ? GX("per_total").replace("{p}","$"+tot.toLocaleString("en")) : GX("per_needSize"), warn: !(m2>0) };
  var low = m2>0 && tot < (isLand ? 0.5*m2 : 20*m2) && tot < 20000;   // $275 for 167 m² ($1.6/m²); farmland at $2/m² is real
  var each = m2>0 ? (isLand ? "≈ $"+Math.round(tot/m2*1000).toLocaleString("en")+" "+GX("per_dunamShort") : "≈ $"+Math.round(tot/m2).toLocaleString("en")+" "+t("perm")) : "";
  return { text: low ? GX("per_lowWarn") : each, warn: low } }
+// panel model: the total and the per-metre figure in the money the lister typed, the same price in the other lira (people still
+// count in the old one), and a warning when a new-lira figure is so large that it was most likely typed in old lira
+function perHintPanel(raw, cur, per, m2, isRent, isLand){
+ cur=String(cur||"SYN").toUpperCase(); var totL=isRent?(+raw||0):priceTotal(raw, per, m2), tot=toUsdFrom(totL, cur); if(!(totL>0)) return { text:"", warn:false };
+ if(!isRent && per!=="whole" && !(m2>0)) return { text:GX("per_needSize"), warn:true };
+ if(!isRent && per==="whole" && m2>0 && tot < (isLand ? 0.5*m2 : 20*m2) && tot < 20000) return { text:GX("per_lowWarn"), warn:true };
+ if(cur==="SYN" && tot > (isRent ? 8000 : (isLand ? 5000000 : 1500000))) return { text:cx("oldWarn")+" (= "+curWords(totL*100,"SYP")+")", warn:true };
+ var bits=[];
+ if(!isRent && per!=="whole") bits.push(GX("per_total").replace("{p}",curPlain(curFmt(totL,cur))));
+ if(cur==="SYN") bits.push("= "+curWords(totL*100,"SYP")); else if(cur==="SYP") bits.push("= "+curPlain(curFmt(totL/100,"SYN")));
+ else if(cur==="USD" && curMainC()!=="USD") bits.push("≈ "+curPlain(curFmt(curConv(totL,"USD",curMainC()),curMainC())));
+ var sc=(cur==="USD" && curMainC()!=="USD") ? curMainC() : cur, one=curConv(totL/m2, cur, sc);
+ if(!isRent && per==="whole" && m2>0) bits.push(isLand ? "≈ "+curPlain(curFmt(one*1000,sc))+" "+GX("per_dunamShort") : "≈ "+curPlain(curFmt(one,sc))+" "+t("perm"));
+ return { text:bits.join(" · "), warn:false } }
 function priceMinBad(totUsd, isRent){ return totUsd>0 && totUsd < PRICE_MIN[isRent?"rent":"sale"] }
-function wCurrencies(){ var c=countryOf(COUNTRY), list=(c&&c.currencies&&c.currencies.length)?c.currencies.slice():["USD","SYP"]; if(list.indexOf("USD")<0) list.unshift("USD"); return list }
+function wCurrencies(){ if(curPanel()) return ["SYN","USD"]; var c=countryOf(COUNTRY), list=(c&&c.currencies&&c.currencies.length)?c.currencies.slice():["USD","SYP"]; if(list.indexOf("USD")<0) list.unshift("USD"); return list }
 function wBudgetText(w){ var a=w.budget_min, b=w.budget_max; if(!a&&!b) return GX("wOpenBudget"); if(a&&b) return GX("wFromTo").replace("{a}",wMoney(a,w.currency)).replace("{b}",wMoney(b,w.currency)); if(b) return GX("wUpTo").replace("{n}",wMoney(b,w.currency)); return GX("wFromN").replace("{a}",wMoney(a,w.currency)) }
 function wTypeKeys(w){ return (w.property_types&&w.property_types.length) ? w.property_types : (w.property_type?[w.property_type]:[]) }
 function wTypesText(w){ return wTypeKeys(w).map(wTypeName).filter(Boolean).join(L==="ar"?" أو ":" / ") }
@@ -4697,7 +4799,7 @@ function wantedFormPage(){
      '<div class="fl"><label>'+t("ptype")+'</label><div class="hintx" style="margin:0 0 6px">'+GX("f_wTypesHint")+'</div><div class="ag-pills sel wrap" id="wTypes">'+Object.keys(D.TYPES).map(function(k){ return '<button type="button" class="'+(selT.indexOf(k)>-1?"on":"")+'" data-wtype="'+k+'">'+wTypeName(k)+'</button>' }).join("")+'</div></div>'+
      '<div class="fl"><label class="req">'+t("gov")+'</label><select data-w="gov_name"><option value="">'+GX("wPickGov")+'</option>'+govs.map(function(g){ return '<option value="'+esc(g)+'"'+(w.gov_name===g?' selected':'')+'>'+gN(g)+'</option>' }).join("")+'</select></div>'+
      (areas.length?'<div class="fl"><label>'+GX("f_wAreas")+'</label><div class="ag-pills sel wrap" id="wAreas">'+areas.map(function(a){ return '<button type="button" class="'+(sel.indexOf(a)>-1?"on":"")+'" data-warea="'+esc(a)+'">'+aN(a)+'</button>' }).join("")+'</div></div>':'')+
-     '<div class="row3x">'+f(GX("f_wBudgetMin"),"budget_min","number",' min="0" class="ltr" inputmode="numeric"')+f(GX("f_wBudgetMax"),"budget_max","number",' min="0" class="ltr" inputmode="numeric"')+'<div class="fl"><label>'+GX("f_wCur")+'</label><select data-w="currency">'+wCurrencies().map(function(c){ var cur=(w.currency||CUR||"USD").toUpperCase(); if(wCurrencies().indexOf(cur)<0) cur="USD"; return '<option value="'+c+'"'+(cur===c?' selected':'')+'>'+c+' '+esc(curLabel(c,L))+'</option>' }).join("")+'</select></div></div>'+
+     '<div class="row3x">'+f(GX("f_wBudgetMin"),"budget_min","number",' min="0" class="ltr" inputmode="numeric"')+f(GX("f_wBudgetMax"),"budget_max","number",' min="0" class="ltr" inputmode="numeric"')+'<div class="fl"><label>'+GX("f_wCur")+'</label><select data-w="currency">'+wCurrencies().map(function(c){ var cur=(w.currency||CUR||"USD").toUpperCase(); if(wCurrencies().indexOf(cur)<0) cur="USD"; return '<option value="'+c+'"'+(cur===c?' selected':'')+'>'+esc(curOptText(c))+'</option>' }).join("")+'</select></div></div>'+
      '<div class="row3x">'+f(GX("f_wRooms"),"rooms_min","number",' min="0" max="20" class="ltr" inputmode="numeric"')+f(GX("f_wArea"),"area_min","number",' min="0" class="ltr" inputmode="numeric"')+'<div class="fl" id="wTabuF"'+(w.deal==="rent"?' style="display:none"':'')+'><label>'+GX("f_wTabu")+'</label><select data-w="tabu"><option value="">'+GX("wAnyTabu")+'</option>'+Object.keys(D.TABU).map(function(k){ return '<option value="'+k+'"'+(w.tabu===k?' selected':'')+'>'+D.TABU[k][li()]+'</option>' }).join("")+'</select></div></div>'+
      f(GX("f_wTitle"),"title","text",' maxlength="90"',GX("f_wTitlePH"))+
      '<div class="fl"><label>'+GX("f_wDesc")+'</label><textarea data-w="description" data-allow-autofill maxlength="900" placeholder="'+esc(GX("f_wDescPH"))+'">'+esc(w.description||"")+'</textarea></div>'+
@@ -4750,7 +4852,7 @@ function wireWanted(){
 /* ═══ new projects (off-plan, payment plans) ═══ */
 var PROJECTS=null, PROJECT=null, PJF={status:"",g:""}, ADM_PJ=null, ADM_PJL=null, PJ_STATUSES=["soon","construction","handover","ready"];
 function pjSt(k){ return GX("pjst_"+(k||"soon")) }
-function pjFmt(n){ n=+n||0; return "$"+n.toLocaleString("en") }
+function pjFmt(n){ n=+n||0; return usdTxt(n) }
 function pjPlanText(p){ var parts=[]; if(p.down_pct) parts.push(GX("pjDown")+" "+p.down_pct+"٪"); if(p.months) parts.push(GX("pjMonths").replace("{n}",p.months)); if(p.handover_pct) parts.push(p.handover_pct+"٪ "+GX("pjHandover")); return parts.join(" · ") }
 function pjMonthly(price,plan){ var m=+plan.months||0; if(!m) return 0; var rest=price*(1-((+plan.down_pct||0)+(+plan.handover_pct||0))/100); return Math.max(0,Math.round(rest/m)) }
 function pjPlans(p){ var pl=Array.isArray(p.plans)&&p.plans.length?p.plans:[]; if(!pl.length && (p.down_pct||p.months)) pl=[{name:GX("pjPlan"),down_pct:p.down_pct,months:p.months,handover_pct:p.handover_pct}]; return pl }
@@ -4983,7 +5085,7 @@ var PROMO_TAB="ind", PROMO_LIVE=null;
 function promoLive(){ if(PROMO_LIVE!=null||promoLive._q||!DB) return; promoLive._q=1;
   DB.from("listings").select("id",{count:"exact",head:true}).eq("status","live").eq("country_code",COUNTRY).then(function(r){ promoLive._q=0; if(r&&r.count!=null){ PROMO_LIVE=r.count; $$("[data-splive]").forEach(function(e){ e.textContent=r.count.toLocaleString("en") }) } },function(){ promoLive._q=0 }) }
 function promoPage(){ promoLive(); var APP=/BalkounApp\//.test(navigator.userAgent||"");   // the Google Play / App Store app: see the app version below
-  var c=promoCfg(), P=c.photos, n=function(v){ return esc(String(v==null?"":v)) }, usd=function(v){ return '<b class="ltr">$'+n(v)+'</b>' };
+  var c=promoCfg(), P=c.photos, n=function(v){ return esc(String(v==null?"":v)) }, usdS=function(v){ return (curPanel()&&curMainC()!=="USD"&&v!==""&&v!=null&&!isNaN(+v)) ? esc(usdTxt(v)) : "$"+n(v) }, usd=function(v){ return '<b class="ltr">'+usdS(v)+'</b>' };
   var img=function(u){ return "background-image:url('"+esc(safeUrl(String(u||"")))+"')" };
   var wa=function(k,cls,label){ return '<a class="sp-btn '+cls+'" href="'+esc(promoWa(PROMO_MSG[k]))+'" target="_blank" rel="noopener">'+label+'</a>' };
   var r0=c.reels[0]||{};
@@ -5046,14 +5148,14 @@ function promoPage(){ promoLive(); var APP=/BalkounApp\//.test(navigator.userAge
     '<div class="sp-opt hi" data-sprv><div class="sp-im" style="'+img(P.opt2)+'"></div><div><h3>إعلان ممول <span class="sp-tag">الأكثر طلباً</span></h3><p>نصنع من صور إعلانك ريلاً قصيراً، وننشره إعلاناً ممولاً على فيسبوك وإنستغرام وحالات واتساب، في مدينتك وللمغتربين. تواصل على واتساب مع المهتمين مباشرة.</p>'+
       '<ul><li>رسوم الخدمة '+usd(c.ad.fee)+': الريل والإعداد والمتابعة والتقرير</li><li>+ ميزانية الإعلان تختارها أنت، من '+usd(c.ad.day)+' يومياً</li></ul>'+
       '<p class="sp-ex">مثال: '+n(c.ad.days)+' أيام × '+usd(c.ad.day)+' = '+usd(adEx)+' ميزانية + '+usd(c.ad.fee)+' خدمة = '+usd(adTot)+'. تريد ريلاً احترافياً؟ أضف خدمة <a href="#sp-team" data-spjump="sp-team">المونتاج</a>.</p></div>'+
-      '<div class="sp-pr"><div>'+usd(c.ad.fee)+'<em>+ ميزانية من <span class="ltr">$'+n(c.ad.day)+'</span> يومياً</em></div>'+wa("ad","gold","اختر")+'</div></div>'+
+      '<div class="sp-pr"><div>'+usd(c.ad.fee)+'<em>+ ميزانية من <span class="ltr">'+usdS(c.ad.day)+'</span> يومياً</em></div>'+wa("ad","gold","اختر")+'</div></div>'+
     '<div class="sp-opt" data-sprv><div class="sp-im" style="'+img(P.opt3)+'"></div><div><h3>الباقة الكاملة</h3><p>إعلانك مميز في أول نتائج البحث ومربع في الصفحة الرئيسية لمدة 14 يوماً، وريل ممول على فيسبوك وإنستغرام لمدة 7 أيام.</p>'+
       '<ul><li>تمييز 14 يوماً</li><li>مربع في الرئيسية 14 يوماً</li><li>ريل ممول 7 أيام</li></ul><p class="sp-ex">السعر يشمل ميزانية الإعلان لسبعة أيام.</p></div>'+
       '<div class="sp-pr"><div>'+usd(c.full.price)+'<em>كل شيء معاً</em></div>'+wa("full","line","اختر")+'</div></div>'+
     '</div></div>'+
     '<div class="sp-plan"'+(PROMO_TAB==="ag"?'':' hidden')+'><p class="sp-lede sp-pl">اشتراك شهري يضع مكتبك أمام الناس باستمرار، بلا عمولة على أي صفقة.</p>'+
     '<div class="sp-band" data-sprv><div class="sp-pic"><i style="'+img(P.band1)+'"></i><i style="'+img(P.band2)+'"></i></div><div class="sp-tx"><h3>اختر حجم حضورك</h3><p>كل الباقات تشمل شعار مكتبك على بطاقاته وصفحة خاصة بالمكتب.</p><div class="sp-tiers">'+
-      c.ag.map(function(t){ return '<div class="sp-tier"><div><b>'+n(t.name)+'</b><span>'+n(t.desc)+'</span></div><strong class="ltr">$'+n(t.price)+'<small> / شهر</small></strong></div>' }).join("")+
+      c.ag.map(function(t){ return '<div class="sp-tier"><div><b>'+n(t.name)+'</b><span>'+n(t.desc)+'</span></div><strong class="ltr">'+usdS(t.price)+'<small> / شهر</small></strong></div>' }).join("")+
       '</div>'+wa("ag","gold","تحدث معنا على واتساب")+'</div></div></div>';
   return '<div class="spg">'+
   '<section class="sp-hero"><div class="sp-w sp-hgrid"><div>'+
@@ -5742,7 +5844,11 @@ function applyQuickFill(f){
   }
   if(f.direction) dirSet("pdir",f.direction);
   set("pd", f.description);
-  var pc=$("#pcur"); if(pc&&f.currency&&hasOpt(pc,f.currency)){ pc.value=f.currency; NEW.pcur=f.currency }
+  var pc=$("#pcur");
+  // panel model: the reader's «SYP» is the old lira (it reads figures the way people still write them); the picker gets that choice for this ad
+  if(pc&&curPanel()&&f.currency==="SYP"&&!hasOpt(pc,"SYP")){ var po=document.createElement("option"); po.value="SYP"; po.textContent=curOptText("SYP"); pc.appendChild(po) }
+  if(pc&&f.currency&&hasOpt(pc,f.currency)){ pc.value=f.currency; NEW.pcur=f.currency; curNoteSync("pCurNote",f.currency) }
+  if(curPanel()&&f.deposit_usd&&pc&&$("#pDep")) $("#pDep").value=curNice(curConv(f.deposit_usd,"USD",pc.value||"SYN"));   // the deposit box is in the price's money
   set("pp", f.price);
   if($("#pNegot")&&f.negotiable!=null) $("#pNegot").checked=!!f.negotiable;
   checkPost();
@@ -6058,7 +6164,7 @@ function initMapSearch(){
   var pops={};
   withLoc.forEach(function(x){
     var cover = (x.thumbs&&x.thumbs[0]) || (x.photos&&x.photos[0]) || x.cover || (x.videos&&x.videos[0]&&x.videos[0].poster) || null;
-    var priceText = x.d==="rent" ? (money(x.p,x)+" "+rentLbl(x.rentalPeriod)) : money(x.p,x);
+    var priceText = curPlain(x.d==="rent" ? (money(x.p,x)+" "+rentLbl(x.rentalPeriod)) : money(x.p,x));
     var popupHtml = '<div class="mappin-preview" data-pin-listing="'+x.id+'" style="cursor:pointer">'+
       (cover ? '<img src="'+cover+'" alt="">' : '<div class="mappin-nophoto"><img src="/brand/logo-light-s.png" alt="بلكون"></div>')+
       '<div class="mappin-body"><b class="mappin-price">'+priceText+'</b>'+
@@ -6819,7 +6925,7 @@ function qsSummary(f){
   var ty=(f.property_types||[]).filter(function(c){ return D.TYPES[c] }); if(ty.length) p.push(ty.length>4?pickL({ar:"أرض",en:"Land",de:"Grundstück",fr:"Terrain"}):ty.map(function(c){ return D.TYPES[c][li()] }).join(L==="ar"?"، ":", "));
   var plA=f.areas&&f.areas.length>1 ? pickL({ar:"كل ",en:"all of ",de:"alle ",fr:"tous les "})+aN(f.areas[0]).replace(/\s*\(.*$/,"")+" ("+f.areas.length+")" : (f.area?aN(f.area):"");
   var pl=[f.governorate?gN(f.governorate):"", plA].filter(Boolean).join(L==="ar"?"، ":", "); if(pl) p.push(pl);
-  var $f=function(v){ return "$"+Math.round(v).toLocaleString("en") };
+  var $f=function(v){ return usdTxt(Math.round(v)) };
   if(f.price_min&&f.price_max) p.push($f(f.price_min)+" – "+$f(f.price_max)); else if(f.price_max) p.push(pickL({ar:"حتى ",en:"up to ",de:"bis ",fr:"jusqu'à "})+$f(f.price_max)); else if(f.price_min) p.push(pickL({ar:"من ",en:"from ",de:"ab ",fr:"à partir de "})+$f(f.price_min));
   if(f.rooms_min) p.push(f.rooms_min+"+ "+pickL({ar:"غرف",en:"rooms",de:"Zimmer",fr:"pièces"}));
   if(f.tabu&&D.TABU[f.tabu]) p.push(D.TABU[f.tabu][li()]);
@@ -7026,6 +7132,7 @@ function wire(){
    }, function(){ /* the file did not arrive (offline): the page stays in its language */ });
  }});
  $("#cur").onclick=function(){
+   if(curPanel()) return;   // the panel decides the currency
    CUR=CUR==="USD"?localCur():"USD";
    curPrefSet(COUNTRY,CUR);
    if(USER && DB){ rpc("bk_set_currency",{p_id:USER.id,p_currency:CUR}).then(function(){
@@ -7250,6 +7357,7 @@ function wire(){
    var h=perHint(($("#ePrice")||{}).value, ($("#ecur")||{}).value, perOf("eper"), +(($("#eArea")||{}).value)||0, eRentNow(), eLandNow()); el.textContent=h.text; el.style.color=h.warn?"var(--danger)":"" };
  ["ePrice","eArea"].forEach(function(id){ var e=$("#"+id); if(e) e.addEventListener("input",ePriceHint) });
  ["ecur","eType"].forEach(function(id){ var e=$("#"+id); if(e) e.addEventListener("change",ePriceHint) });
+ if($("#ecur")) $("#ecur").addEventListener("change",editCurSync);
  $$('input[name=eper],input[name=edl]').forEach(function(r){ r.addEventListener("change",ePriceHint) });
  ePriceHint();
  if($("#eSave")) $("#eSave").onclick=async function(){
@@ -7258,7 +7366,7 @@ function wire(){
    // the whole price (a per-metre / per-dunam figure times the size) and the minimum (PRICE_MIN)
    var ePer=eRentNow()?"whole":perOf("eper"), eTot=v("ePrice").trim()?priceTotal(parseFloat(v("ePrice")), ePer, +v("eArea")||0):0;
    if(v("ePrice").trim() && ePer!=="whole" && !(+v("eArea")>0)){ alert(GX("per_needSize")); var ea=$("#eArea"); if(ea){ ea.focus(); ea.style.borderColor="var(--danger)" } return }
-   if(priceMinBad(toUsdFrom(eTot, v("ecur")), eRentNow())){ alert(GX("priceMinMsg").replace("{min}",PRICE_MIN[eRentNow()?"rent":"sale"])); var ep2=$("#ePrice"); if(ep2){ ep2.focus(); ep2.style.borderColor="var(--danger)" } return }
+   if(priceMinBad(toUsdFrom(eTot, v("ecur")), eRentNow())){ alert(curMinMsg(eRentNow(), v("ecur"))); var ep2=$("#ePrice"); if(ep2){ ep2.focus(); ep2.style.borderColor="var(--danger)" } return }
    // the deed picker only shows for a sale
    if(tabuReq() && $('input[name=etb]') && v("eDeal")!=="rent" && !$('input[name=etb]:checked')){ alert(GX("tabuReqMsg")); var et=$('input[name=etb]'); if(et&&et.closest(".pick")) et.closest(".pick").scrollIntoView({block:"center"}); return }
    this.disabled=true; this.textContent=t("saving");
@@ -7288,7 +7396,9 @@ function wire(){
      if(v("eDesc").trim().length>=30) patch.description=v("eDesc");
      if($("#eLease")) patch.lease_months   = v("eLease")?+v("eLease"):null;
      if($("#eAdv"))   patch.advance_months = v("eAdv")?+v("eAdv"):null;
-     if($("#eDep"))   patch.deposit_usd    = v("eDep")?+v("eDep"):null;
+     if($("#eDep")){ var eD=$("#eDep");   // panel model: the box is in the price's money; untouched, the saved dollars stay as they are
+       if(curPanel()) patch.deposit_usd = !v("eDep") ? null : (eD.dataset.usd && v("eDep")===eD.dataset.shown && (v("ecur")||"USD").toUpperCase()===eD.dataset.cur) ? +eD.dataset.usd : (toUsdFrom(+v("eDep"), v("ecur"))||null);
+       else patch.deposit_usd = v("eDep")?+v("eDep"):null }
      if($("#eRentalPeriod")) patch.rental_period = v("eRentalPeriod")||"yearly";
      if($("#eBills")) patch.bills_included = !!$("#eBills").checked;
      if($("#eFurn")) patch.furnished = !!$("#eFurn").checked;
@@ -7381,7 +7491,7 @@ function wire(){
    // data-editid is only ever generated from "mine" (own listings, any status) — MYLIST has it even when
    // the status (hidden/rejected/sold…) means it was never loaded into the public D.LIST at all
    var _er=(MYLIST||[]).filter(function(l){return String(l.id)===String(id)})[0] || D.LIST.filter(function(l){return String(l.id)===String(id)})[0];
-   EDIT={id:id,row:_er&&Object.assign({},_er),msg:"",photos:[],lat:(_er&&_er.lat)||null,lng:(_er&&_er.lng)||null,locTouched:false};
+   EDIT={id:id,row:_er&&Object.assign({},_er),msg:"",photos:[],lat:(_er&&_er.lat)||null,lng:(_er&&_er.lng)||null,locTouched:false,toLira:e.dataset.tolira==="1"};
    VIEW="edit"; scrollTo(0,0); render();
    try{ var r=await rpc("bk_photos",{p_listing:+id}); EDIT.photos=r||[]; editMediaRedraw() }catch(x){} }});
  if($("#delOwn")) $("#delOwn").onclick=function(){
@@ -7526,7 +7636,7 @@ function wire(){
    if($("#pm2")) $("#pm2").addEventListener("input",syncForm);
    syncForm();
    $("#pd").oninput=function(){$("#dc").textContent=this.value.length;checkPost()};
-   if($("#pcur")) $("#pcur").onchange=function(){ NEW.pcur=this.value; if($("#pp")) $("#pp").oninput() };
+   if($("#pcur")) $("#pcur").onchange=function(){ NEW.pcur=this.value; curNoteSync("pCurNote",this.value); if($("#pp")) $("#pp").oninput() };
    $("#pp").oninput=function(){ var m2=(parseFloat(($("#pm2")||{}).value)||0)*(parseInt(($("#pUnit")||{}).value,10)||1);
      var isRentNow=($('input[name=dl]:checked')||{}).value==="rent", isLandNow=secOf(($("#ptype")||{}).value)==="land";
      var h=perHint(this.value, ($("#pcur")||{}).value, perOf("pper"), m2, isRentNow, isLandNow), el=$("#ppm"); el.textContent=h.text; el.style.color=h.warn?"var(--danger)":""; checkPost()};
@@ -8061,9 +8171,9 @@ function wireEditMedia(){
       var el=this, files=[].slice.call(el.files);
       var msg=$("#ePhMsg"), bad=false;
       var vid=files.filter(isVideoFile)[0]; if(vid && $("#eVAdd")) editVideoPick(vid);   // a video chosen through the photo button goes to the video flow
-      var have=(EDIT.photos||[]).filter(function(p){ return p.kind!=="video" }).length, room=Math.max(0, PHOTO_MAX-have);
+      var have=(EDIT.photos||[]).filter(function(p){ return p.kind!=="video" }).length, room=Math.max(0, photoMax()-have);
       var imgs=files.filter(function(f){ return /^image\//.test(f.type) });
-      if(imgs.length>room){ if(msg) msg.textContent=GX("photoMaxHit").replace("{n}",PHOTO_MAX); files=files.filter(function(f){ return !/^image\//.test(f.type) }).concat(imgs.slice(0,room)); if(!room){ el.value=""; return } }
+      if(imgs.length>room){ if(msg) msg.textContent=GX("photoMaxHit").replace("{n}",photoMax()); files=files.filter(function(f){ return !/^image\//.test(f.type) }).concat(imgs.slice(0,room)); if(!room){ el.value=""; return } }
       for(var i=0;i<files.length;i++){
         if(!/^image\//.test(files[i].type)) continue;
         if(msg) msg.textContent=t("uploading")+" "+(i+1)+"/"+files.length;
@@ -8169,7 +8279,17 @@ async function editVideoPick(f){ var m=$("#eVMsg"); if(m) m.style.color="";
 // owner, 2026-10-23: a panel switch makes the price required (site form, edit page and bot); off = «السعر عند التواصل»
 function priceReq(){ return SXb("intake_price_required",false)===true }
 function tabuReq(){ return SXb("intake_tabu_required",true)===true }   // panel «قواعد إضافة الإعلان»; on unless switched off
-function videoCfg(){ return { on: SX("video_enabled",true)!==false, mb: Math.min(100, +SX("video_max_mb",100)||100), s: +SX("video_max_s",90)||90, n: +SX("video_max",1)||1 } }
+// (2026-12-19) the photo and video numbers come in two: one for members, one for admins (never lower than the members' one).
+// An admin is acting when: the signed-in account is an admin, the panel opened this account with «ادخل بحسابه» (the server marked that
+// session), or the panel's own edit form is open. bk_photo_add / bk_admin_photo_add decide the same way on the server.
+function actAdmin(){ try{
+  if(USER&&USER.role==="admin") return true;
+  if(USER&&USER.token&&localStorage.getItem("balkoun_as_admin")==="1"&&localStorage.getItem("balkoun_as_tok")===USER.token) return true;
+  if(typeof VIEW!=="undefined"&&VIEW==="edit"&&typeof EDIT!=="undefined"&&EDIT&&EDIT.isAdmin&&typeof ADM!=="undefined"&&ADM&&ADM.token) return true;
+}catch(e){} return false }
+function limFor(who){ return who==="admin" || (who!=="member" && actAdmin()) }   // who: "member" | "admin" | nothing = whoever is acting now
+function videoCfg(who){ var n=+SX("video_max",1)||1; if(limFor(who)) n=Math.max(n, parseInt(SX("video_max_admin",0),10)||0);
+  return { on: SX("video_enabled",true)!==false, mb: Math.min(100, +SX("video_max_mb",100)||100), s: +SX("video_max_s",90)||90, n: n } }
 function fmtDur(sec){ sec=Math.round(sec||0); return Math.floor(sec/60)+":"+String(sec%60).padStart(2,"0") }
 // the sharpest of several frames of a video, as the poster (owner 2026-10-31: «the video's image is mostly blurred — take a later
 // frame»): never the very start (fades, the phone still focusing), candidates at 1 s and at 10–58% of the length, each scored by
@@ -8503,11 +8623,11 @@ function wireVideoPick(){
   if($("#vfile")) $("#vfile").onchange=function(){ var fs=[].slice.call(this.files||[]); this.value=""; postAddVideos(fs) };
 }
 
-var PHOTO_MAX=20;   // photos per listing on the site form and the edit page (the bot has its own setting: intake_max_photos)
+function photoMax(who){ var n=parseInt(SX("photo_max",20),10); n=Math.min(50, Math.max(1, n||20)); if(limFor(who)) n=Math.max(n, Math.min(50, parseInt(SX("photo_max_admin",0),10)||0)); return n }   // photos per listing on the site form and the edit page: panel → Storage → «صور الإعلانات» (extras.photo_max; bk_photo_add checks the same number on the server). The bot has its own setting: intake_max_photos
 async function addFiles(list){
   var all=[].slice.call(list), files=all.filter(function(f){ return /^image\//.test(f.type) });
-  var room=Math.max(0, PHOTO_MAX-NEW.photos.length);
-  if(files.length>room){ files=files.slice(0,room); if($("#msg")) $("#msg").textContent=GX("photoMaxHit").replace("{n}",PHOTO_MAX); if(!room){ var vid0=all.filter(isVideoFile)[0]; if(!vid0) return } }
+  var room=Math.max(0, photoMax()-NEW.photos.length);
+  if(files.length>room){ files=files.slice(0,room); if($("#msg")) $("#msg").textContent=GX("photoMaxHit").replace("{n}",photoMax()); if(!room){ var vid0=all.filter(isVideoFile)[0]; if(!vid0) return } }
   var vids=all.filter(isVideoFile);
   if(vids.length && videoCfg().on) await postAddVideos(vids);
   if(!files.length) return;
@@ -9410,7 +9530,7 @@ async function savePost(){
       landmark: val("plm").trim().slice(0,90) || null,
       lease_months:   ($('input[name=dl]:checked')||{}).value==="rent" ? (parseInt(val("pLease"),10)||null) : null,
       advance_months: ($('input[name=dl]:checked')||{}).value==="rent" ? (parseInt(val("pAdv"),10)||null)   : null,
-      deposit_usd:    ($('input[name=dl]:checked')||{}).value==="rent" ? (parseInt(val("pDep"),10)||null)   : null,
+      deposit_usd:    ($('input[name=dl]:checked')||{}).value==="rent" ? (curPanel() ? (toUsdFrom(parseInt(val("pDep"),10)||0, val("pcur"))||null) : (parseInt(val("pDep"),10)||null))   : null,
       rental_period:  ($('input[name=dl]:checked')||{}).value==="rent" ? (($("#pRentalPeriod")||{}).value||"yearly") : null,
       amenities: $$(".amen:checked").filter(function(c){
         return c.closest(".chkgrid").style.display!=="none" }).map(function(c){return c.value}).concat((($('input[name=dl]:checked')||{}).value==="share")?[SHARE_TAG]:[]),
@@ -9763,7 +9883,7 @@ function setPageMeta(){
     var desc = GX("metaHomeD").replace("{c}",cn), img="https://balkoun.com/brand/og-image.png";
     if(key==="listing"){ var lid=VIEW.split(":")[1], x=(D.LIST||[]).filter(function(l){ return String(l.id)===String(lid) })[0];
       if(x){ var tt=(typeof cardTitle==="function"?cardTitle(x):"")||x.title||name; title=unesc(String(tt))+" | "+brand;
-        desc=[x.a?aN(x.a)+(x.g?"، "+gN(x.g):""):(x.g?gN(x.g):""), x.p?"$"+Number(x.p).toLocaleString("en"):"", x.m2?x.m2+" "+t("sqm"):"", x.r?x.r+" "+t("rooms"):""].filter(Boolean).join(" · ");
+        desc=[x.a?aN(x.a)+(x.g?"، "+gN(x.g):""):(x.g?gN(x.g):""), x.p?(curPanel()?curPlain(money(x.p,x)):"$"+Number(x.p).toLocaleString("en")):"", x.m2?x.m2+" "+t("sqm"):"", x.r?x.r+" "+t("rooms"):""].filter(Boolean).join(" · ");
         var ph=(x.photos&&x.photos[0])||x.cover; if(ph){ ph=typeof ph==="string"?ph:(ph.url||ph.thumb||""); if(ph) img=unesc(ph) } } }
     document.title = title;
     metaSet('meta[name="description"]',desc); metaSet('meta[property="og:title"]',title); metaSet('meta[property="og:description"]',desc);
@@ -9984,6 +10104,7 @@ function wireAdminBell(){ if(!window.__admLoaded) return; wireAdminBell() }
 
 function huDataNames(el){ var n=[], at=el.attributes; for(var i=0;i<at.length;i++) if(at[i].name.indexOf("data-")===0) n.push(at[i].name); return n.sort().join(" ") }
 function render(){
+ curForce();
  if(typeof VIEW!=="string" || !VIEW) VIEW=(typeof _lastRenderedView==="string" && _lastRenderedView) || "home";   // 2026-11-15: one bad click must never leave the page unable to draw
  blkSync(); folSync();
  var _ek=(VIEW==="edit")?editKeep():null;
@@ -11098,7 +11219,7 @@ function marketTickerHtml(){
   TT=[HT("ticker_h",TT[0]),HT("ticker_sub",TT[1]),TT[2]];
   var li=items.map(function(i){
       return '<li><a data-go="search" data-gov="'+i.g+'">'+i.n+'</a><small>'+i.gn+'</small>'+
-             '<b class="ltr">$'+i.avg.toLocaleString("en")+'</b><span class="ltr">'+i.c+'</span> '+TT[2]+'</li>'}).join("")+
+             '<b class="ltr">'+usdTxt(i.avg)+'</b><span class="ltr">'+i.c+'</span> '+TT[2]+'</li>'}).join("")+
     '<li class="mkt-note">'+TT[1]+'</li>';
   return '<div class="mkt" aria-label="'+TT[0]+'"><div class="mkt-lab"><i></i>'+TT[0]+'</div>'+
          '<div class="mkt-win"><div class="mkt-track"><ul>'+li+'</ul><ul aria-hidden="true">'+li+'</ul></div></div></div>';
@@ -12501,14 +12622,18 @@ function heroSubHtml(txt){
 /* hero price field: label text and quick presets in the current currency */
 // the home bar's price popup says which money the numbers are in (the visitor can show prices in dollars or a local currency)
 // the slider's stops, in dollars like the filter: wider steps as prices grow; the last stop means «no limit»
-function ppSteps(){ return F.deal==="rent" ? [0,50,100,150,200,250,300,400,500,750,1000,1500,2000,3000,5000,0]
+function ppSteps(){
+  if(curPanel()&&curMainC()!=="USD"){ var pr=curRate(curMainC()), pk=curMainC()==="SYP"?100:1;   // round lira stops, kept in dollars like the filter
+    var pa=F.deal==="rent" ? [0,5e3,1e4,1.5e4,2e4,3e4,4e4,5e4,7.5e4,1e5,1.5e5,2e5,3e5,5e5,7.5e5,0] : [0,5e5,1e6,1.5e6,2e6,3e6,4e6,5e6,7.5e6,1e7,1.5e7,2e7,3e7,4e7,5e7,7.5e7,1e8,1.5e8,2e8,3e8,5e8,0];
+    return pa.map(function(v){ return v&&pr>0 ? v*pk/pr : 0 }) }
+  return F.deal==="rent" ? [0,50,100,150,200,250,300,400,500,750,1000,1500,2000,3000,5000,0]
   : [0,5000,10000,15000,20000,25000,30000,40000,50000,60000,75000,100000,125000,150000,200000,250000,300000,400000,500000,750000,1000000,2000000,0] }
 // a typed price: Arabic / Persian digits and separators («١٠٠٬٠٠٠», «100,000», «100 000») read as 100000
 function ppNum(v){ return parseInt(latinDigits(String(v==null?"":v)).replace(/[^0-9]/g,""),10)||0 }
 function ppShort(usd){ var rate=curRate(), n=Math.round(CUR==="USD"?usd:usd*rate), k=n>=1e6?(Math.round(n/1e5)/10).toString().replace(/\.0$/,"")+"M":n>=1000?(Math.round(n/100)/10).toString().replace(/\.0$/,"")+"k":String(n);
   return CUR==="USD" ? "$"+k : k+" "+curLabel(CUR,L) }
 function ppCurText(){ var names={USD:{ar:"بالدولار الأمريكي",en:"in US dollars",de:"in US-Dollar",fr:"en dollars US"},SYP:{ar:"بالليرة السورية",en:"in Syrian pounds",de:"in syrischen Pfund",fr:"en livres syriennes"},
-  LBP:{ar:"بالليرة اللبنانية",en:"in Lebanese pounds",de:"in libanesischen Pfund",fr:"en livres libanaises"},EUR:{ar:"باليورو",en:"in euros",de:"in Euro",fr:"en euros"}}, n=names[CUR];
+  LBP:{ar:"بالليرة اللبنانية",en:"in Lebanese pounds",de:"in libanesischen Pfund",fr:"en livres libanaises"},EUR:{ar:"باليورو",en:"in euros",de:"in Euro",fr:"en euros"}}, n=names[CUR]; if(curPanel()&&(CUR==="SYN"||CUR==="SYP")) n=CURX[CUR==="SYN"?"inNew":"inOld"];
   var w=n?(n[L]||n.en):((L==="ar"?"بـ ":"in ")+CUR); return (L==="ar"?"المبلغ ":L==="de"?"Betrag ":L==="fr"?"Montant ":"Amount ")+w+' <b>('+esc(curLabel(CUR,L))+')</b>' }
 // the gallery's arrow icon: points right (toRight) or left — each arrow points to its own side of the photo
 function galChev(toRight){ return '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="'+(toRight?'M9 5l7 7-7 7':'M15 5l-7 7 7 7')+'"/></svg>' }
@@ -12650,7 +12775,7 @@ function topListingsTable(an,limit){
   var rows=(an.top_listings||[]).slice(0,limit||8);
   if(!rows.length) return '<div class="adashempty">'+GX("noData")+'</div>';
   return '<div class="atable"><table><thead><tr><th>#</th><th>'+t("gov")+'</th><th>'+t("price")+'</th><th>'+GX("colViews")+'</th><th>'+GX("colContacts")+'</th><th>'+GX("colSaves")+'</th></tr></thead><tbody>'+
-    rows.map(function(l){ return '<tr><td class="ltr adlink" data-open="'+l.id+'">'+scopeFlag(l.country_code)+(l.ref||l.id)+'</td><td>'+(l.area?l.area+"، ":"")+(l.gov||"")+'</td><td class="ltr">$'+Number(l.price_usd||0).toLocaleString("en")+'</td><td class="ltr"><b>'+l.views+'</b></td><td class="ltr">'+l.contacts+'</td><td class="ltr">'+l.saves+'</td></tr>' }).join("")+'</tbody></table></div>' }
+    rows.map(function(l){ return '<tr><td class="ltr adlink" data-open="'+l.id+'">'+scopeFlag(l.country_code)+(l.ref||l.id)+'</td><td>'+(l.area?l.area+"، ":"")+(l.gov||"")+'</td><td class="ltr">'+usdTxt(l.price_usd||0)+'</td><td class="ltr"><b>'+l.views+'</b></td><td class="ltr">'+l.contacts+'</td><td class="ltr">'+l.saves+'</td></tr>' }).join("")+'</tbody></table></div>' }
 function adsPerfTable(an,full){
   var rows=(an.ads||[]); if(!rows.length) return '<div class="adashempty">'+GX("noData")+'</div>';
   var chips=function(o){ var ks=Object.keys(o||{}); return ks.length ? ks.map(function(k){ return '<span class="pchip">'+esc(GX_T["device_"+k]?GX("device_"+k):k)+' <b class="ltr">'+o[k]+'</b></span>' }).join("") : '<span class="pchip muted">—</span>' };

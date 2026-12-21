@@ -24,6 +24,7 @@ import path from "path";
 import vm from "vm";
 import { GUIDES, GUIDE_WORDS } from "./guides-content.mjs";
 import { countryLangs, forceEnable, frIn, frOf, loadFrLabels, addFrLabels } from "./lang.mjs";
+import { curInit, curOn, curUsd, curListing } from "./cur.mjs";
 
 const SUPABASE_URL = "https://coajrqynjrptujmzjjdh.supabase.co";
 const SUPABASE_KEY = "sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"; // public anon key
@@ -216,6 +217,8 @@ const dealWord = (deal, lang) => deal === "sale" ? S[lang].forSale : S[lang].for
 
 const esc = (s) => String(s ?? "").replace(/&/g,"&amp;").replace(/</g,"&lt;").replace(/>/g,"&gt;").replace(/"/g,"&quot;");
 const money = (v) => v == null ? "—" : "$" + Number(v).toLocaleString("en");
+// panel model (Syria): the site's main currency; l given = that listing's own price
+const moneyX = (v, lang, l) => (v != null && curOn(CTX.code)) ? (l ? curListing(l, lang) : curUsd(v, lang)) : money(v);
 const ltr = (s) => `<span class="ltr">${esc(s)}</span>`;
 const jsonForScript = (o) => JSON.stringify(o).replace(/</g, "\\u003c");
 const q = (o) => Object.entries(o).filter(([, v]) => v != null && v !== "").map(([k, v]) => `${k}=${encodeURIComponent(v)}`).join("&");
@@ -381,7 +384,7 @@ function card(l, avg, lang) {
   return `<a class="card${l.is_featured ? " feat" : ""}" href="${listingUrl(l, lang)}">
 <div class="ph">${l.cover_url ? `<img src="${esc(l.cover_url)}" alt="${esc(typeName(l.property_type, lang))} ${lang === "ar" ? "في" : lang === "fr" ? "à" : "in"} ${esc(aname || gname)}" loading="lazy" width="800" height="600">` : `<div class="nop">${W.noPhoto}</div>`}
 <div class="badges">${l.is_featured ? `<span class="badge feat">${W.featured}</span>` : ""}${deedOk ? `<span class="badge ok">${W.greenDeed}</span>` : ""}</div></div>
-<div class="cb"><div class="p">${l.price_usd == null ? (lang === "ar" ? "السعر عند التواصل" : lang === "de" ? "Preis auf Anfrage" : lang === "fr" ? "Prix sur demande" : "Price on request") : ltr(money(l.price_usd))}${isRent ? ` <small>/ ${l.rental_period === "yearly" ? W.yearly : W.monthly}</small>` : ""}</div>
+<div class="cb"><div class="p">${l.price_usd == null ? (lang === "ar" ? "السعر عند التواصل" : lang === "de" ? "Preis auf Anfrage" : lang === "fr" ? "Prix sur demande" : "Price on request") : ltr(moneyX(l.price_usd, lang, l))}${isRent ? ` <small>/ ${l.rental_period === "yearly" ? W.yearly : W.monthly}</small>` : ""}</div>
 <div class="cb-loc">${esc([aname, gname].filter(Boolean).join(sep))}${l.landmark && lang === "ar" ? ` · ${esc(l.landmark)}` : ""}</div>
 <div class="cb-details"><span class="cb-type">${esc(typeName(l.property_type, lang))}</span>${l.rooms != null ? `<span>${ltr(l.rooms)} ${W.rooms}</span>` : ""}${l.area_m2 ? `<span>${ltr(l.area_m2)} ${W.sqm}</span>` : ""}${l.floor != null ? `<span>${W.floorAbbr} ${ltr(l.floor)}</span>` : ""}${l.tabu ? `<span class="cb-deed">${esc(tabuName(l.tabu, lang))}</span>` : ""}${diff != null && Math.abs(diff) >= 5 ? `<span style="color:${diff < 0 ? "var(--ok)" : "var(--gold-dk)"};font-weight:600;margin-inline-start:auto">${diff < 0 ? W.belowAvg(Math.abs(diff) + "%") : W.aboveAvg(Math.abs(diff) + "%")}</span>` : ""}</div>
 </div></a>`;
@@ -402,11 +405,11 @@ function govPage({ lang, deal, g, areas, listings, avg, footLinks }) {
   const W = S[lang], d = DEAL[deal], dw = dealWord(deal, lang), other = deal === "sale" ? "rent" : "sale";
   const rel = `${d.slug}/${g.slug}/`, url = pageUrl(lang, rel), gname = govName(g, lang);
   const title = W.propIn(dw, gname);
-  const desc = W.govDesc(listings.length, dw, gname, avg ? money(avg) : null);
+  const desc = W.govDesc(listings.length, dw, gname, avg ? moneyX(avg, lang) : null);
   const withL = areas.filter((a) => a.count[deal] > 0).sort((x, y) => y.count[deal] - x.count[deal]);
   const c = crumbs(lang, [{ name: dw, href: searchUrl(lang, { deal }) }, { name: gname }]);
   const body = `${c.html}
-<div class="pagehead"><h1>${esc(title)}</h1><p class="sub">${ltr(listings.length)} ${lang === "ar" ? "إعلاناً" : W.nListings(listings.length).replace(/^\d+\s/, "")}${avg ? ` · ${W.avgM2} <b>${ltr(money(avg))}</b>` : ""} · <a href="${pageUrl(lang, `${DEAL[other].slug}/${g.slug}/`)}" style="color:var(--gold-dk)">${esc(W.propIn(dealWord(other, lang), gname))}</a> · <a href="${searchUrl(lang, { deal, govs: g.name_ar })}" style="color:var(--gold-dk)">${W.advSearch}</a></p></div>
+<div class="pagehead"><h1>${esc(title)}</h1><p class="sub">${ltr(listings.length)} ${lang === "ar" ? "إعلاناً" : W.nListings(listings.length).replace(/^\d+\s/, "")}${avg ? ` · ${W.avgM2} <b>${ltr(moneyX(avg, lang))}</b>` : ""} · <a href="${pageUrl(lang, `${DEAL[other].slug}/${g.slug}/`)}" style="color:var(--gold-dk)">${esc(W.propIn(dealWord(other, lang), gname))}</a> · <a href="${searchUrl(lang, { deal, govs: g.name_ar })}" style="color:var(--gold-dk)">${W.advSearch}</a></p></div>
 ${withL.length ? `<div class="chips">${withL.map((a) => `<a class="chip" href="${pageUrl(lang, `${d.slug}/${g.slug}/${a.slug}/`)}">${esc(areaName(a, lang))} <b>${ltr(a.count[deal])}</b></a>`).join("")}</div>` : ""}
 ${listings.length ? `<div class="grid">${listings.map((l) => card(l, l.area_id ? avgByArea.get(l.area_id) : null, lang)).join("")}</div>` : `<div class="none"><h2>${esc(W.noneH(dw, gname))}</h2><p>${W.noneP}</p><a class="gold" href="${appUrl(lang, "post")}">${W.postFree}</a></div>`}
 <section class="sec"><h2>${esc(W.areasOf(gname))}</h2><p class="sub">${W.areasSub}</p>
@@ -421,16 +424,16 @@ function areaPage({ lang, deal, g, a, listings, siblings, market, footLinks }) {
   const title = W.propInArea(dw, aname, gname);
   const types = [...new Set(listings.map((l) => typePlural(l.property_type, lang)))];
   const avg = market && market.listings >= 3 ? Math.round(Number(market.avg_price_per_m2)) : null;
-  const desc = W.areaDesc(listings.length, dw, aname, gname, types.slice(0, 3).join(lang === "ar" ? "، " : ", "), avg && deal === "sale" ? money(avg) : null);
+  const desc = W.areaDesc(listings.length, dw, aname, gname, types.slice(0, 3).join(lang === "ar" ? "، " : ", "), avg && deal === "sale" ? moneyX(avg, lang) : null);
   const prices = listings.map((l) => l.price_usd).filter((x) => x != null).sort((x, y) => x - y);
   const faq = [
     { q: W.faqQ1(dw, aname), a: W.faqA1(listings.length, dw, aname) },
-    prices.length ? { q: W.faqQ2(dw, aname), a: W.faqA2(money(prices[0]), money(prices[prices.length - 1]), avg && deal === "sale" ? money(avg) : null) } : null,
+    prices.length ? { q: W.faqQ2(dw, aname), a: W.faqA2(moneyX(prices[0], lang), moneyX(prices[prices.length - 1], lang), avg && deal === "sale" ? moneyX(avg, lang) : null) } : null,
     { q: W.faqQ3, a: W.faqA3 },
   ].filter(Boolean);
   const c = crumbs(lang, [{ name: dw, href: searchUrl(lang, { deal }) }, { name: gname, href: pageUrl(lang, `${d.slug}/${g.slug}/`) }, { name: aname }]);
   const body = `${c.html}
-<div class="pagehead"><h1>${esc(title)}</h1><p class="sub">${ltr(listings.length)} ${lang === "ar" ? "إعلاناً" : W.nListings(listings.length).replace(/^\d+\s/, "")}${avg && deal === "sale" ? ` · ${W.avgM2} <b>${ltr(money(avg))}</b> ${W.avgM2From(ltr(market.listings))}` : ""} · <a href="${searchUrl(lang, { deal, govs: g.name_ar, areas: a.name_ar })}" style="color:var(--gold-dk)">${esc(W.advSearchIn(aname))}</a></p></div>
+<div class="pagehead"><h1>${esc(title)}</h1><p class="sub">${ltr(listings.length)} ${lang === "ar" ? "إعلاناً" : W.nListings(listings.length).replace(/^\d+\s/, "")}${avg && deal === "sale" ? ` · ${W.avgM2} <b>${ltr(moneyX(avg, lang))}</b> ${W.avgM2From(ltr(market.listings))}` : ""} · <a href="${searchUrl(lang, { deal, govs: g.name_ar, areas: a.name_ar })}" style="color:var(--gold-dk)">${esc(W.advSearchIn(aname))}</a></p></div>
 <div class="grid">${listings.map((l) => card(l, avg, lang)).join("")}</div>
 ${siblings.length ? `<section class="sec"><h2>${esc(W.near(gname))}</h2><div class="chips">${siblings.map((s) => `<a class="chip" href="${pageUrl(lang, `${d.slug}/${g.slug}/${s.slug}/`)}">${esc(areaName(s, lang))} <b>${ltr(s.count[deal])}</b></a>`).join("")}<a class="chip" href="${pageUrl(lang, `${d.slug}/${g.slug}/`)}" style="color:var(--grey)">${esc(W.allOf(gname))}</a></div></section>` : ""}
 <section class="faq"><h2>${esc(W.faqH(aname))}</h2>${faq.map((f) => `<details><summary>${esc(f.q)}</summary><p>${esc(f.a)}</p></details>`).join("")}</section>`;
@@ -571,7 +574,7 @@ function homeSeoBlock({ govs, counts, latest, agencies, extras }) {
   const topGovs = govs.filter((g) => (counts.gov.get(g.id) || 0) > 0).sort((a, b) => (counts.gov.get(b.id) || 0) - (counts.gov.get(a.id) || 0));
   return `<!--seo-home--><div class="seo-home" id="seoHome"><h1>${esc(W.homeH1)}</h1><p>${esc(W.homeLede)}</p><h2>${esc(aboutH)}</h2>${about.split(/\n+/).filter(Boolean).map((x) => `<p>${esc(x)}</p>`).join("")}
 <h2>${W.browseByGov}</h2><ul>${topGovs.map((g) => `<li><a href="${pageUrl("ar", `for-sale/${g.slug}/`)}">عقارات ${esc(govName(g, "ar"))} <span class="ltr">(${counts.gov.get(g.id)})</span></a></li>`).join("")}<li><a href="${pageUrl("ar", "areas/")}">${W.allAreas}</a></li></ul>
-<h2>${W.latest}</h2><ul class="seo-list">${latest.map((l) => `<li><a href="${listingUrl(l, "ar")}">${esc(typeName(l.property_type, "ar"))} ${l.deal === "rent" ? W.forRent : W.forSale}${l.area_m2 ? ` <span class="ltr">${l.area_m2}</span> ${W.sqm}` : ""} — ${esc([l.area_ar, l.governorate_ar].filter(Boolean).join("، "))}${l.price_usd != null ? ` · ${ltr(money(l.price_usd))}` : ""}</a></li>`).join("")}</ul>
+<h2>${W.latest}</h2><ul class="seo-list">${latest.map((l) => `<li><a href="${listingUrl(l, "ar")}">${esc(typeName(l.property_type, "ar"))} ${l.deal === "rent" ? W.forRent : W.forSale}${l.area_m2 ? ` <span class="ltr">${l.area_m2}</span> ${W.sqm}` : ""} — ${esc([l.area_ar, l.governorate_ar].filter(Boolean).join("، "))}${l.price_usd != null ? ` · ${ltr(moneyX(l.price_usd, "ar", l))}` : ""}</a></li>`).join("")}</ul>
 ${agencies.length ? `<h2>مكاتب عقارية على بلكون</h2><ul>${agencies.slice(0, 8).map((a) => `<li><a href="${SITE}/agency/${a.id}/">${esc(a.name)}</a></li>`).join("")}</ul>` : ""}
 ${CTX.isDefault ? `<h2>أدلة عملية للشراء والإيجار</h2><ul>${GUIDES.map((g) => `<li><a href="${pageUrl("ar", `guides/${g.slug}/`)}">${esc(g.title.ar)}</a></li>`).join("")}</ul>` : ""}</div><!--/seo-home-->`;
 }
@@ -655,7 +658,7 @@ async function main() {
 
     let site = null, legalExtras = {};
     try { site = (await sb(`site_content?select=phone_number,wa_number,email_address,fb_url,fb_name,ig_url,ig_name,yt_url,yt_name,tiktok_url,tiktok_name&country_code=eq.${c.code}&limit=1`))[0]; } catch (e) { console.warn("site_content unreadable:", e.message); }
-    try { const ex = (await sb(`site_content?select=extras&id=eq.1&limit=1`))[0]; legalExtras = (ex && ex.extras) || {}; } catch (e) { console.warn("site_content extras unreadable:", e.message); }
+    try { const ex = (await sb(`site_content?select=extras,syp_rate&id=eq.1&limit=1`))[0]; legalExtras = (ex && ex.extras) || {}; curInit(ex); } catch (e) { console.warn("site_content extras unreadable:", e.message); }
     // the admin's live property-type list (renames + types added from the admin) on top of the page's built-in table
     if (Array.isArray(legalExtras.property_types)) for (const r of legalExtras.property_types) { const k = String(r.code || "").trim(); if (!k || r.on === false) continue; const b = D.TYPES[k] || [];
       D.TYPES[k] = [r.ar || b[0] || k, r.en || b[1] || r.ar || k, r.de || b[2] || r.en || r.ar || k, r.fr || (FR_LABELS.TYPES || {})[k] || r.en || b[1] || r.ar || k]; if (!TYPE_PL_AR[k]) TYPE_PL_AR[k] = r.ar || k; if (!TYPE_AR_SLUG[k]) TYPE_AR_SLUG[k] = r.ar || k; }

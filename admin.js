@@ -211,6 +211,8 @@ function canTab(k){ if(k==="bookhub") return BKH_TABS.some(canTab); if(/^bkh_/.t
 // ── panel search: tabs + the features inside them (buttons, cards, settings) with the words people use for them ──
 function admNorm(s){ return String(s||"").toLowerCase().replace(/[\u064B-\u0652\u0670\u0640]/g,"").replace(/[أإآ]/g,"ا").replace(/ة/g,"ه").replace(/ى/g,"ي").replace(/\s+/g," ").trim() }
 var ADM_FEATURES=[
+ {tab:"listings", sy:1, go:function(){ usdGo() }, k:"دولار بالدولار مسعرة usd dollar تحويل حول لليرة ليرة عملة convert lira", l:{ar:"الإعلانات المسعّرة بالدولار (حوّل لليرة)",en:"Dollar-priced listings (fix in lira)",de:"Dollar-Anzeigen (in Lira festlegen)"}, w:{ar:"الإعلانات ← العرض ← مسعّرة بالدولار",en:"Listings → View → Priced in dollars",de:"Anzeigen → Ansicht → In Dollar"}},
+ {tab:"dashboard", sy:1, go:function(){ if(ADM.tab!=="dashboard") admGo("dashboard"); setTimeout(curRateOpen,ADM.tab==="dashboard"?0:400) }, k:"سعر الليرة الدولار صرف حاسبة عملة rate lira dollar calculator currency kurs", l:{ar:"سعر الليرة اليوم والحاسبة",en:"Today's lira rate and calculator",de:"Lira-Kurs und Rechner"}, w:{ar:"الصفحة الأولى ← كرت «سعر الليرة اليوم»",en:"First page → “Today's lira rate” card",de:"Startseite → Karte «Lira-Kurs heute»"}},
  {tab:"social", k:"روج ترويج promo promote share منشور فيسبوك نص جاهز صورة إعلان reel ريل جدولة مستحق مجموعة", l:{ar:"الترويج الاجتماعي (نص ومعاينة وصورة وريل وجدولة)",en:"Social promote (text, preview, image, reel and scheduling)",de:"Social-Media-Werbung (Text, Vorschau, Bild, Reel, Planung)"}, w:{ar:"التسويق ← الترويج الاجتماعي، أو من أي إعلان حيّ ← زر «روّج»",en:"Marketing → Social promote, or from any live listing → “Promote”",de:"Marketing → Social-Media-Werbung, oder bei einer Anzeige → „Bewerben“"}},
  {tab:"featured", k:"تمييز مميز featured feature star نجمة", l:{ar:"تمييز إعلان / الإعلانات المميزة",en:"Feature a listing / featured listings",de:"Inserat hervorheben"}, w:{ar:"التسويق ← الترويج ← المميزة",en:"Marketing → Promotions → Featured",de:"Marketing → Hervorgehoben"}},
  {tab:"outreach", k:"مكاتب مستهدفة outreach pipeline واتساب رسالة نموذجية متابعة", l:{ar:"دفتر المكاتب المستهدفة (متابعة المكاتب)",en:"Agency outreach tracker",de:"Büro-Akquise"}, w:{ar:"التسويق ← المكاتب المستهدفة",en:"Marketing → Agency outreach",de:"Marketing → Büro-Akquise"}},
@@ -240,7 +242,7 @@ function admNavIndex(NAV,SUB){
   var idx=[]; var li=L==="de"?"de":L==="en"?"en":"ar";
   NAV.forEach(function(g){ g.items.forEach(function(it){ if(!it[4]) return; var d=GX_T["desc_"+it[0]]?GX("desc_"+it[0]):""; idx.push({tab:it[0], kind:"page", label:it[1], where:g.g, text:admNorm(it[1]+" "+g.g+" "+d+" "+it[0])}) }) });
   Object.keys(SUB).forEach(function(k){ if(!canTab(k)) return; var gk=admGroupOf(k), gl=""; NAV.forEach(function(g){ g.items.forEach(function(it){ if(it[0]===gk) gl=g.g+" › "+it[1] }) }); var d=GX_T["desc_"+k]?GX("desc_"+k):""; idx.push({tab:k, kind:"page", label:SUB[k][0], where:gl, text:admNorm(SUB[k][0]+" "+gl+" "+d+" "+k)}) });
-  ADM_FEATURES.forEach(function(f){ if(!canTab(f.tab)) return; idx.push({tab:f.tab, label:f.l[li]||f.l.en, where:f.w[li]||f.w.en, hint:f.w[li]||f.w.en, text:admNorm(f.k+" "+(f.l.ar||"")+" "+(f.l.en||"")+" "+(f.w.ar||"")+" "+(f.w.en||""))}) });
+  ADM_FEATURES.forEach(function(f){ if(!canTab(f.tab)||(f.sy&&COUNTRY!=="SY")) return; idx.push({tab:f.tab, go:f.go, label:f.l[li]||f.l.en, where:f.w[li]||f.w.en, hint:f.w[li]||f.w.en, text:admNorm(f.k+" "+(f.l.ar||"")+" "+(f.l.en||"")+" "+(f.w.ar||"")+" "+(f.w.en||""))}) });
   return idx;
 }
 // the data part of the header search (bk_admin_search): one line per listing / member / office / request / bot draft,
@@ -248,7 +250,7 @@ function admNavIndex(NAV,SUB){
 function admDataHits(r){
   var out=[], tn=function(k){ return D.TYPES[k]?D.TYPES[k][li()]:(k||"") }, after=function(fn){ setTimeout(fn,60) };
   (r.listings||[]).forEach(function(l){ out.push({grp:GX("aSrchListings"), label:(l.ref||"#"+l.id)+" · "+tn(l.property_type)+" "+(l.deal==="rent"?GX("lfForRent"):GX("lfForSale"))+((l.area||l.gov)?" · "+(l.area||l.gov):""),
-    where:[admStLabel(l.status), l.owner||"", l.price_usd?"$"+(+l.price_usd).toLocaleString("en"):""].filter(Boolean).join(" · "),
+    where:[admStLabel(l.status), l.owner||"", l.price_usd?curPlain(usdTxt(+l.price_usd)):""].filter(Boolean).join(" · "),
     go:function(){ ADM.lf=Object.assign({q:"",status:"",gov:"",type:"",who:"",src:"",sort:"new",view:""},{q:l.ref||String(l.id)}); ADM.lstatus=""; ADM.lopen=l.id; admGo("listings") } }) });
   (r.users||[]).forEach(function(u){ out.push({grp:GX("aSrchUsers"), label:(u.name||u.phone||"")+(u.member_no?" · "+u.member_no:""),
     where:[u.phone||"", GX("aSrchListingsN").replace("{n}",u.listings||0), u.requests?GX("uReqN").replace("{n}",u.requests):"", u.blocked?GX("uBlocked"):""].filter(Boolean).join(" · "),
@@ -556,7 +558,7 @@ function admUiCss(){ if(document.getElementById("admUiCss")) return; var st=docu
   ".pwstr.w1 i b{width:33%;background:var(--danger)}.pwstr.w2 i b{width:66%;background:var(--gold)}.pwstr.w3 i b{width:100%;background:var(--ok)}",
   ".pwmatch{font-size:12.5px}.pwmatch.ok{color:var(--ok)}.pwmatch.no{color:var(--danger)}",
   ".admdlg-ov{position:fixed;inset:0;z-index:10050;background:rgba(9,14,26,.5);display:grid;place-items:center;padding:16px}",
-  ".admdlg{background:var(--card,#fff);color:var(--ink);border-radius:16px;width:100%;max-width:460px;padding:20px 20px 16px;box-shadow:0 24px 60px -12px rgba(9,14,26,.45);max-height:calc(100dvh - 32px);overflow:auto}",
+  ".admdlg{background:var(--card,#fff);color:var(--ink);border-radius:16px;width:100%;max-width:460px;padding:20px 20px 16px;box-shadow:0 24px 60px -12px rgba(9,14,26,.45);max-height:calc(100dvh - 32px);overflow:auto;color-scheme:light}",
   ".admdlg h3{margin:0 0 8px;font-size:17px;line-height:1.5}.admdlg-b{font-size:14px;line-height:1.75;color:var(--ink)}",
   ".admdlg-b .hintx{margin-top:8px}.admdlg-ty{display:block;margin-top:12px;font-size:13px;color:var(--grey)}.admdlg-ty input{width:100%;margin-top:6px}",
   ".admdlg-a{display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap;margin-top:18px}.admdlg-a .ab{min-height:40px;padding-inline:18px}",
@@ -932,11 +934,7 @@ function adminView(){
     '<div class="hintx">'+t("perMemberApprovalH")+'</div>'+
     (canTab("users")?'<button type="button" class="ab" data-goto="users" style="margin-top:8px">'+t("usersTab")+' ↗</button>':'')+
    '</div></div>'+
-   (COUNTRY==="SY" ? '<div class="blk" style="margin-top:16px"><h3>'+t("sypRateH")+'</h3><div class="in">'+
-    '<div class="hintx">'+t("sypRateHint")+'</div>'+
-    '<div class="fl"><label>'+t("sypRateL")+'</label><input id="scSypRate" type="number" min="1" value="'+(SITE.syp_rate!=null?SITE.syp_rate:13500)+'"></div>'+
-    '<div class="xactions"><button class="ab ok" id="scSypRateSave">'+t("save")+'</button><span class="xmsg" id="scSypRateMsg"></span></div>'+
-   '</div></div>'
+   (COUNTRY==="SY" ? curSettingsBlock()
    : '<div class="blk" style="margin-top:16px"><h3>'+GX("cRates")+'</h3><div class="in"><div class="hintx">'+GX("ratesInCountries").replace("{c}",esc(countryName(countryOf(COUNTRY)||{})))+'</div>'+
     (ADM.isSuper?'<button type="button" class="ab" data-goto="countries" style="margin-top:8px">'+GX("countriesTab")+' ↗</button>':'')+'</div></div>')+
    // «سؤال العملة»: the first-visit sheet (curAsk in app.html) shows only while this is on; saved for the country on screen (owner 2026-11-11, off for now)
@@ -1452,7 +1450,7 @@ function adminAgenciesBody(){
       '<tbody>'+(rows||'<tr><td colspan="6" class="lnone">'+GX("lfNone")+'</td></tr>')+'</tbody></table></div>'+drawer+'</div>' }
 async function adminLoad(){
   ADM._lpgRev=(ADM._lpgRev||0)+1; ADM._inqLoaded=false;   // «كل الإعلانات» re-reads its page after any change (2026-11-24)
-  ADM._reviewsLoaded=false; ADM._lcLoaded=false; ADM._cardLogosLoaded=false; ADM._storageReportLoaded=false; ADM._anLoaded=false; ADM._uactLoaded=false; ADM._delUsersLoaded=false; ADM.delUsers=null; ADM._ldelLoaded=false; ADM.ldel=null; ADM._ldupLoaded=false; ADM.ldup=null; ADM.ldupN=null; ADM._lstatsLoaded=false; ADM._statsLoaded=false; ADM._settingsLoaded=false; ADM._alertsLoaded=false; ADM._adSlotsLoaded=false; ADM._promosLoaded=false;
+  ADM._reviewsLoaded=false; ADM._lcLoaded=false; ADM._cardLogosLoaded=false; ADM._storageReportLoaded=false; ADM._anLoaded=false; ADM._uactLoaded=false; ADM._delUsersLoaded=false; ADM.delUsers=null; ADM._ldelLoaded=false; ADM.ldel=null; ADM._ldupLoaded=false; ADM.ldup=null; ADM._lusdLoaded=false; ADM.lusd=null; ADM.lusdCnt=null; ADM._lusdCntReq=false; ADM.ldupN=null; ADM._lstatsLoaded=false; ADM._statsLoaded=false; ADM._settingsLoaded=false; ADM._alertsLoaded=false; ADM._adSlotsLoaded=false; ADM._promosLoaded=false;
   ADM._storageUsageLoaded=false;
   ["_adminsLoaded","_agLoaded","_geoLoaded","_ikLoaded","_meLoaded","_mediaUsedLoaded","_photosLoaded","_pjLoaded","_ticketsLoaded","_vfLoaded","_wLoaded"].forEach(function(k){ ADM[k]=false }); ADM._mediaLoadedCats={};   // every page re-fetches on refresh, not only the shared data
   ADM.dangerUnlocked=false; delete ADM._setIdx; ADM._setWarm=false;
@@ -1976,6 +1974,7 @@ function wireAdmin(){
     ADM._ldupLoaded=true; ADM.ldupErr=null;
     rpcScoped("bk_admin_duplicate_listings",{p_token:ADM.token,p_country:admScope()}).then(function(r){ ADM.ldup=r||[]; render() }).catch(function(e){ ADM.ldup=[]; ADM.ldupErr=e.message||String(e); render() });
   }
+  if(ADM.tab==="listings" && ADM.lf && ADM.lf.view==="usd") usdLoad();
   if(ADM.tab==="listings" && !(ADM.lf&&ADM.lf.view)) admLpgFetch();   // the list itself: one page from the database
   if(ADM.tab==="listings" && can("lperf.view") && (!ADM._lstatsLoaded || ADM._lstatsRange!==ADM.range)){
     ADM._lstatsLoaded=true; ADM._lstatsRange=ADM.range;
@@ -3655,14 +3654,14 @@ function adminDashboardBody(s){
   if(!can("stats.view")) return adminDashboardLite(s);   // the full dashboard is built on analytics, which needs stats.view
   var an=ADM.an;
   var head=admScopeNote()+'<div class="dash-top">'+rangeTabs()+'<span class="hintx">'+(an?'':(ADM.anErr?ADM.anErr:t("loading")))+'</span></div>';
-  if(!an) return head+'<div class="blk"><div class="in adashempty">'+t("loading")+'</div></div>';
+  if(!an) return head+curRateCard()+'<div class="blk"><div class="in adashempty">'+t("loading")+'</div></div>';
   var alerts='<div class="blk"><h3>'+t("recentAlertsH")+'</h3><div class="in">'+((ADM.alerts&&ADM.alerts.length) ? '<div class="onlinelist">'+ADM.alerts.slice(0,5).map(function(n){
        var lbl = n.title==="new_feedback"?t("newFeedbackAlert"):n.title==="new_report"?t("newReportAlert"):n.title;
        return '<a class="onlinerow" data-goto="'+(n.link||"").replace("/#/admin:","")+'"><span class="onlinedot" style="background:'+(n.is_read?"var(--light)":"var(--danger)")+'"></span><span style="font-size:13px">'+lbl+'</span><span class="ltr" style="margin-inline-start:auto;color:var(--light);font-size:11px">'+when(n.created_at)+'</span></a>' }).join("")+'</div>' : '<div class="adashempty">'+t("noAlerts")+'</div>')+'</div></div>';
   var due=ADM._promoDue||[];
   var dueBlock=due.length?'<div class="blk" style="margin-top:16px"><h3>📣 '+GX("socialDueH")+' <span class="n">'+due.length+'</span></h3><div class="in"><div class="onlinelist">'+
     due.slice(0,8).map(function(p){ return '<a class="onlinerow" data-socialduegoto="'+p.listing_id+'">'+(p.cover?'<img src="'+esc(p.cover)+'" style="width:28px;height:28px;object-fit:cover;border-radius:6px;margin-inline-end:6px">':'')+'<span style="font-size:13px">'+esc(p.ref||p.listing_id)+(p.gov?' · '+esc(p.gov):'')+'</span><span class="ltr" style="margin-inline-start:auto;color:var(--light);font-size:11px">'+when(p.due_at)+'</span></a>' }).join("")+'</div></div></div>':'';
-  return head+kpiGrid(an,false)+ownerListingsCard()+scopeCountriesBlocks(an)+dueBlock+
+  return head+curRateCard()+kpiGrid(an,false)+ownerListingsCard()+scopeCountriesBlocks(an)+dueBlock+
     '<div class="blk" style="margin-top:16px"><h3>'+GX("chVisits")+'</h3><div class="in">'+svgLine(an.series,["views","visitors"],["#14213D","#2563EB"],[GX("kViews"),GX("kVisitors")])+'</div></div>'+
     '<div class="agrid2" style="margin-top:16px">'+
       '<div class="blk"><h3>'+GX("topListingsH")+'<button class="ab" data-atab="stats" style="margin-inline-start:auto">'+t("openFullAnalytics")+'</button></h3><div class="in" style="padding:0">'+topListingsTable(an,6)+'</div></div>'+
@@ -3688,7 +3687,7 @@ function adminDashboardLite(s){
   var alerts=(ADM.alerts&&ADM.alerts.length)?'<div class="blk" style="margin-top:16px"><h3>'+t("recentAlertsH")+'</h3><div class="in"><div class="onlinelist">'+ADM.alerts.slice(0,8).map(function(n){
       var lbl=n.title==="new_feedback"?t("newFeedbackAlert"):n.title==="new_report"?t("newReportAlert"):n.title;
       return '<a class="onlinerow" data-goto="'+esc((n.link||"").replace("/#/admin:",""))+'"><span class="onlinedot" style="background:'+(n.is_read?"var(--light)":"var(--danger)")+'"></span><span style="font-size:13px">'+esc(lbl)+'</span><span class="ltr" style="margin-inline-start:auto;color:var(--light);font-size:11px">'+when(n.created_at)+'</span></a>' }).join("")+'</div></div></div>':'';
-  return admScopeNote()+ownerListingsCard()+'<div class="blk"><h3>'+(W[L]||W.en)+'</h3><div class="in">'+list+'</div></div>'+alerts }
+  return admScopeNote()+curRateCard()+ownerListingsCard()+'<div class="blk"><h3>'+(W[L]||W.en)+'</h3><div class="in">'+list+'</div></div>'+alerts }
 // "on the site now": members + guests whose tab pinged within 5 minutes (visitor_presence); polled with the alerts
 function visitorsNowBlock(){
   var v=ADM.vis;
@@ -4636,7 +4635,405 @@ function geoSuggestCard(g,inline){
 }
 function admAllowed(code){ var m=ADM.myCountries||[]; return !m.length || m.indexOf(code)>-1 }
 // a listing's price in the panel: a number, or "السعر عند التواصل" when none was given (never "$0")
-function admPrice(v){ return (v==null||v===""||isNaN(+v)) ? GX("priceOnRequest") : "$"+Number(v).toLocaleString("en") }
+// an older page bundle (a tab opened before the release) has none of the new price helpers: the panel must still open
+if(typeof curPanel!=="function") window.curPanel=function(){ return false };
+if(typeof curMainC!=="function") window.curMainC=function(){ return "USD" };
+if(typeof curPlain!=="function") window.curPlain=function(v){ return String(v==null?"":v) };
+if(typeof usdTxt!=="function") window.usdTxt=function(v){ return "$"+Number(v).toLocaleString("en") };
+/* ═══ العملات (owner 2026-12-20): the rate card on the panel's first page, its window (rate · calculator · chart, both
+   directions), and «العملات وعرض الأسعار» in Settings. site_content.syp_rate stays OLD lira for 1 USD; everything here shows
+   and edits it as NEW lira (÷ 100). extras.cur_rate_log = [[yyyy-mm-dd, old-lira rate], …] feeds the chart. ═══ */
+function curCan(){ return can("settings.edit") }
+function curRateNew(){ return (+SITE.syp_rate||0)/100 }
+function curNum(v,dec){ return (+v||0).toLocaleString("en",{maximumFractionDigits:dec==null?2:dec}) }
+function curParse(v){ v=latinDigits(String(v==null?"":v)).replace(/[\u066C\u060C,\s]/g,"").replace(/\u066B/g,"."); if(!/^\d*\.?\d*$/.test(v)||v===""||v===".") return NaN; var n=parseFloat(v); return isFinite(n)?n:NaN }
+function curLog(){ var a=SX("cur_rate_log",[]); if(typeof a==="string"){ try{ a=JSON.parse(a) }catch(e){ a=[] } }
+  return Array.isArray(a) ? a.filter(function(p){ return p&&p[0]&&+p[1]>0 }).map(function(p){ return [String(p[0]),+p[1]] }) : [] }
+function curToday(){ try{ return new Intl.DateTimeFormat("en-CA",{timeZone:"Asia/Damascus",year:"numeric",month:"2-digit",day:"2-digit"}).format(new Date()) }catch(e){ return new Date().toISOString().slice(0,10) } }
+function curDayBefore(d){ var t=Date.parse(d+"T12:00:00Z"); return isFinite(t) ? new Date(t-864e5).toISOString().slice(0,10) : d }
+// the chart's points: the saved log, plus today's rate when the log does not end with it
+function curSeries(){ var log=curLog(), now=+SITE.syp_rate||0, td=curToday();
+  if(now>0 && (!log.length || log[log.length-1][1]!==now)){ if(log.length&&log[log.length-1][0]===td) log[log.length-1]=[td,now]; else log.push([td,now]) }
+  return log.slice(-90) }
+function curDirNow(){ return ADM._curDir==="lira" ? "lira" : "usd" }
+function curPt(oldRate,dir){ var nw=oldRate/100; return dir==="lira" ? (nw>0?1000/nw:0) : nw }
+function curPtTxt(v,dir){ return dir==="lira" ? "$"+curNum(v,2) : curNum(v,2) }
+function curDay(d){ var m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(d||""); return m ? m[3]+"/"+m[2] : String(d||"") }
+function curW(n,lab){ n=Math.round(+n||0); if(!(n>=1e6)) return n.toLocaleString("en")+" "+lab; var m=Math.round(n/1e5)/10, b=m>=1000, num=b?Math.round(n/1e7)/100:m;
+  return num.toLocaleString("en",{maximumFractionDigits:2})+" "+GX(b?"mwB":"mwM")+" "+lab }
+var CURA={
+  cardK:{ar:"سعر الليرة اليوم",en:"Today's lira rate",de:"Lira-Kurs heute"},
+  newL:{ar:"ليرة جديدة",en:"new lira",de:"neue Lira"}, oldL:{ar:"ليرة قديمة",en:"old lira",de:"alte Lira"}, usdL:{ar:"دولار أمريكي",en:"US dollar",de:"US-Dollar"},
+  lastCh:{ar:"آخر تعديل",en:"last change",de:"letzte Änderung"},
+  goEdit:{ar:"تعديل السعر · الحاسبة",en:"Edit rate · calculator",de:"Kurs ändern · Rechner"}, goCalc:{ar:"الحاسبة · الرسم",en:"Calculator · chart",de:"Rechner · Diagramm"},
+  dlgT:{ar:"سعر الليرة والحاسبة",en:"Lira rate and calculator",de:"Lira-Kurs und Rechner"},
+  swap:{ar:"اقلب الاتجاه",en:"Switch direction",de:"Richtung wechseln"},
+  chUsd:{ar:"الدولار مقابل الليرة: كم ليرة جديدة للدولار الواحد",en:"Dollar against the lira: new lira for 1 dollar",de:"Dollar gegen Lira: neue Lira für 1 Dollar"},
+  chLira:{ar:"الليرة مقابل الدولار: كم دولار لكل 1,000 ليرة جديدة",en:"Lira against the dollar: dollars for 1,000 new lira",de:"Lira gegen Dollar: Dollar für 1.000 neue Lira"},
+  chEmpty:{ar:"الرسم يتكوّن مع الأيام: كل ما عدّلت السعر تنضاف نقطة جديدة.",en:"The chart builds up over time: each rate change adds a point.",de:"Das Diagramm wächst mit der Zeit: jede Kursänderung fügt einen Punkt hinzu."},
+  editH:{ar:"تعديل السعر",en:"Edit the rate",de:"Kurs ändern"}, editL:{ar:"الدولار الواحد =",en:"1 dollar =",de:"1 Dollar ="},
+  editHint:{ar:"كل أسعار الموقع المحسوبة بالتحويل تتغيّر فور الحفظ.",en:"Every converted price on the site changes as soon as you save.",de:"Alle umgerechneten Preise der Seite ändern sich beim Speichern."},
+  noPerm:{ar:"تعديل السعر يحتاج صلاحية «الإعدادات».",en:"Changing the rate needs the «Settings» permission.",de:"Kursänderung braucht das Recht «Einstellungen»."},
+  badNum:{ar:"اكتب رقماً صحيحاً أكبر من صفر.",en:"Enter a number above zero.",de:"Bitte eine Zahl über null eingeben."},
+  same:{ar:"هذا هو السعر المحفوظ.",en:"This is the saved rate.",de:"Das ist der gespeicherte Kurs."},
+  bigT:{ar:"تغيير كبير بالسعر",en:"A large change",de:"Große Änderung"},
+  bigB:{ar:"السعر المحفوظ {a} ليرة جديدة للدولار، والجديد {b}. كل أسعار الموقع ستُحسب عليه. هل الرقم صحيح؟",en:"The saved rate is {a} new lira per dollar, the new one is {b}. Every price on the site will follow it. Is the figure right?",de:"Gespeichert sind {a} neue Lira je Dollar, neu wären es {b}. Alle Preise der Seite folgen dem. Stimmt die Zahl?"},
+  yesSave:{ar:"نعم، احفظ",en:"Yes, save",de:"Ja, speichern"}, saved:{ar:"تم حفظ السعر",en:"Rate saved",de:"Kurs gespeichert"},
+  calcH:{ar:"الحاسبة",en:"Calculator",de:"Rechner"}, calcHint:{ar:"اكتب المبلغ بأي خانة، والباقي ينحسب لحاله.",en:"Type an amount in any box; the others follow.",de:"Betrag in ein Feld eingeben; die anderen folgen."},
+  calcTry:{ar:"الحاسبة تحسب على السعر المكتوب فوق (غير محفوظ بعد).",en:"The calculator uses the rate typed above (not saved yet).",de:"Der Rechner nutzt den oben eingegebenen Kurs (noch nicht gespeichert)."},
+  opts:{ar:"خيارات عرض الأسعار",en:"Price display options",de:"Preisanzeige-Optionen"}, close:{ar:"إغلاق",en:"Close",de:"Schließen"},
+  setH:{ar:"العملات وعرض الأسعار",en:"Currencies and price display",de:"Währungen und Preisanzeige"},
+  setRate:{ar:"سعر الدولار اليوم",en:"Today's dollar rate",de:"Dollarkurs heute"},
+  modelH:{ar:"طريقة عرض الأسعار على الموقع",en:"How the site shows prices",de:"Wie die Seite Preise zeigt"},
+  mClassic:{ar:"الحالية: كل إعلان بعملة صاحبه",en:"Current: each listing in its seller's currency",de:"Aktuell: jede Anzeige in der Währung des Anbieters"},
+  mPanel:{ar:"موحّدة: أنا أحدد العملات",en:"Unified: I choose the currencies",de:"Einheitlich: ich wähle die Währungen"},
+  mClassicHint:{ar:"كما هو اليوم: الإعلان المكتوب بالدولار يظهر بالدولار، والمكتوب بالليرة يظهر بالليرة، والزائر يبدّل العملة من القائمة.",en:"As today: a listing typed in dollars shows in dollars, one typed in lira shows in lira, and the visitor can switch currency from the menu.",de:"Wie heute: Dollar-Anzeigen in Dollar, Lira-Anzeigen in Lira, der Besucher kann im Menü wechseln."},
+  mPanelHint:{ar:"كل أسعار الموقع تظهر للجميع بالعملة الأساسية التي تختارها، والعملات الأخرى بخط صغير تحتها. الحساب على سعر الليرة.",en:"Every price shows to everybody in the main currency you choose, the others in small print under it. Worked out from the lira rate.",de:"Alle Preise erscheinen für alle in der gewählten Hauptwährung, die anderen klein darunter. Berechnet nach dem Lira-Kurs."},
+  mainL:{ar:"العملة الأساسية (السعر الكبير)",en:"Main currency (the big price)",de:"Hauptwährung (der große Preis)"},
+  showL:{ar:"تظهر بخط صغير تحت السعر",en:"Shown in small print under the price",de:"Klein unter dem Preis"},
+  cSYN:{ar:"الليرة السورية الجديدة",en:"New Syrian lira",de:"Neue syrische Lira"}, cSYP:{ar:"الليرة السورية القديمة",en:"Old Syrian lira",de:"Alte syrische Lira"}, cUSD:{ar:"الدولار الأمريكي",en:"US dollar",de:"US-Dollar"},
+  prevH:{ar:"هكذا سيظهر السعر",en:"This is how a price will look",de:"So erscheint ein Preis"},
+  s1:{ar:"إعلان سعره 85,000 دولار",en:"A listing priced $85,000",de:"Anzeige für 85.000 $"}, s2:{ar:"إعلان سعره 12 مليون ليرة جديدة",en:"A listing priced 12 million new lira",de:"Anzeige für 12 Mio. neue Lira"}, s3:{ar:"إعلان قديم سعره 1.5 مليار ليرة قديمة",en:"An older listing priced 1.5 billion old lira",de:"Ältere Anzeige für 1,5 Mrd. alte Lira"},
+  toPanelT:{ar:"توحيد عرض الأسعار",en:"Unify the price display",de:"Preisanzeige vereinheitlichen"},
+  toPanelB:{ar:"كل أسعار الموقع ستظهر للجميع بـ«{m}» فور الحفظ. تريد المتابعة؟",en:"Every price on the site will show to everybody in «{m}» as soon as you save. Continue?",de:"Alle Preise der Seite erscheinen sofort für alle in «{m}». Fortfahren?"},
+  setSaved:{ar:"تم حفظ خيارات العرض",en:"Display options saved",de:"Anzeige-Optionen gespeichert"},
+  formNote:{ar:"في نموذج النشر: الليرة الجديدة هي الخيار الأول ومكتوب جنب الخانة أنها «جديدة»، والدولار خيار ثانٍ مع تنبيه كيف سيظهر.",en:"In the post form: new lira comes first and the box says it is «new»; the dollar is the second choice, with a note on how it will show.",de:"Im Formular: neue Lira zuerst, mit Hinweis «neu»; Dollar als zweite Wahl, mit Hinweis zur Anzeige."}
+};
+function cua(k){ return aaL(CURA[k]||{en:k}) }
+function curUiCss(){ if(document.getElementById("curUiCss")) return; var st=document.createElement("style"); st.id="curUiCss";
+  st.textContent=[
+  ".curcard{grid-column:1/-1;margin-bottom:16px;cursor:pointer;transition:border-color .15s,box-shadow .15s}.curcard:hover,.curcard:focus-visible{border-color:var(--gold);box-shadow:0 0 0 3px rgba(196,136,31,.18);outline:none}",
+  ".curcard-in{display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:12px 18px;padding:16px 18px}.curcard-a{min-width:0}",
+  ".curcard-k{display:block;font-size:12.5px;color:var(--grey);font-weight:600}",
+  ".curcard-v{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-top:4px;font-size:15px;color:var(--ink)}.curcard-v b{font-size:26px;font-weight:800;line-height:1.2}.curcard-v i{font-style:normal;color:var(--grey);font-size:18px}",
+  ".curcard-s{font-size:12.5px;color:var(--grey);margin-top:2px}",
+  ".curtr{font-size:12.5px;font-weight:700;padding:2px 8px;border-radius:999px;background:rgba(127,127,127,.12);color:var(--grey)}",
+  ".curspark{width:120px;height:40px;direction:ltr}.cur-ln{fill:none;stroke:var(--gold);stroke-width:2.2;stroke-linejoin:round;stroke-linecap:round;vector-effect:non-scaling-stroke}",
+  ".curcard-go{font-size:13px;text-align:center;font-weight:700;color:var(--gold);border:1px solid var(--gold);border-radius:999px;padding:7px 14px;white-space:nowrap}",
+  "#curDlg{padding:calc(max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) + 12px) 12px calc(max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px)) + 12px)}#curDlg .curdlg{max-width:560px;padding:0;display:flex;flex-direction:column;overflow:hidden;max-height:100%}",
+  ".curdlg-h{display:flex;align-items:center;justify-content:space-between;gap:10px;padding:12px 16px;border-bottom:1px solid var(--line);flex:none}.curdlg-h h3{margin:0;font-size:17px}",
+  ".curdlg-b{padding:14px 16px 16px;overflow:auto;flex:1 1 auto;min-height:0;overscroll-behavior:contain}",
+  ".curdlg-x{width:40px;height:40px;flex:none;border-radius:10px;border:1px solid var(--line);background:transparent;color:var(--ink);font-size:22px;line-height:1;cursor:pointer}",
+  ".curpair{display:grid;grid-template-columns:1fr auto 1fr;align-items:stretch;gap:10px;direction:ltr}",
+  ".curpair-s{border:1px solid var(--line);border-radius:14px;padding:12px 10px;text-align:center;min-width:0;display:flex;flex-direction:column;justify-content:center}",
+  ".curpair-s small{display:block;font-size:12px;color:var(--grey)}.curpair-s b{display:block;font-size:26px;font-weight:800;line-height:1.3;overflow-wrap:anywhere}.curpair-s em{display:block;font-style:normal;font-size:12px;color:var(--grey);min-height:18px}",
+  ".curswap{width:46px;height:46px;align-self:center;border-radius:50%;border:1px solid var(--gold);background:transparent;color:var(--gold);font-size:20px;line-height:1;cursor:pointer;transition:transform .2s}.curswap:hover{transform:rotate(180deg)}",
+  ".curchart{margin-top:12px;border:1px solid var(--line);border-radius:14px;padding:10px 10px 6px}.curchart-t{font-size:12.5px;color:var(--grey);margin:0 4px 6px}",
+  ".curchart-svg{display:block;width:100%;height:auto;direction:ltr}.cur-gr{stroke:var(--line);stroke-dasharray:2 3}.cur-tx{font-size:11px;fill:var(--grey)}.cur-ar{fill:var(--gold);opacity:.12}.cur-dot{fill:var(--gold)}",
+  ".curchart-empty{font-size:13px;color:var(--grey);padding:18px 8px;text-align:center}",
+  ".cursec{margin-top:16px}.cursec h4{margin:0 0 8px;font-size:14.5px}",
+  ".curedit{display:flex;align-items:center;gap:8px;flex-wrap:wrap}.curedit label{font-size:14px;margin:0}.curedit input{width:120px;flex:0 1 120px;min-height:44px;text-align:center;font-size:17px;font-weight:700;direction:ltr}.curedit .ab{min-height:44px;padding-inline:22px;width:auto;background:var(--gold);border-color:var(--gold);color:#14213D;font-weight:800;text-decoration:none}.curedit .ab:disabled{opacity:.6}",
+  ".curcalc{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}.curcalc label{display:block;font-size:12.5px;color:var(--grey);margin:0;min-width:0}.curcalc input{width:100%;min-height:44px;margin-top:4px;text-align:center;font-size:15px;font-weight:700;direction:ltr;box-sizing:border-box}",
+  ".curdlg input{background:#fff;color:#14213D;border:1px solid #C3C9D4;border-radius:10px;font-family:inherit}.curdlg input::placeholder{color:#8A93A3}",
+  ".curcalc-w{font-size:13px;color:var(--ink);margin-top:8px;min-height:20px;line-height:1.7}",
+  ".curdlg-f{display:flex;gap:8px;justify-content:space-between;flex-wrap:wrap;padding:10px 16px;border-top:1px solid var(--line);flex:none}.curdlg-f .ab{min-height:44px;width:auto;padding-inline:16px;margin:0}",
+  "@media(max-width:520px){.curcalc{grid-template-columns:1fr}.curpair-s b{font-size:21px}.curcard-in{grid-template-columns:minmax(0,1fr) auto}.curcard-go{grid-column:1/-1}.curspark{width:84px}.curdlg-f .ab{flex:1 1 auto}.curedit .ab{flex:1 1 100%}}",
+  ".curset-rate{display:flex;align-items:center;gap:10px;flex-wrap:wrap;font-size:14px}.curset-rate b{font-size:17px}.curset-rate .ab{width:auto}",
+  ".curmodel{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:10px;margin-top:8px}",
+  ".curmodel button{min-height:48px;border-radius:12px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:14px;font-weight:700;padding:10px 12px;cursor:pointer;text-align:center}",
+  ".curmodel button.on{border-color:var(--gold);box-shadow:inset 0 0 0 1px var(--gold);color:var(--gold)}.curmodel button:disabled{opacity:.55;cursor:not-allowed}",
+  ".curopts{margin-top:14px;display:grid;gap:12px}.curopts[hidden]{display:none}.curopts select{max-width:320px}",
+  ".curshow{display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:8px}.curshow .ck{min-height:44px;margin:0}#curSetBlk{scroll-margin-top:calc(max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px)) + 120px)}",
+  ".curprev{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:10px}",
+  ".curprev-c{border:1px solid var(--line);border-radius:12px;padding:12px 14px;min-width:0}.curprev-c small{display:block;font-size:12px;color:var(--grey);margin-bottom:6px}",
+  ".curprev-p{font-size:21px;font-weight:800;line-height:1.4;overflow-wrap:anywhere}.curprev-c .pconv{display:block;font-size:12.5px;font-weight:500;color:var(--grey);margin-top:2px}"
+  ].join(""); document.head.appendChild(st) }
+function curChartSvg(dir,small){
+  var pts=curSeries().map(function(p){ return {d:p[0], v:curPt(p[1],dir)} });
+  if(pts.length<2) return small ? "" : '<div class="curchart-empty">'+esc(cua("chEmpty"))+'</div>';
+  var W=small?120:Math.max(250,Math.min(504,(window.innerWidth||600)-78)), H=small?40:170, pl=small?3:48, pr=small?3:14, pt=small?5:14, pb=small?5:26, iw=W-pl-pr, ih=H-pt-pb;
+  var lo=Infinity, hi=-Infinity; pts.forEach(function(p){ lo=Math.min(lo,p.v); hi=Math.max(hi,p.v) }); if(hi===lo){ hi=lo*1.02; lo=lo*0.98 } var pad=(hi-lo)*0.12; lo-=pad; hi+=pad;
+  var t0=Date.parse(pts[0].d), t1=Date.parse(pts[pts.length-1].d), byDate=isFinite(t0)&&isFinite(t1)&&t1>t0;
+  var X=function(i){ var f=byDate?(Date.parse(pts[i].d)-t0)/(t1-t0):i/(pts.length-1); if(!isFinite(f)) f=i/(pts.length-1); return pl+f*iw }, Y=function(v){ return pt+ih-(v-lo)/(hi-lo)*ih };
+  var d=pts.map(function(p,i){ return (i?"L":"M")+X(i).toFixed(1)+" "+Y(p.v).toFixed(1) }).join(" ");
+  if(small) return '<svg class="curspark" viewBox="0 0 '+W+' '+H+'" preserveAspectRatio="none" aria-hidden="true"><path class="cur-ln" d="'+d+'"/></svg>';
+  var grid=[0,.5,1].map(function(f){ var v=lo+(hi-lo)*f, y=Y(v); return '<line class="cur-gr" x1="'+pl+'" x2="'+(W-pr)+'" y1="'+y.toFixed(1)+'" y2="'+y.toFixed(1)+'"/><text class="cur-tx" x="'+(pl-6)+'" y="'+(y+4).toFixed(1)+'" text-anchor="end">'+esc(curPtTxt(v,dir))+'</text>' }).join("");
+  var last=pts.length-1, mid=Math.floor(last/2), xs=[0,last]; if(last>3 && X(mid)-X(0)>90 && X(last)-X(mid)>90) xs.push(mid);
+  var xl=xs.map(function(i){ return '<text class="cur-tx" x="'+X(i).toFixed(1)+'" y="'+(H-8)+'" text-anchor="'+(i===0?"start":i===last?"end":"middle")+'">'+esc(curDay(pts[i].d))+'</text>' }).join("");
+  var dots=pts.map(function(p,i){ return '<circle class="cur-dot" cx="'+X(i).toFixed(1)+'" cy="'+Y(p.v).toFixed(1)+'" r="'+(pts.length>40?2:3.4)+'"><title>'+esc(p.d+" · "+curPtTxt(p.v,dir))+'</title></circle>' }).join("");
+  return '<svg class="curchart-svg" viewBox="0 0 '+W+' '+H+'" role="img" aria-label="'+esc(cua(dir==="lira"?"chLira":"chUsd"))+'">'+grid+xl+
+    '<path class="cur-ar" d="'+d+' L'+X(last).toFixed(1)+' '+(pt+ih)+' L'+X(0).toFixed(1)+' '+(pt+ih)+' Z"/><path class="cur-ln" d="'+d+'"/>'+dots+'</svg>' }
+// the card on the panel's first page: today's rate; a click opens the window
+function curRateCard(){ if(COUNTRY!=="SY") return ""; var nw=curRateNew(); if(!(nw>0)) return ""; curUiCss();
+  var s=curSeries(), prev=s.length>1?s[s.length-2][1]/100:0, diff=prev?nw-prev:0, lg=curLog(), lastD=(lg.length&&lg[lg.length-1][1]===+SITE.syp_rate)?lg[lg.length-1][0]:"";
+  var tr=diff?'<span class="curtr ltr">'+(diff>0?"▲ +":"▼ −")+curNum(Math.abs(diff),2)+'</span>':'';
+  return '<div class="blk awide curcard" id="curCard" data-curcard role="button" tabindex="0" aria-label="'+esc(cua("cardK")+": 1 $ = "+curNum(nw,2)+" "+cua("newL"))+'"><div class="curcard-in">'+
+    '<div class="curcard-a"><span class="curcard-k">'+esc(cua("cardK"))+'</span>'+
+      '<div class="curcard-v"><b class="ltr">1 $</b><i>=</i><b class="ltr" id="curCardV">'+curNum(nw,2)+'</b><span>'+esc(cua("newL"))+'</span>'+tr+'</div>'+
+      '<div class="curcard-s">= <span class="ltr">'+curNum(nw*100,0)+'</span> '+esc(cua("oldL"))+(lastD?' · '+esc(cua("lastCh"))+' <span class="ltr">'+esc(curDay(lastD))+'</span>':'')+'</div>'+usdCardChip()+'</div>'+
+    curChartSvg("usd",1)+
+    '<span class="curcard-go">'+esc(cua(curCan()?"goEdit":"goCalc"))+'</span></div></div>' }
+function curExtrasSet(patch){ var ex=SITE.extras; if(typeof ex==="string"){ try{ ex=JSON.parse(ex) }catch(e){ ex={} } } ex=Object.assign({},ex||{},patch); Object.keys(ex).forEach(function(k){ if(ex[k]===null) delete ex[k] });
+  SITE.extras=ex; try{ if(typeof applySiteExtras==="function") applySiteExtras() }catch(e){} try{ localStorage.setItem(siteCacheKey(), JSON.stringify(SITE)) }catch(e){} }
+// the rate the window works with: what is typed in the box when it is a number, else the saved one
+function curDlgRate(){ var el=document.getElementById("curRateIn"), v=el?curParse(el.value):NaN; return v>0 ? v : curRateNew() }
+function curRateOpen(){ if(document.getElementById("curDlg")||COUNTRY!=="SY") return; admUiCss(); curUiCss();
+  var prev=document.activeElement, ov=document.createElement("div"); ov.className="admdlg-ov"; ov.id="curDlg"; ov.dir=rtlNow()?"rtl":"ltr";
+  var fld=function(id,lab){ return '<label>'+esc(lab)+'<input id="'+id+'" type="text" inputmode="decimal" autocomplete="off" data-allow-autofill placeholder="0"></label>' };
+  ov.innerHTML='<div class="admdlg curdlg" role="dialog" aria-modal="true" aria-labelledby="curDlgT">'+
+    '<div class="curdlg-h"><h3 id="curDlgT">'+esc(cua("dlgT"))+'</h3><button type="button" class="curdlg-x" id="curDlgX" aria-label="'+esc(cua("close"))+'">×</button></div>'+
+    '<div class="curdlg-b"><div class="curpair"><div class="curpair-s"><small id="curPairAL"></small><b id="curPairA"></b><em id="curPairAO"></em></div>'+
+      '<button type="button" class="curswap" id="curSwap" aria-label="'+esc(cua("swap"))+'" title="'+esc(cua("swap"))+'">⇄</button>'+
+      '<div class="curpair-s"><small id="curPairBL"></small><b id="curPairB"></b><em id="curPairBO"></em></div></div>'+
+    '<div class="curchart"><div class="curchart-t" id="curChartT"></div><div id="curChart"></div></div>'+
+    '<div class="cursec"><h4>'+esc(cua("editH"))+'</h4>'+
+      (curCan() ? '<div class="curedit"><label for="curRateIn">'+esc(cua("editL"))+'</label><input id="curRateIn" type="text" inputmode="decimal" autocomplete="off" data-allow-autofill value="'+esc(String(curRateNew()))+'"><span>'+esc(cua("newL"))+'</span><button type="button" class="ab ok" id="curRateSave">'+t("save")+'</button></div>'+
+        '<div class="hintx" id="curRateEq"></div><div class="hintx">'+esc(cua("editHint"))+'</div><div class="xmsg" id="curRateMsg" role="status"></div>'
+       : '<div class="hintx">'+esc(cua("noPerm"))+'</div>')+'</div>'+
+    '<div class="cursec"><h4>'+esc(cua("calcH"))+'</h4><div class="curcalc">'+fld("curCU",cua("usdL")+" $")+fld("curCN",cua("newL"))+fld("curCO",cua("oldL"))+'</div>'+
+      '<div class="curcalc-w" id="curCW"></div><div class="hintx" id="curCHint">'+esc(cua("calcHint"))+'</div></div></div>'+
+    '<div class="curdlg-f">'+(canTab("settings")?'<button type="button" class="ab" id="curOpts">'+esc(cua("opts"))+'</button>':'<span></span>')+'<button type="button" class="ab" id="curDlgClose">'+esc(cua("close"))+'</button></div></div>';
+  document.body.appendChild(ov);
+  var close=function(){ document.removeEventListener("keydown",key,true); ov.remove(); try{ prev&&prev.focus&&prev.focus() }catch(e){} };
+  var key=function(e){ if(document.querySelectorAll(".admdlg-ov").length>1) return;   // a confirm window is on top: it handles its own keys
+    if(e.key==="Escape"){ e.preventDefault(); close() }
+    else if(e.key==="Enter" && e.target && e.target.id==="curRateIn"){ e.preventDefault(); curRateSave() }
+    else if(e.key==="Tab"){ var f=[].slice.call(ov.querySelectorAll("button:not([disabled]),input")); if(!f.length) return; var i=f.indexOf(document.activeElement);
+      if(e.shiftKey&&i<=0){ e.preventDefault(); f[f.length-1].focus() } else if(!e.shiftKey&&i===f.length-1){ e.preventDefault(); f[0].focus() } } };
+  document.addEventListener("keydown",key,true); ov._close=close;
+  ov.addEventListener("click",function(e){ var tg=e.target; if(tg===ov||tg.id==="curDlgX"||tg.id==="curDlgClose"){ close(); return }
+    if(tg.id==="curSwap"){ ADM._curDir=curDirNow()==="usd"?"lira":"usd"; curDlgSync(); return }
+    if(tg.id==="curRateSave"){ curRateSave(); return }
+    if(tg.id==="curOpts"){ close(); admGo("settings"); setTimeout(function(){ var b=document.getElementById("curSetBlk"); if(b) b.scrollIntoView({block:"start"}) },350) } });
+  ov.addEventListener("input",function(e){ var id=e.target&&e.target.id; if(id==="curRateIn"){ curDlgSync(1); if(ADM._curCalcSrc) curCalc(ADM._curCalcSrc) }
+    else if(id==="curCU") curCalc("usd"); else if(id==="curCN") curCalc("nw"); else if(id==="curCO") curCalc("old") });
+  ov.addEventListener("focusout",function(e){ var el=e.target, id=el&&el.id; if(id==="curCU"||id==="curCN"||id==="curCO"){ var v=curParse(el.value); if(v>=0) el.value=curNum(v,id==="curCO"?0:2) } });
+  ADM._curCalcSrc=null; curDlgSync(); ov.querySelector("#curDlgX").focus() }
+// paints the pair, the chart and the line under the rate box; typing=1 leaves the chart alone
+function curDlgSync(typing){ var ov=document.getElementById("curDlg"); if(!ov) return; var dir=curDirNow(), nw=curRateNew(), q=function(id){ return ov.querySelector("#"+id) };
+  if(dir==="usd"){ q("curPairAL").textContent=cua("usdL"); q("curPairA").textContent="1 $"; q("curPairAO").textContent="";
+    q("curPairBL").textContent=cua("newL"); q("curPairB").textContent=curNum(nw,2); q("curPairBO").textContent="= "+curNum(nw*100,0)+" "+cua("oldL") }
+  else { q("curPairAL").textContent=cua("newL"); q("curPairA").textContent="1,000"; q("curPairAO").textContent="= 100,000 "+cua("oldL");
+    q("curPairBL").textContent=cua("usdL"); q("curPairB").textContent="$"+curNum(nw>0?1000/nw:0,2); q("curPairBO").textContent="" }
+  if(!typing){ q("curChartT").textContent=cua(dir==="lira"?"chLira":"chUsd"); q("curChart").innerHTML=curChartSvg(dir) }
+  var eq=q("curRateEq"); if(eq){ var v=curParse(q("curRateIn").value); eq.textContent = v>0 ? "= "+curNum(v*100,0)+" "+cua("oldL") : cua("badNum"); eq.style.color=v>0?"":"var(--danger)";
+    var h=q("curCHint"); if(h) h.textContent = (v>0 && Math.round(v*100)!==+SITE.syp_rate) ? cua("calcTry") : cua("calcHint") } }
+function curCalc(src){ var ov=document.getElementById("curDlg"); if(!ov) return; ADM._curCalcSrc=src; var r=curDlgRate(), f={usd:ov.querySelector("#curCU"),nw:ov.querySelector("#curCN"),old:ov.querySelector("#curCO")}, w=ov.querySelector("#curCW"), v=curParse(f[src].value);
+  if(!(v>=0)||!(r>0)){ ["usd","nw","old"].forEach(function(k){ if(k!==src) f[k].value="" }); w.textContent=""; return }
+  var nw=src==="usd"?v*r:src==="nw"?v:v/100, old=src==="old"?v:nw*100, usd=src==="usd"?v:nw/r;
+  if(src!=="usd") f.usd.value=curNum(usd,2); if(src!=="nw") f.nw.value=curNum(nw,2); if(src!=="old") f.old.value=curNum(old,0);
+  w.textContent = v>0 ? "$"+curNum(usd,2)+" = "+curW(nw,cua("newL"))+" = "+curW(old,cua("oldL")) : "" }
+async function curRateSave(){ var ov=document.getElementById("curDlg"); if(!ov||!curCan()) return; var inp=ov.querySelector("#curRateIn"), msg=ov.querySelector("#curRateMsg"), btn=ov.querySelector("#curRateSave"); if(!inp||btn.disabled) return;
+  var v=curParse(inp.value), old=Math.round(v*100), prev=+SITE.syp_rate||0; msg.style.color="";
+  if(!(v>0)||!(old>=1)||old>2000000000){ msg.textContent=cua("badNum"); msg.style.color="var(--danger)"; inp.focus(); return }
+  if(old===prev){ msg.textContent=cua("same"); return }
+  if(prev>0 && (old>prev*1.2||old<prev*0.8)){ var ok=await admConfirm({title:cua("bigT"), html:esc(cua("bigB")).replace("{a}",'<b class="ltr">'+curNum(prev/100,2)+'</b>').replace("{b}",'<b class="ltr">'+curNum(old/100,2)+'</b>'), ok:cua("yesSave"), danger:true}); if(!ok) return }
+  var log=curLog(), td=curToday(); if(!log.length && prev>0) log.push([curDayBefore(td),prev]);
+  if(log.length && log[log.length-1][0]===td) log[log.length-1]=[td,old]; else log.push([td,old]); log=log.slice(-180);
+  btn.disabled=true; msg.textContent=t("saving");
+  try{ await rpc("bk_admin_set_content",{p_token:ADM.token,p_patch:{syp_rate:old,extras:{cur_rate_log:log}},p_country:COUNTRY});
+    SITE.syp_rate=old; curExtrasSet({cur_rate_log:log}); inp.value=String(old/100); msg.textContent=cua("saved")+" ✓"; admToast(cua("saved"));
+    curDlgSync(); if(ADM._curCalcSrc) curCalc(ADM._curCalcSrc); try{ render() }catch(e){} }
+  catch(e){ msg.textContent=(e&&e.message)||"error"; msg.style.color="var(--danger)" }
+  btn.disabled=false }
+/* ── Settings ← «العملات وعرض الأسعار» ── */
+function curSetSaved(){ var m=String(SX("cur_model","classic")), a=SX("cur_show",["SYP"]); if(typeof a==="string"){ try{ a=JSON.parse(a) }catch(e){ a=a.split(",") } } if(!Array.isArray(a)) a=[];
+  var main=String(SX("cur_main","SYN")||"").toUpperCase(); if(["SYN","SYP","USD"].indexOf(main)<0) main="SYN";
+  return { model:m==="panel"?"panel":"classic", main:main, show:a.map(function(c){ return String(c||"").toUpperCase() }).filter(function(c,i,arr){ return ["SYN","SYP","USD"].indexOf(c)>-1&&c!==main&&arr.indexOf(c)===i }) } }
+function curSetNow(){ if(!ADM._curSet) ADM._curSet=curSetSaved(); return ADM._curSet }
+// the three sample prices, drawn by the site's own price code with the choices on screen (nothing is saved)
+function curPrevHtml(st){ var keep=SITE.extras, ex=keep; if(typeof ex==="string"){ try{ ex=JSON.parse(ex) }catch(e){ ex={} } } var rn=curRateNew()||145, out="";
+  var S=[{note:cua("s1"),p:85000,pl:null,pcur:null,d:"sale"},{note:cua("s2"),p:Math.round(12000000/rn),pl:12000000,pcur:"SYN",d:"sale"},{note:cua("s3"),p:Math.round(1500000000/(rn*100)),pl:1500000000,pcur:"SYP",d:"sale"}];
+  SITE.extras=Object.assign({},ex||{},{cur_model:st.model,cur_main:st.main,cur_show:st.show});
+  try{ out=S.map(function(x){ return '<div class="curprev-c"><small>'+esc(x.note)+'</small><div class="curprev-p"><span class="ltr">'+esc(money(x.p,x))+'</span></div>'+priceConv(x)+'</div>' }).join("") }catch(e){ out="" }
+  SITE.extras=keep; return out }
+function curSettingsBlock(){ curUiCss(); var st=curSetNow(), ok=curCan(), dis=ok?'':' disabled', nw=curRateNew(), C=["SYN","SYP","USD"];
+  return '<div class="blk awide" id="curSetBlk" style="margin-top:16px"><h3>'+esc(cua("setH"))+'</h3><div class="in">'+
+    '<div class="curset-rate"><span>'+esc(cua("setRate"))+':</span><b><span class="ltr">1 $</span> = <span class="ltr">'+curNum(nw,2)+'</span> '+esc(cua("newL"))+'</b><small class="hintx" style="margin:0">= <span class="ltr">'+curNum(nw*100,0)+'</span> '+esc(cua("oldL"))+'</small>'+
+      '<button type="button" class="ab" data-curcard>'+esc(cua(ok?"goEdit":"goCalc"))+'</button></div>'+
+    '<h4 style="margin:18px 0 0;font-size:14.5px">'+esc(cua("modelH"))+'</h4>'+
+    '<div class="curmodel" id="curModel">'+[["classic","mClassic"],["panel","mPanel"]].map(function(o){ return '<button type="button" data-curmodel="'+o[0]+'" class="'+(st.model===o[0]?'on':'')+'" aria-pressed="'+(st.model===o[0])+'"'+dis+'>'+esc(cua(o[1]))+'</button>' }).join("")+'</div>'+
+    '<div class="hintx" id="curModelHint">'+esc(cua(st.model==="panel"?"mPanelHint":"mClassicHint"))+'</div>'+
+    '<div class="curopts" id="curOptsBox"'+(st.model==="panel"?'':' hidden')+'>'+
+      '<div class="fl" style="margin:0"><label for="curMainSel">'+esc(cua("mainL"))+'</label><select id="curMainSel"'+dis+'>'+C.map(function(c){ return '<option value="'+c+'"'+(st.main===c?' selected':'')+'>'+esc(cua("c"+c))+'</option>' }).join("")+'</select></div>'+
+      '<div><div style="font-size:13px;color:var(--grey);margin-bottom:2px">'+esc(cua("showL"))+'</div><div class="curshow">'+C.map(function(c){ var isMain=st.main===c; return '<label class="ck"><input type="checkbox" data-curshow="'+c+'"'+(st.show.indexOf(c)>-1&&!isMain?' checked':'')+(isMain||!ok?' disabled':'')+'> '+esc(cua("c"+c))+'</label>' }).join("")+'</div></div>'+
+      '<div class="hintx" style="margin:0">'+esc(cua("formNote"))+'</div>'+
+    '</div>'+
+    '<div style="font-size:13px;color:var(--grey);margin:14px 0 6px">'+esc(cua("prevH"))+'</div><div class="curprev" id="curPrev">'+curPrevHtml(st)+'</div>'+
+    (ok?'<div class="xactions"><button type="button" class="ab ok" id="curSetSave">'+t("save")+'</button><span class="xmsg" id="curSetMsg" role="status"></span></div>':'<div class="hintx">'+esc(cua("noPerm"))+'</div>')+
+   '</div></div>' }
+function curSetSync(){ var st=curSetNow(), b=document.getElementById("curSetBlk"); if(!b) return;
+  [].forEach.call(b.querySelectorAll("[data-curmodel]"),function(x){ var on=x.dataset.curmodel===st.model; x.classList.toggle("on",on); x.setAttribute("aria-pressed",on) });
+  var h=b.querySelector("#curModelHint"); if(h) h.textContent=cua(st.model==="panel"?"mPanelHint":"mClassicHint");
+  var o=b.querySelector("#curOptsBox"); if(o) o.hidden=st.model!=="panel";
+  [].forEach.call(b.querySelectorAll("[data-curshow]"),function(x){ var c=x.dataset.curshow, isMain=c===st.main; x.disabled=isMain||!curCan(); x.checked=!isMain&&st.show.indexOf(c)>-1 });
+  var p=b.querySelector("#curPrev"); if(p) p.innerHTML=curPrevHtml(st); var m=b.querySelector("#curSetMsg"); if(m) m.textContent="" }
+async function curSetSave(btn){ if(!curCan()||btn.disabled) return; var st=curSetNow(), was=curSetSaved(), msg=document.getElementById("curSetMsg");
+  if(st.model==="panel" && was.model!=="panel"){ var ok=await admConfirm({title:cua("toPanelT"), html:esc(cua("toPanelB").replace("{m}",cua("c"+st.main))), ok:cua("yesSave")}); if(!ok) return }
+  var patch={cur_model:st.model,cur_main:st.main,cur_show:st.show.filter(function(c){ return c!==st.main })};
+  btn.disabled=true; if(msg) msg.textContent=t("saving");
+  try{ await rpc("bk_admin_set_content",{p_token:ADM.token,p_patch:{extras:patch},p_country:COUNTRY}); curExtrasSet(patch); ADM._curSet=null; admToast(cua("setSaved")); try{ render() }catch(e){}
+    var m2=document.getElementById("curSetMsg"); if(m2) m2.textContent=cua("setSaved")+" ✓" }
+  catch(e){ if(msg){ msg.textContent=(e&&e.message)||"error" } admToast((e&&e.message)||"error","bad") }
+  btn.disabled=false }
+// one listener for the card, the window opener and the options: the panel redraws its pages, these keep working
+if(!window._curBound){ window._curBound=true;
+  document.addEventListener("click",function(e){ var tg=e.target; if(!tg||!tg.closest) return;
+    if(tg.closest("[data-curcard]")){ e.preventDefault(); curRateOpen(); return }
+    var mb=tg.closest("[data-curmodel]"); if(mb&&!mb.disabled){ curSetNow().model=mb.dataset.curmodel; curSetSync(); return }
+    var sv=tg.closest("#curSetSave"); if(sv){ curSetSave(sv); return } });
+  document.addEventListener("keydown",function(e){ var tg=e.target; if((e.key==="Enter"||e.key===" ")&&tg&&tg.matches&&tg.matches("[data-curcard][role=button]")){ e.preventDefault(); curRateOpen() } });
+  document.addEventListener("change",function(e){ var tg=e.target; if(!tg||!tg.matches) return;
+    if(tg.id==="curMainSel"){ var st=curSetNow(); st.main=tg.value; st.show=st.show.filter(function(c){ return c!==st.main }); curSetSync() }
+    else if(tg.matches("[data-curshow]")){ var s2=curSetNow(), c=tg.dataset.curshow, i=s2.show.indexOf(c); if(tg.checked&&i<0) s2.show.push(c); if(!tg.checked&&i>-1) s2.show.splice(i,1); s2.show=["SYN","SYP","USD"].filter(function(k){ return s2.show.indexOf(k)>-1 }); curSetSync() } }) }
+/* ═══ الإعلانات المسعّرة بالدولار (owner 2026-12-21, his choice «3»): they keep following the dollar until the team fixes each one
+   in lira after talking to its owner. الإعلانات ← العرض ← «مسعّرة بالدولار»: grouped by owner, «حوّل لليرة» per listing and per owner.
+   Nothing is sent to the owner; the conversion is not a price cut (server: bk_admin_listing_to_lira). Syria only. ═══ */
+Object.assign(CURA,{
+  usdV:{ar:"مسعّرة بالدولار",en:"Priced in dollars",de:"In Dollar ausgepreist"},
+  usdHint:{ar:"سعر هذه الإعلانات ما زال مربوطاً بالدولار، فرقمها بالليرة يتغيّر كلما تغيّر سعر الصرف. بعد الاتفاق مع صاحب الإعلان اضغط «حوّل لليرة» ليثبت سعره. لا تُرسل أي رسالة لصاحب الإعلان.",en:"These listings still follow the dollar, so their lira figure moves with the rate. Once you have agreed with the owner, press “Fix in lira”. Nothing is sent to the owner.",de:"Diese Anzeigen folgen noch dem Dollar, ihr Lira-Betrag ändert sich mit dem Kurs. Nach Absprache mit dem Anbieter «In Lira festlegen» drücken. Der Anbieter erhält keine Nachricht."},
+  usdRateL:{ar:"سعر اليوم",en:"Today's rate",de:"Kurs heute"},
+  usdNone:{ar:"لا يوجد إعلانات مسعّرة بالدولار. كل الأسعار صارت بالليرة.",en:"No dollar-priced listings. Every price is in lira now.",de:"Keine Dollar-Anzeigen. Alle Preise sind jetzt in Lira."},
+  usdNoHit:{ar:"لا نتائج بهذا البحث.",en:"Nothing matches this search.",de:"Keine Treffer."},
+  usdNeedDb:{ar:"هذه الصفحة تحتاج تحديث قاعدة البيانات أولاً.",en:"This page needs the database update first.",de:"Diese Seite braucht zuerst das Datenbank-Update."},
+  usdCv:{ar:"حوّل لليرة",en:"Fix in lira",de:"Umstellen"},
+  usdAll:{ar:"حوّل الكل على سعر اليوم",en:"Fix all at today's rate",de:"Alle zum heutigen Kurs"},
+  usdOpen:{ar:"فتح الإعلان",en:"Open listing",de:"Anzeige öffnen"},
+  usdNewShort:{ar:"ل.س جديدة",en:"new SYP",de:"neue SYP"},
+  usdColAct:{ar:"التحويل",en:"Convert",de:"Umstellen"},
+  usdN:{ar:"",en:"{n} listings",de:"{n} Anzeigen"},
+  usdCvT:{ar:"تحويل السعر إلى الليرة",en:"Fix the price in lira",de:"Preis in Lira festlegen"},
+  usdNow:{ar:"السعر الحالي",en:"Current price",de:"Aktueller Preis"},
+  usdAtRate:{ar:"على سعر اليوم",en:"At today's rate",de:"Zum heutigen Kurs"},
+  usdFld:{ar:"السعر بالليرة الجديدة",en:"Price in new lira",de:"Preis in neuer Lira"},
+  usdFldM2:{ar:"سعر المتر بالليرة الجديدة",en:"Price per m² in new lira",de:"Preis pro m² in neuer Lira"},
+  usdFldDn:{ar:"سعر الدونم بالليرة الجديدة",en:"Price per dunam in new lira",de:"Preis pro Dunam in neuer Lira"},
+  usdPerM2:{ar:"للمتر",en:"per m²",de:"pro m²"}, usdPerDn:{ar:"للدونم",en:"per dunam",de:"pro Dunam"},
+  usdNote:{ar:"بعد التحويل يثبت السعر بالليرة ولا يتغيّر مع سعر الصرف. لا يظهر كتخفيض سعر، ولا يُرسل أي إشعار لصاحب الإعلان.",en:"After this the price stays in lira and no longer moves with the rate. It does not show as a price cut and nobody is notified.",de:"Danach bleibt der Preis in Lira und folgt dem Kurs nicht mehr. Kein Preisnachlass-Hinweis, keine Benachrichtigung."},
+  usdCvOk:{ar:"حوّل وثبّت السعر",en:"Fix the price",de:"Preis festlegen"},
+  usdEq:{ar:"يعادل",en:"equals",de:"entspricht"},
+  usdOff:{ar:"يختلف عن سعر اليوم بنسبة {p}٪",en:"{p}% away from today's rate",de:"{p} % vom heutigen Kurs entfernt"},
+  usdFar:{ar:"الرقم بعيد جداً عن سعر الإعلان. هل كتبته بالليرة القديمة؟ احذف صفرين.",en:"This figure is far from the listing's price. Was it typed in old lira? Drop two zeros.",de:"Der Betrag liegt weit vom Preis entfernt. In alter Lira getippt? Zwei Nullen streichen."},
+  usdOffT:{ar:"السعر يختلف عن سعر اليوم",en:"The price differs from today's rate",de:"Preis weicht vom heutigen Kurs ab"},
+  usdOffB:{ar:"كتبت {a} وسعر اليوم يعطي {b} (فرق {p}٪). هل هذا هو السعر المتفق عليه مع صاحب الإعلان؟",en:"You typed {a}; today's rate gives {b} ({p}% apart). Is this the price agreed with the owner?",de:"Eingegeben: {a}; der heutige Kurs ergibt {b} ({p} % Abstand). Ist das der vereinbarte Preis?"},
+  usdYes:{ar:"نعم، ثبّته",en:"Yes, fix it",de:"Ja, festlegen"},
+  usdDone:{ar:"تم التحويل: {a}",en:"Fixed: {a}",de:"Festgelegt: {a}"},
+  usdAllT:{ar:"تحويل كل إعلانات «{w}»",en:"Fix every listing of “{w}”",de:"Alle Anzeigen von «{w}» festlegen"},
+  usdAllB:{ar:"{n} سيتحوّل سعرها إلى الليرة الجديدة على سعر اليوم ({r}) ويثبت. تأكد أنك اتفقت مع صاحبها. التراجع بعدها يكون بتعديل كل إعلان بمفرده.",en:"{n} will be fixed in new lira at today's rate ({r}). Make sure the owner agreed. Undoing it means editing each listing by hand.",de:"{n} werden zum heutigen Kurs ({r}) in neuer Lira festgelegt. Bitte vorher mit dem Anbieter klären. Rückgängig nur einzeln per Bearbeitung."},
+  usdAllOk:{ar:"حوّل الكل",en:"Fix all",de:"Alle festlegen"},
+  usdAllRun:{ar:"جارٍ التحويل {i} / {n}…",en:"Fixing {i} / {n}…",de:"Wird festgelegt {i} / {n}…"},
+  usdAllDone:{ar:"تم تحويل {n}",en:"{n} fixed",de:"{n} festgelegt"},
+  usdAllFail:{ar:"تم تحويل {n}، وتعذّر {f}",en:"{n} fixed, {f} failed",de:"{n} festgelegt, {f} fehlgeschlagen"},
+  usdNoRate:{ar:"سعر الليرة غير محدد.",en:"The lira rate is not set.",de:"Der Lira-Kurs fehlt."},
+  usdErr_already:{ar:"هذا الإعلان سعره بالليرة أصلاً.",en:"This listing is already priced in lira.",de:"Diese Anzeige ist bereits in Lira."},
+  usdErr_far:{ar:"الرقم بعيد جداً عن سعر الإعلان بالدولار. راجعه.",en:"The figure is too far from the listing's dollar price.",de:"Der Betrag liegt zu weit vom Dollarpreis entfernt."},
+  usdErr_noprice:{ar:"الإعلان بلا سعر.",en:"The listing has no price.",de:"Die Anzeige hat keinen Preis."},
+  usdErr_nolisting:{ar:"الإعلان غير موجود.",en:"Listing not found.",de:"Anzeige nicht gefunden."},
+  usdErr_amount:{ar:"اكتب رقماً صحيحاً أكبر من صفر.",en:"Enter a number above zero.",de:"Bitte eine Zahl über null eingeben."},
+  usdCardN:{ar:"ما زال بالدولار",en:"still in dollars",de:"noch in Dollar"},
+  usdCardL:{ar:"بالليرة",en:"in lira",de:"in Lira"},
+  usdCardZero:{ar:"كل الإعلانات صارت بالليرة",en:"Every listing is in lira",de:"Alle Anzeigen sind in Lira"}
+});
+function usdAds(n){ return L==="ar" ? arCount(n,["إعلان","إعلانان","إعلانات","إعلاناً"]) : cua("usdN").replace("{n}",(+n||0).toLocaleString("en")) }
+function usdWho(l){ return l.agency_name||l.poster_name||"—" }
+function usdKey(l){ return String(l.poster_id||usdWho(l)) }
+function usdPer(l){ return (l.price_unit==="m2"||l.price_unit==="dunam") && +l.price_unit_value>0 && +l.area_m2>0 && l.deal!=="rent" ? l.price_unit : "" }
+function usdBase(l){ return usdPer(l) ? +l.price_unit_value : +l.price_usd }                       // the dollar figure the owner typed: the whole price, or one unit
+function usdUnitTxt(l){ var p=usdPer(l); return p ? " "+cua(p==="m2"?"usdPerM2":"usdPerDn") : "" }
+function usdDollar(v){ return "$"+(+v||0).toLocaleString("en",{maximumFractionDigits:2}) }
+function usdLira(n){ return '<bdi dir="'+(rtlNow()?"rtl":"ltr")+'"><span class="ltr">'+Math.round(+n||0).toLocaleString("en")+'</span> '+esc(cua("newL"))+'</bdi>' }
+function usdRateTxt(){ return '<span class="ltr">1 $</span> = <span class="ltr">'+curNum(curRateNew(),2)+'</span> '+esc(cua("newL")) }
+function usdCss(){ if(document.getElementById("usdCss")) return; curUiCss(); var st=document.createElement("style"); st.id="usdCss";
+  st.textContent=[
+  ".adm .ltbl tr.usdgrp td{height:auto;padding:10px 12px;background:rgba(120,130,150,.12);white-space:normal;overflow:visible}",
+  ".usdgrp-in{display:flex;align-items:center;gap:8px 14px;flex-wrap:wrap;font-size:13px}.usdgrp-in b{font-size:14px;color:var(--ink)}.usdgrp-in .usdgrp-n{color:var(--grey)}.usdgrp-in .sp{flex:1 1 auto}",
+  ".adm .ltbl tr.usdgrp .usdgrp-in .ab{width:auto;height:auto;min-height:36px;padding-inline:14px;white-space:nowrap}",
+  ".adm .ltbl tr.usdrow{cursor:default}.adm .ltbl tr.usdrow td.lprice small{display:block}.adm .ltbl tr.usdrow .ltt small a{color:var(--gold);text-decoration:underline;cursor:pointer}",
+  ".adm .ltbl tr.usdrow .ab.usd-cv{width:auto;height:auto;min-height:36px;padding-inline:14px;white-space:nowrap;border-color:var(--gold);color:var(--gold);font-weight:700}",
+  ".adm .ltbl:has(tr.usdrow) col:nth-child(4){width:186px!important}",
+  "@media(min-width:901px){.adm .ltbl:has(tr.usdrow) col:nth-child(1){width:10px!important}.adm .ltbl tr.usdrow td.lchk,.adm .ltbl:has(tr.usdrow) thead th:first-child{padding:0!important}.adm .ltbl:has(tr.usdrow) col:nth-child(5){width:132px!important}}",
+  "@media(min-width:901px) and (max-width:1240px){.adm .ltbl:has(tr.usdrow) col:nth-child(6){width:0!important}.adm .ltbl tr.usdrow td:nth-child(6),.adm .ltbl:has(tr.usdrow) thead th:nth-child(6){display:none}.adm .ltbl:has(tr.usdrow) col:nth-child(3){width:148px!important}}",
+  ".usdrate{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;font-weight:700;color:var(--ink)}",
+  ".usdcv-l b{display:block;font-size:14.5px}.usdcv-l small{display:block;color:var(--grey);font-size:12.5px;margin-top:2px;overflow-wrap:anywhere}",
+  ".usdcv dl{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:6px 14px;margin:12px 0 4px;font-size:14px;align-items:baseline}.usdcv dt{color:var(--grey)}.usdcv dt small{display:block;font-size:12px;margin-top:1px;text-align:start;unicode-bidi:plaintext}.usdcv dd{margin:0;font-weight:700;text-align:end;white-space:nowrap}",
+  ".usdcv .hintx{margin-top:10px}",
+  ".usdcv-live{font-size:13px;line-height:1.7;margin-top:8px;min-height:22px;color:var(--grey)}.usdcv-live.warn{color:#B45309}.usdcv-live.bad{color:#B42318;font-weight:700}",
+  "#admDlgFld.usd-in{min-height:46px;font-size:18px;font-weight:700;text-align:center;direction:ltr;background:#fff;color:#14213D;border:1px solid #C3C9D4;border-radius:10px;font-family:inherit}",
+  ".curcard-u{display:inline-flex;align-items:center;gap:6px;flex-wrap:wrap;margin-top:8px;padding:5px 10px;border-radius:999px;border:1px solid var(--line);background:transparent;color:var(--ink);font:inherit;font-size:12.5px;cursor:pointer;max-width:100%}",
+  ".curcard-u b{font-weight:800}.curcard-u i{font-style:normal;color:var(--grey)}.curcard-u[hidden]{display:none}",
+  "@media(max-width:900px){.adm .ltbl tr.usdgrp{display:block}.adm .ltbl tr.usdgrp td{display:block}.adm .ltbl tr.usdrow .ab.usd-cv{min-height:42px}.adm .ltbl tr.usdgrp .usdgrp-in .ab{min-height:42px}.adm .lfilters .lfc select{max-width:none}}"
+  ].join(""); document.head.appendChild(st) }
+function usdLoad(force){ if(ADM._lusdLoaded&&!force) return; ADM._lusdLoaded=true; ADM.lusdErr=null;
+  rpcScoped("bk_admin_usd_listings",{p_token:ADM.token}).then(function(r){ r=r||{}; ADM.lusd=r.rows||[]; ADM.lusdCnt={usd:+r.usd||0,lira:+r.lira||0}; render() })
+    .catch(function(e){ ADM.lusd=[]; ADM.lusdErr=(e&&e.message)||String(e); render() }) }
+// the count for the rate card: asked once per visit; quietly absent when the database does not have the function yet
+function usdCountLoad(){ if(ADM._lusdCntReq||ADM.lusdCnt||COUNTRY!=="SY"||!canTab("listings")) return; ADM._lusdCntReq=true;
+  rpc("bk_admin_usd_listings",{p_token:ADM.token,p_limit:0}).then(function(r){ ADM.lusdCnt={usd:+(r&&r.usd)||0,lira:+(r&&r.lira)||0}; usdCardSync() }).catch(function(){}) }
+function usdCardLine(){ var c=ADM.lusdCnt; if(!c) return ""; if(!c.usd) return '<span>'+esc(cua("usdCardZero"))+' ✓</span>';
+  return '<b class="ltr">'+c.usd.toLocaleString("en")+'</b><span>'+esc(cua("usdCardN"))+'</span><i>·</i><b class="ltr">'+c.lira.toLocaleString("en")+'</b><span>'+esc(cua("usdCardL"))+'</span><i aria-hidden="true">'+(rtlNow()?"←":"→")+'</i>' }
+function usdCardChip(){ if(COUNTRY!=="SY"||!canTab("listings")) return ""; usdCss(); usdCountLoad(); var h=usdCardLine(); return '<button type="button" class="curcard-u" id="curCardUsd" data-usdgo'+(h?'':' hidden')+'>'+h+'</button>' }
+function usdCardSync(){ var el=document.getElementById("curCardUsd"); if(!el) return; var h=usdCardLine(); el.innerHTML=h; el.hidden=!h }
+function usdGo(){ ADM.lf=Object.assign({q:"",status:"",gov:"",type:"",who:"",src:"",sort:"new",view:""},{view:"usd"}); ADM.lstatus=""; ADM.lopen=null; ADM._lusdLoaded=false; if(ADM.tab==="listings") render(); else admGo("listings") }
+// the «مسعّرة بالدولار» view of the listings page: {thead, tbody, n, hint, more, who}
+function usdViewHtml(f,q){ usdCss();
+  var all=ADM.lusd||[], nw=curRateNew(), canE=can("listings.edit");
+  var cnt={}; all.forEach(function(l){ var k=usdKey(l); cnt[k]=(cnt[k]||0)+1 });
+  var whoM={}; all.forEach(function(l){ var w=usdWho(l); whoM[w]=(whoM[w]||0)+1 });
+  var who=Object.keys(whoM).sort(function(a,b){ return whoM[b]-whoM[a]||a.localeCompare(b) }).map(function(k){ return [k,k,whoM[k]] });
+  var rows=all.filter(function(l){ if(f.who && usdWho(l)!==f.who) return false; if(!q) return true;
+    return admNormQ([l.ref,l.id,l.gov,l.area,l.poster_name,l.agency_name,l.poster_phone,l.contact_phone,admTypeName(l),l.price_usd,admStLabel(l.status)].join(" ")).indexOf(q)>-1 });
+  rows.sort(function(a,b){ var ka=usdKey(a), kb=usdKey(b); if(ka!==kb) return (cnt[kb]-cnt[ka])||usdWho(a).localeCompare(usdWho(b))||(ka<kb?-1:1); return new Date(b.created_at)-new Date(a.created_at) });
+  var shown=rows.slice(0,admShown("lusd",50)), html="", lastK=null;
+  shown.forEach(function(l){ var k=usdKey(l);
+    if(k!==lastK){ lastK=k; var nAll=cnt[k], ph=l.poster_phone||l.contact_phone||"";
+      html+='<tr class="ldgrp usdgrp"><td colspan="6"><div class="usdgrp-in"><b>'+esc(usdWho(l))+'</b>'+(l.agency_name&&l.poster_name&&l.agency_name!==l.poster_name?'<span>'+esc(l.poster_name)+'</span>':'')+
+        (ph?'<span class="ltr">'+esc(ph)+'</span>':'')+'<span class="usdgrp-n">'+esc(usdAds(nAll))+'</span><span class="sp"></span>'+
+        (canE&&nAll>1&&nw>0?'<button type="button" class="ab" data-usdall="'+escOnce(k)+'">'+esc(cua("usdAll"))+'</button>':'')+'</div></td></tr>' }
+    var base=usdBase(l);
+    html+='<tr class="lrow usdrow" data-usdrow="'+l.id+'"><td class="lchk"></td>'+
+      '<td><div class="lt">'+(l.cover?'<img src="'+esc(l.cover)+'" alt="" loading="lazy">':'<span class="lph">'+GX("lfNoPhotos")+'</span>')+'<div class="ltt"><b>'+admListTitle(l)+'</b>'+
+        '<small><span class="ltr">'+esc(l.ref||l.id)+'</span>'+(l.area&&l.gov?' · '+esc(l.gov):'')+' · <a href="#" role="button" data-usdopen="'+l.id+'">'+esc(cua("usdOpen"))+'</a></small></div></div></td>'+
+      '<td><span class="st st-'+l.status+'">'+admStLabel(l.status)+'</span></td>'+
+      '<td class="lprice"><span class="ltr">'+usdDollar(base)+'</span>'+esc(usdUnitTxt(l))+(nw>0?'<small>≈ <span class="ltr">'+Math.round(base*nw).toLocaleString("en")+'</span> '+esc(cua("usdNewShort"))+'</small>':'')+'</td>'+
+      '<td class="lwho">'+(canE&&nw>0?'<button type="button" class="ab usd-cv" data-usdcv="'+l.id+'">'+esc(cua("usdCv"))+'</button>':'')+'</td>'+
+      '<td class="lwhen"><span class="ltr">'+admWhen(l.created_at)+'</span></td></tr>' });
+  var needDb=ADM.lusdErr && /bk_admin_usd_listings|PGRST202|not find the function|404/i.test(ADM.lusdErr);
+  var tbody= ADM.lusd==null ? '<tr><td colspan="6" class="lnone">'+t("loading")+'</td></tr>' : ADM.lusdErr ? '<tr><td colspan="6" class="lnone">'+esc(needDb?cua("usdNeedDb"):ADM.lusdErr)+'</td></tr>'
+    : !all.length ? '<tr><td colspan="6" class="lnone">'+esc(cua("usdNone"))+' ✓</td></tr>' : !rows.length ? '<tr><td colspan="6" class="lnone">'+esc(cua("usdNoHit"))+'</td></tr>' : html;
+  return { n:rows.length, who:who, tbody:tbody,
+    thead:'<tr><th></th><th>'+GX("colListing")+'</th><th>'+t("status")+'</th><th>'+GX("price")+'</th><th>'+esc(cua("usdColAct"))+'</th><th>'+GX("colDate")+'</th></tr>',
+    hint:'<div class="hintx" style="margin:0 0 10px">'+esc(cua("usdHint"))+(nw>0?' <span class="usdrate">'+esc(cua("usdRateL"))+': '+usdRateTxt()+'</span>':'')+'</div>',
+    more:admMoreBtn(rows.length,admShown("lusd",50),"lusd",50) } }
+function usdErrTxt(r){ var k=r&&r.error; return k ? (CURA["usdErr_"+k]?cua("usdErr_"+k):String(k)) : "" }
+function usdAfter(ids){ var gone={}; ids.forEach(function(i){ gone[String(i)]=1 }); ADM.lusd=(ADM.lusd||[]).filter(function(l){ return !gone[String(l.id)] });
+  if(ADM.lusdCnt){ ADM.lusdCnt.usd=Math.max(0,ADM.lusdCnt.usd-ids.length); ADM.lusdCnt.lira+=ids.length } ADM.lpg=null; ADM._lpgReq=null; ids.forEach(function(i){ if(ADM.lcache) delete ADM.lcache[String(i)] }) }
+// one listing: a window with the dollar price, today's figure and the box for the agreed price
+function usdConvert(id){ var l=(ADM.lusd||[]).filter(function(x){ return String(x.id)===String(id) })[0]; if(!l) return; var nw=curRateNew(); if(!(nw>0)){ admToast(cua("usdNoRate"),"bad"); return } usdCss();
+  var per=usdPer(l), base=usdBase(l), calc=Math.round(base*nw), unit=usdUnitTxt(l), whoPh=l.poster_phone||l.contact_phone||"", whoHtml='<span class="ltr">'+esc(String(l.ref||l.id))+'</span> · '+esc(usdWho(l))+(whoPh?' · <span class="ltr">'+esc(whoPh)+'</span>':'');
+  var html='<div class="usdcv"><div class="usdcv-l"><b>'+admListTitle(l)+'</b><small>'+whoHtml+'</small></div>'+
+    '<dl><dt>'+esc(cua("usdNow"))+'</dt><dd><span class="ltr">'+usdDollar(base)+'</span>'+esc(unit)+'</dd>'+
+    '<dt>'+esc(cua("usdAtRate"))+'<small class="ltr">1 $ = '+curNum(nw,2)+'</small></dt><dd>'+usdLira(calc)+esc(unit)+'</dd></dl>'+
+    '<p class="hintx">'+esc(cua("usdNote"))+'</p></div>';
+  var pr=admConfirm({title:cua("usdCvT"), html:html, ok:cua("usdCvOk"), field:{label:cua(per==="m2"?"usdFldM2":per==="dunam"?"usdFldDn":"usdFld"), value:calc.toLocaleString("en")}});
+  var fld=document.getElementById("admDlgFld"), okB=document.getElementById("admDlgOk");
+  if(fld){ fld.classList.add("usd-in"); fld.setAttribute("inputmode","decimal"); fld.dir="ltr"; var live=document.createElement("div"); live.className="usdcv-live"; live.id="usdCvLive"; (fld.closest("label")||fld).insertAdjacentElement("afterend",live);
+    var sync=function(){ var v=curParse(fld.value), bad=!(v>0), ratio=bad?0:v/calc, far=!bad&&(ratio>5||ratio<0.2), off=bad?0:Math.round(Math.abs(ratio-1)*100);
+      live.className="usdcv-live"+(bad||far?" bad":off>20?" warn":"");
+      live.innerHTML= bad ? esc(cua("usdErr_amount")) : far ? esc(cua("usdFar")) : '= '+esc(curW(v*100,cua("oldL")))+' · '+esc(cua("usdEq"))+' <span class="ltr">'+usdDollar(v/nw>=100?Math.round(v/nw):Math.round(v/nw*100)/100)+'</span>'+esc(unit)+(off>20?' · '+esc(cua("usdOff").replace("{p}",off)):'');
+      if(okB) okB.disabled=bad||far };
+    fld.addEventListener("input",sync); sync() }
+  pr.then(function(val){ if(val==null) return; var v=curParse(val); if(!(v>0)) return; var off=Math.round(Math.abs(v/calc-1)*100);
+    var go=function(){ rpc("bk_admin_listing_to_lira",{p_token:ADM.token,p_id:l.id,p_amount:v,p_cur:"SYN"}).then(function(r){
+        if(!r||r.error){ admToast(usdErrTxt(r)||"error","bad"); return }
+        usdAfter([l.id]); admToast(cua("usdDone").replace("{a}",Math.round(v).toLocaleString("en")+" "+cua("newL")+unit)); render() })
+      .catch(function(e){ admToast((e&&e.message)||"error","bad") }) };
+    if(off>20) admConfirm({title:cua("usdOffT"), html:esc(cua("usdOffB").replace("{a}",Math.round(v).toLocaleString("en")).replace("{b}",calc.toLocaleString("en")).replace("{p}",off)), ok:cua("usdYes"), danger:true}).then(function(y){ if(y) go() });
+    else go() }) }
+// every dollar listing of one owner, each at today's rate, one after the other
+function usdConvertAll(key){ var list=(ADM.lusd||[]).filter(function(l){ return usdKey(l)===String(key) }); if(!list.length||ADM._usdRun) return; var nw=curRateNew(); if(!(nw>0)){ admToast(cua("usdNoRate"),"bad"); return }
+  admConfirm({title:cua("usdAllT").replace("{w}",usdWho(list[0])), html:esc(cua("usdAllB").replace("{n}",usdAds(list.length)).replace("{r}","1 $ = "+curNum(nw,2)+" "+cua("newL"))), ok:cua("usdAllOk"), danger:true}).then(async function(y){ if(!y) return;
+    ADM._usdRun=true; var done=[], fail=0;
+    for(var i=0;i<list.length;i++){ var l=list[i]; admToast(cua("usdAllRun").replace("{i}",i+1).replace("{n}",list.length));
+      try{ var r=await rpc("bk_admin_listing_to_lira",{p_token:ADM.token,p_id:l.id,p_amount:Math.round(usdBase(l)*nw),p_cur:"SYN"}); if(r&&r.ok) done.push(l.id); else fail++ }catch(e){ fail++ } }
+    ADM._usdRun=false; usdAfter(done); admToast(fail?cua("usdAllFail").replace("{n}",done.length).replace("{f}",fail):cua("usdAllDone").replace("{n}",usdAds(done.length)), fail?"bad":"ok"); render() }) }
+if(!window._usdBound){ window._usdBound=true;
+  document.addEventListener("click",function(e){ var tg=e.target; if(!tg||!tg.closest) return;
+    var a=tg.closest("[data-usdcv]"); if(a){ e.preventDefault(); e.stopPropagation(); usdConvert(a.dataset.usdcv); return }
+    var g=tg.closest("[data-usdgo]"); if(g){ e.preventDefault(); e.stopPropagation(); usdGo(); return }
+    var b=tg.closest("[data-usdall]"); if(b){ e.preventDefault(); e.stopPropagation(); usdConvertAll(b.dataset.usdall); return }
+    var o=tg.closest("[data-usdopen]"); if(o){ e.preventDefault(); e.stopPropagation(); var l=(ADM.lusd||[]).filter(function(x){ return String(x.id)===String(o.dataset.usdopen) })[0]; if(!l) return;
+      ADM.lf=Object.assign({q:"",status:"",gov:"",type:"",who:"",src:"",sort:"new",view:""},{q:l.ref||String(l.id)}); ADM.lstatus=""; ADM.lopen=l.id; render(); return } }, true) }
+function admPrice(v){ return (v==null||v===""||isNaN(+v)) ? GX("priceOnRequest") : usdTxt(v) }
 function admCountries(){ return (ADM.countries||[]).filter(function(c){ return admAllowed(c.code) }) }
 function admResetScope(){   // everything that was loaded for one country scope is loaded again for the new one
   ADM._gen=(ADM._gen||0)+1;
@@ -4644,7 +5041,7 @@ function admResetScope(){   // everything that was loaded for one country scope 
   ADM._houseLoaded=false; ADM.house=undefined; ADM._auditLoaded=false; ADM.audit=undefined;
   ADM.social=null; ADM._promoDue=null; ADM._promoDueLoaded=false; ADM._promoSettings=null; ADM._promoSettingsLoaded=false;
   ADM.mapsPick=null; ADM._areasMap=null; ADM._areasMapLoaded=false; ADM.mapsQ=""; ADM.mapsView="areas"; ADM.mapsPage=1; ADM._listingsMapStatus=null; ADM._listingsMapStatusLoading=false; ADM.mapsFallbackOn=null;
-  ADM._ikLoaded=false; ADM.ik=null; ADM._ticketsLoaded=false; ADM.tickets=null; ADM._vfLoaded=false; ADM.vf=undefined; ADM._reviewsLoaded=false; ADM._uactLoaded=false; ADM.uact=null; ADM._delUsersLoaded=false; ADM.delUsers=null; ADM._ldelLoaded=false; ADM.ldel=null; ADM._ldupLoaded=false; ADM.ldup=null; ADM.ldupN=null; ADM._lstatsRange=null;
+  ADM._ikLoaded=false; ADM.ik=null; ADM._ticketsLoaded=false; ADM.tickets=null; ADM._vfLoaded=false; ADM.vf=undefined; ADM._reviewsLoaded=false; ADM._uactLoaded=false; ADM.uact=null; ADM._delUsersLoaded=false; ADM.delUsers=null; ADM._ldelLoaded=false; ADM.ldel=null; ADM._ldupLoaded=false; ADM.ldup=null; ADM._lusdLoaded=false; ADM.lusd=null; ADM.lusdCnt=null; ADM._lusdCntReq=false; ADM.ldupN=null; ADM._lstatsRange=null;
   ADM._photosLoaded=false; ADM.photosList=null;
   ADM._statsLoaded=false; ADM.stats=null; ADM._lcLoaded=false; ADM._lc=null; ADM._anLoaded=false; ADM.an=null; ADM.anErr=null; ADM._lstatsLoaded=false; ADM.lstats=null;
   ADM._promosLoaded=false; ADM.promos=null; ADM._wLoaded=false; ADM_W=null; ADM._pjLoaded=false; ADM_PJ=null; ADM._agLoaded=false; ADM_AG=null; ADM._engDays=null; ADM.eng=null; ADM.todo=null;
@@ -5733,7 +6130,7 @@ function adminListingsBody(d){
   var rows=LL.slice(0,admShown("lst")).map(rowHtml).join(""), moreHtml=admMoreBtn(totN,admShown("lst"),"lst");
   var thead='<tr><th><input type="checkbox" id="lselAll"'+(ADM._lvis.length&&nSel===ADM._lvis.length?' checked':'')+' aria-label="select all"></th><th>'+GX("colListing")+'</th><th>'+t("status")+'</th><th>'+GX("price")+'</th><th>'+GX("lfWho")+'</th><th>'+GX("colDate")+'</th></tr>';
   var tbody=rows||'<tr><td colspan="6" class="lnone">'+(srv&&!R.P?t("loading"):srv&&P.err?esc(P.err):GX("lfNone"))+'</td></tr>', viewHint='', showBulk=true, cntN=totN;
-  var q=admNormQ(f.q);
+  var q=admNormQ(f.q), usdWhoItems=[];
   if(f.view==="deleted"){
     // the deleted-listings log: who deleted each listing (owner / admin / with the account) and the reason given
     showBulk=false;
@@ -5773,20 +6170,24 @@ function adminListingsBody(d){
       : clusters.slice(0,admShown("ldup")).map(function(c,i){ var kd={}; c.forEach(function(id){ Object.keys(kinds[id]||{}).forEach(function(k){ kd[k]=1 }) }); var lab=Object.keys(kd).map(function(k){ return k==="text"?GX("dupKindText"):GX("dupKindPoster") }).join(" · ");
           return '<tr class="ldgrp"><td colspan="6" style="background:rgba(120,130,150,.12);font-size:13px;padding:8px 12px"><b>'+GX("dupGroup")+' <span class="ltr">'+(i+1)+'</span></b> · <span class="ltr">'+c.length+'</span> · <small>'+lab+'</small></td></tr>'+c.map(function(id){ return rowHtml(byId[id]) }).join("") }).join("");
     viewHint='<div class="hintx" style="margin:0 0 10px">'+GX("dupHint")+'</div>'; moreHtml=admMoreBtn(clusters.length,admShown("ldup"),"ldup");
+  } else if(f.view==="usd"){
+    // dollar-priced listings, grouped by owner, with «حوّل لليرة» (see usdViewHtml)
+    var U=usdViewHtml(f,q); showBulk=false; open=null; ADM.lopen=null; ADM._lvis=[]; cntN=U.n; thead=U.thead; tbody=U.tbody; viewHint=U.hint; moreHtml=U.more; usdWhoItems=U.who;
   }
+  if(COUNTRY==="SY") usdCountLoad();
   return (ADM.listUser?'<div class="ulchip"><span>'+GX("uListChip").replace("{n}",esc(ADM.listUser.name||""))+' · <b class="ltr">'+allN+'</b></span><button type="button" class="ab" id="ulClear">✕ '+GX("uListAll")+'</button></div>':'')+
-   '<div class="lbar"><span class="lcnt"><b class="ltr">'+cntN+'</b>'+(!f.view&&totN!==allN?' / <span class="ltr">'+allN+'</span>':'')+' '+(f.view==="deleted"?GX("lfDeletedV"):f.view==="dupes"?GX("dupGroup"):t("listingsTab"))+(pend&&!f.view?'<span class="lpend">· '+GX("lfPendingN").replace("{n}",pend)+'</span>':'')+'</span>'+
+   '<div class="lbar"><span class="lcnt"><b class="ltr">'+cntN+'</b>'+(!f.view&&totN!==allN?' / <span class="ltr">'+allN+'</span>':'')+' '+(f.view==="deleted"?GX("lfDeletedV"):f.view==="dupes"?GX("dupGroup"):f.view==="usd"?esc(cua("usdV")):t("listingsTab"))+(pend&&!f.view?'<span class="lpend">· '+GX("lfPendingN").replace("{n}",pend)+'</span>':'')+'</span>'+
      '<label class="lq">'+AICO.search+'<input id="aqL" dir="auto" value="'+escOnce(ADM._lqPend?ADM._lqV:(f.q||""))+'" placeholder="'+t("searchPH")+'" autocomplete="off"></label>'+rangeTabs()+
      '<span title="'+esc(GX("countsOnHint"))+'" style="display:inline-flex;align-items:center;gap:8px;font-size:13px;white-space:nowrap">'+GX("countsOnL")+'<label class="xswitch"><input type="checkbox" id="lCountsOn"'+(SXb("listing_counts_on",true)?" checked":"")+'><i></i></label></span></div>'+
-   '<div class="lfilters">'+pill("view",GX("lfView"),[["deleted",GX("lfDeletedV"),ADM.ldel?ADM.ldel.length:null],["dupes",GX("lfDupesV"),ADM.ldupN!=null?ADM.ldupN:null]],f.view)+
-     (f.view?'':pill("status",GX("lfStatus"),stItems,f.status,"afStatus")+pill("gov",GX("lfGov"),srv?fct("gov"):uniq(function(l){ return l.gov }),f.gov)+pill("type",GX("lfType"),tyItems,f.type)+pill("who",GX("lfWho"),srv?fct("who"):uniq(function(l){ return l.agency_name||l.poster_name }),f.who)+
+   '<div class="lfilters">'+pill("view",GX("lfView"),[["deleted",GX("lfDeletedV"),ADM.ldel?ADM.ldel.length:null],["dupes",GX("lfDupesV"),ADM.ldupN!=null?ADM.ldupN:null]].concat(COUNTRY==="SY"?[["usd",cua("usdV"),ADM.lusdCnt?ADM.lusdCnt.usd:null]]:[]),f.view)+
+     (f.view==="usd"?pill("who",GX("lfWho"),usdWhoItems,f.who):f.view?'':pill("status",GX("lfStatus"),stItems,f.status,"afStatus")+pill("gov",GX("lfGov"),srv?fct("gov"):uniq(function(l){ return l.gov }),f.gov)+pill("type",GX("lfType"),tyItems,f.type)+pill("who",GX("lfWho"),srv?fct("who"):uniq(function(l){ return l.agency_name||l.poster_name }),f.who)+
      pill("src",GX("lfSrc"),[["bot",GX("lfBot"),srv?(+PF.bot||0):all.filter(function(l){ return l.via }).length],["site",GX("lfSite"),srv?(+PF.site||0):all.filter(function(l){ return !l.via }).length]],f.src)+pill("sort",GX("lfSort"),sortItems,f.sort!=="new"?f.sort:""))+
      (anyF?'<button type="button" class="lfclear" id="lfClear">'+GX("lfClear")+'</button>':'')+'</div>'+viewHint+
    '<div class="lpage'+(open?' has-drawer':'')+'"><div class="ltbl">'+
      (showBulk&&nSel?'<div class="lbulk"><span><b class="ltr">'+nSel+'</b> '+GX("lfSelected")+'</span><button type="button" class="lx" id="lselNone">✕ '+GX("lfUnsel")+'</button><span class="sp"></span>'+
        '<button type="button" class="ab" data-lbulk="live">'+GX("lfBulkLive")+'</button><button type="button" class="ab" data-lbulk="hidden">'+GX("lfBulkHide")+'</button><button type="button" class="ab bad" data-lbulk="del">'+GX("lfBulkDel")+'</button></div>':'')+
      '<table>'+
-     '<colgroup><col style="width:36px"><col><col style="width:132px"><col style="width:112px"><col style="width:150px"><col style="width:104px"></colgroup>'+
+     '<colgroup><col style="width:36px"><col><col style="width:156px"><col style="width:112px"><col style="width:150px"><col style="width:104px"></colgroup>'+
      '<thead>'+thead+'</thead>'+
      '<tbody id="aListBody">'+tbody+'</tbody></table>'+moreHtml+
    '</div>'+(open?admListingDrawer(open,S[open.id]||{}):'')+'</div>';
@@ -5987,7 +6388,7 @@ function wireAdminListings(){
   var q=$("#aqL"); if(q){ q.oninput=function(){ var v=this.value; ADM._lqV=v; ADM._lqPend=true; clearTimeout(ADM._lqT); ADM._lqT=setTimeout(function(){ ADM._lqPend=false; ADM.lf.q=v;
     if(!ADM.lf.view){ if(ADM.lpg&&ADM.lpg.key===admLpgKey()) ADM._lpgReq=null; else admLpgFetch(); return }   // the database page: its answer draws the list (the deleted / duplicates views filter what is loaded)
     render(); var el=$("#aqL"); if(el){ el.focus(); try{ el.setSelectionRange(el.value.length,el.value.length) }catch(e){} } },ADM.lf.view?160:300) } }
-  $$("[data-lf]").forEach(function(s){ s.onchange=function(){ ADM.lf[this.dataset.lf]=this.value; if(this.dataset.lf==="sort"){ ADM.lf.sort=this.value||"new"; ADM.listSort=ADM.lf.sort } render() } });
+  $$("[data-lf]").forEach(function(s){ s.onchange=function(){ if(this.dataset.lf==="view" && (this.value==="usd"||ADM.lf.view==="usd")){ ADM.lf.who=""; ADM.lf.q=""; ADM._lqV=""; ADM._lqPend=false } ADM.lf[this.dataset.lf]=this.value; if(this.dataset.lf==="sort"){ ADM.lf.sort=this.value||"new"; ADM.listSort=ADM.lf.sort } render() } });
   if($("#lfClear")) $("#lfClear").onclick=function(){ ADM.lf={q:"",status:"",gov:"",type:"",who:"",src:"",sort:"new",view:""}; render() };
   // «إظهار عدد الإعلانات في الموقع»: saved for the country being edited, applied by countsOn() on every public page
   if($("#lCountsOn")) $("#lCountsOn").onchange=async function(){ var el=this, on=el.checked; el.disabled=true;
@@ -6109,7 +6510,7 @@ function mapsListingsTableHtml(statusKey){
   var rows = pageItems.map(function(l){
     return '<tr><td class="ltr">'+esc(l.ref||l.id)+'</td><td>'+esc(D.TYPES[l.property_type]?D.TYPES[l.property_type][li()]:(l.property_type||""))+'</td>'+
       '<td>'+esc(l.area)+'<br><small style="color:var(--grey)">'+esc(l.gov)+'</small></td>'+
-      '<td class="ltr">'+(l.price_usd!=null?"$"+Number(l.price_usd).toLocaleString("en"):"—")+'</td>'+
+      '<td class="ltr">'+(l.price_usd!=null?usdTxt(l.price_usd):"—")+'</td>'+
       '<td><a class="ab" href="/listing/'+l.id+'" target="_blank" rel="noopener">↗ '+GX("lfPublic")+'</a></td></tr>';
   }).join("");
   return '<div class="ltbl"><table><thead><tr><th class="ltr">'+GX("mapsColRef")+'</th><th>'+t("ptype")+'</th><th>'+t("area")+'</th><th>'+GX("price")+'</th><th></th></tr></thead><tbody>'+
@@ -6198,7 +6599,7 @@ function adminSocialBody(){
     return '<div class="ld-sec">📣 '+GX("tSocial")+'</div><div class="hintx" style="margin-bottom:10px">'+GX("socialPickHint")+'</div>'+
       settingsPanel+
       '<input id="socialQ" dir="auto" class="asearch" placeholder="'+esc(t("searchPH"))+'" value="'+escOnce(s.q||"")+'" style="max-width:420px;margin-bottom:12px">'+
-      '<div class="sociallist">'+(rows.length?rows.map(function(x){ return '<button type="button" class="socialrow" data-socialpick="'+x.id+'">'+(x.cover?'<img src="'+esc(x.cover)+'">':'<span class="socialrow-ph"></span>')+'<span class="socialrow-mid"><b class="ltr">'+esc(x.ref||x.id)+'</b><small>'+esc(admTypeName(x))+(x.area?' · '+esc(x.area):'')+'</small></span><span class="ltr">'+(x.price_usd!=null?"$"+Number(x.price_usd).toLocaleString("en"):"—")+'</span></button>' }).join(""):'<div class="done2"><b>'+GX("lfNone")+'</b></div>')+'</div>'+admMoreBtn(allRows.length,admShown("social",24),"social",24);
+      '<div class="sociallist">'+(rows.length?rows.map(function(x){ return '<button type="button" class="socialrow" data-socialpick="'+x.id+'">'+(x.cover?'<img src="'+esc(x.cover)+'">':'<span class="socialrow-ph"></span>')+'<span class="socialrow-mid"><b class="ltr">'+esc(x.ref||x.id)+'</b><small>'+esc(admTypeName(x))+(x.area?' · '+esc(x.area):'')+'</small></span><span class="ltr">'+(x.price_usd!=null?usdTxt(x.price_usd):"—")+'</span></button>' }).join(""):'<div class="done2"><b>'+GX("lfNone")+'</b></div>')+'</div>'+admMoreBtn(allRows.length,admShown("social",24),"social",24);
   }
   var text=promoText(l,{hidePrice:s.hidePrice}), photoUrl=socialPhotoUrl(l), photos=promoPhotos(l), due=socialDueFor(l.id);
   var settings=ADM._promoSettings||{}, groupUrl=(settings.group_urls||{})[s.src]||"";
@@ -6375,7 +6776,7 @@ function promoPaint(ctx,W,H,l,x,photo,opt){
   tl.forEach(function(ln,i){ ctx.fillText(ln,W-pad,y+lhgt/2+i*lhgt) }); y+=tl.length*lhgt+Math.round(W*0.012);
   // price
   if(!opt.hidePrice){
-    var price=(l.price_usd!=null&&l.price_usd!=="")?"$"+Number(l.price_usd).toLocaleString("en"):"السعر عند التواصل"; ctx.fillStyle=gold; ctx.font="800 "+Math.round(W*0.082)+"px 'Noto Kufi Arabic'"; ctx.direction="ltr"; ctx.textAlign="right"; ctx.fillText(price,W-pad,y+Math.round(W*0.045)); ctx.direction="rtl";
+    var priceLira=curPanel()&&curMainC()!=="USD"&&l.price_usd!=null&&l.price_usd!=="", price=(l.price_usd!=null&&l.price_usd!=="")?curPlain(usdTxt(l.price_usd)):"السعر عند التواصل"; ctx.fillStyle=gold; var pFs=Math.round(W*0.082); ctx.font="800 "+pFs+"px 'Noto Kufi Arabic'"; while(pFs>Math.round(W*0.04)&&ctx.measureText(price).width>W-2*pad){ pFs-=2; ctx.font="800 "+pFs+"px 'Noto Kufi Arabic'" } ctx.direction=priceLira?"rtl":"ltr"; ctx.textAlign="right"; ctx.fillText(price,W-pad,y+Math.round(W*0.045)); ctx.direction="rtl";
     if(l.deal==="rent"){ ctx.fillStyle=sand; ctx.font="500 "+Math.round(W*0.028)+"px 'Noto Kufi Arabic'"; ctx.textAlign="left"; ctx.fillText(x.rentalPeriod==="daily"?"يومياً":x.rentalPeriod==="yearly"?"سنوياً":"شهرياً",pad,y+Math.round(W*0.045)); ctx.textAlign="right" }
     y+=Math.round(W*0.105);
   } else {
