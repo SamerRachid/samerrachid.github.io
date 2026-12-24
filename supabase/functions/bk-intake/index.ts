@@ -2911,7 +2911,8 @@ async function routeAdmin(req: Request): Promise<Response> {
   if (a === "admin_code") {
     if (!(await adminCan(b.token, null))) return json({ error: "unauthorised" }, 403);
     const c = await cfg(); let code = c.intake_admin_code;
-    if (!code || b.regenerate) { code = "ADM-" + randomCode(10); await sb.rpc("bk_admin_set_content", { p_token: b.token, p_patch: { extras: { intake_admin_code: code } }, p_country: "SY" }); _cfg = null; }
+    // the code lives in bk_private (service role only), never in site_content.extras, which every visitor can read (2026-12-24)
+    if (!code || b.regenerate) { code = "ADM-" + randomCode(10); const { error } = await sb.from("bk_private").upsert({ k: "intake_admin_code", v: code, updated_at: new Date().toISOString() }); if (error) return json({ error: "save: " + error.message }, 500); _cfg = null; }
     return json({ ok: true, code, bot: c.intake_bot || null });
   }
   if (a === "read") {

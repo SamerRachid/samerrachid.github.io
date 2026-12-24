@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-aKboWMtleWlAZoSaecWItUr411VSO8e/Q16aWxtzz1w=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-Ao4rlY2klWJ8v2QoR0l1A/N279ZE/xb3/ahm4vnouhY=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -12586,6 +12586,16 @@ function qfSearchRead(raw, geo){
   // «مكتب» is also a property type: an office to rent / buy («مكتب تجاري طرطوس», «مكتب بالصالحية للإيجار»)
   var officeAsProperty=has(/ (مكتب|مكاتب) (تجاري|تجاريه|اداري|اداريه|للبيع|للايجار|للاجار|اجار|ايجار|بيع|مفروش|بمساحه|مساحه|\d)/) || has(/ (للبيع|للايجار|للاجار|ايجار|اجار|بيع|شراء) /) && has(/ (مكتب|مكاتب) /) && !has(/ (مكتب|مكاتب) (عقاري|عقاريه|العقاري) /);
   var r0=(typeof qfLocalRead==="function") ? qfLocalRead(t, geo) : {fields:{}}, b=(r0&&r0.fields)||{};
+  // a type word that is only part of the place's own name («بيت سحم», «بيت جن») is not a wish for that type (owner 2026-12-24):
+  // the type is read again from the words left once the place is taken out
+  var tT=t, nmN=function(v){ return String(v||"").toLowerCase().replace(/[\u064B-\u065F\u0670\u0640]/g,"").replace(/[أإآٱ]/g,"ا").replace(/ى/g,"ي").replace(/ة/g,"ه").replace(/ؤ/g,"و").replace(/\s+/g," ").trim() };
+  // «بيت على العظم»: «بيت علي» is also a village's name; here the words are the type and its state, not a place
+  if(b.area && / علي العظم /.test(t) && /علي$/.test(nmN(b.area))){ if(b.governorate && t.indexOf(nmN(b.governorate))<0) b.governorate=null; b.area=null }
+  if(b.property_type && (b.area||b.governorate)){ [b.area,b.governorate].forEach(function(nm){ String(nm||"").split("/").forEach(function(part){
+      var n=nmN(part).replace(/^ال/,""); if(n.length<3) return;
+      tT=tT.replace(new RegExp(" (?:بال|لل|ال|ب|ل|ع)?"+n.replace(/[.*+?^${}()|[\]\\]/g,"\\$&")+"(?= )","g")," ") }) });
+    if(tT!==t){ var b2=((qfLocalRead(tT, geo)||{}).fields)||{}; if(b2.property_type!==b.property_type) b.property_type=b2.property_type||null } }
+  var hasT=function(re){ return re.test(tT) };
   if(office && !officeAsProperty){
     f={intent:"agency"}; if(b.governorate) f.governorate=b.governorate;
     var OW=/^(مكتب|مكاتب|المكاتب|المكتب|وسيط|وسطاء|سمسار|سماسرة|سماسره|دلال|وكيل|عقاري|عقارية|عقاريه|العقاري|العقارية|العقاريه|للعقارات|عقارات|العقارات|مؤسسة|مؤسسه|شركة|شركه|للتعهد|للتعهدات|وتجارة|وتجاره|لتجارة|لتجاره|تجارة|تجاره|والمقاولات|للمقاولات|مقاولات|في|ب|بـ|و|agency|agencies|agent|broker|realtor|office|real|estate|حماه|حماة|حلب|دمشق|حمص|اللاذقية|اللاذقيه|طرطوس|ادلب|إدلب|درعا|الشام|بحماه|بحماة|بحلب|بدمشق|بحمص|بالشام|باللاذقية|بطرطوس|بادلب|بإدلب)$/;
@@ -12602,20 +12612,20 @@ function qfSearchRead(raw, geo){
   // types: one wish can mean a family of codes («أرض» = every land type, «بيت» = a house or an Arab house)
   var types=[];
   var landAll=["plot","resid","agri","comm","indust","tourist"].filter(function(c){ return !D.TYPES||D.TYPES[c] });
-  if(has(/ (ارض|اراضي|الارض|الاراضي|بارض|land|plot|plots) /)){
-    if(has(/ زراعي|زراعيه|agricultural| فلاحه /)) types=["agri"]; else if(has(/ سكني|سكنيه|للبناء|بناء|مقسم|residential /)) types=["resid","plot"];
-    else if(has(/ تجاري|تجاريه|commercial /)) types=["comm"]; else if(has(/ صناعي|صناعيه|industrial /)) types=["indust"]; else if(has(/ سياحي|سياحيه|tourist /)) types=["tourist"];
+  if(hasT(/ (ارض|اراضي|الارض|الاراضي|بارض|land|plot|plots) /)){
+    if(hasT(/ زراعي|زراعيه|agricultural| فلاحه /)) types=["agri"]; else if(hasT(/ سكني|سكنيه|للبناء|بناء|مقسم|residential /)) types=["resid","plot"];
+    else if(hasT(/ تجاري|تجاريه|commercial /)) types=["comm"]; else if(hasT(/ صناعي|صناعيه|industrial /)) types=["indust"]; else if(hasT(/ سياحي|سياحيه|tourist /)) types=["tourist"];
     else types=landAll }
-  else if(has(/ (مقسم|مقاسم) /)) types=["resid","plot"];
+  else if(hasT(/ (مقسم|مقاسم) /)) types=["resid","plot"];
   else if(b.property_type) types=[b.property_type];
   if(!types.length){ var en=[["apartment",/ (apartment|apartments|flat|flats) /],["villa",/ (villa|villas) /],["shop",/ (shop|shops|store) /],["office",/ office /],["farm",/ (farm|farms) /],["chalet",/ chalet /],["studio",/ studio /],["warehouse",/ warehouse /],["house",/ (house|houses|home) /],["building",/ building /]];
     for(var i=0;i<en.length;i++) if(en[i][1].test(t)){ types=[en[i][0]]; break } }
-  if(types.length===1 && types[0]==="house" && !has(/ عربي /) && has(/ (بيت|بيوت|منزل|منازل|house|houses|home) /) && (!D.TYPES||D.TYPES.arab)) types=["house","arab"];
-  if(!types.length && has(/ (محال|محلات) /)) types=["shop"];
-  if(!types.length && has(/ (كتله|كتل) /)) types=["kutla"];   // a search «كتلة للبيع بحمص» (the listing reader wants «كتلة سكنية / صناعية / تجارية»)
-  if(!types.length && has(/ (صاله|صالات) /)) types=["hall","showroom"];
-  if(!types.length && has(/ (مزرع|مزارع) /)) types=["farm"];
-  if(!types.length && has(/ (شقه|شقق|شقة) /)) types=["apartment"];
+  if(types.length===1 && types[0]==="house" && !hasT(/ عربي /) && hasT(/ (بيت|بيوت|منزل|منازل|house|houses|home) /) && (!D.TYPES||D.TYPES.arab)) types=["house","arab"];
+  if(!types.length && hasT(/ (محال|محلات) /)) types=["shop"];
+  if(!types.length && hasT(/ (كتله|كتل) /)) types=["kutla"];   // a search «كتلة للبيع بحمص» (the listing reader wants «كتلة سكنية / صناعية / تجارية»)
+  if(!types.length && hasT(/ (صاله|صالات) /)) types=["hall","showroom"];
+  if(!types.length && hasT(/ (مزرع|مزارع) /)) types=["farm"];
+  if(!types.length && hasT(/ (شقه|شقق|شقة) /)) types=["apartment"];
   if(!types.length && officeAsProperty) types=["office"];
   if(types.length) f.property_types=types.filter(function(c){ return !D.TYPES||D.TYPES[c] });
   if(f.property_types&&!f.property_types.length) delete f.property_types;
