@@ -21,9 +21,9 @@ function qfLocalRead(raw, geo, learned, home){
   t=t.replace(/ (شقه|شقتين|شقتان)(?=[^ ]{3,} )/g," $1 ");
   // «نص دلم» = half a دونم; «سعرالمتر» glued; «الغوطة الشرقية زبدين»: the region is the governorate, the village is the area (2026-11-08)
   // 2026-11-22: «4غرف», «500مترا», «22الف» — a number glued to the word after it; «دولمين ونصف» = 2.5 دونم; «خمسة دونم» = 5 دونم
-  t=t.replace(/(\d)([ء-ي])/g,"$1 $2").replace(/ (دونمين|دولمين|دنمين|دلمين) /g," 2 دونم ").replace(/ دولم /g," دونم ");
+  t=t.replace(/(\d)([ء-ي])/g,"$1 $2").replace(/ (دونمين|دولمين|دنمين|دلمين) /g," 2 دونم ").replace(/ دولم /g," دونم ").replace(/ (قصبتين|قصبتان) /g," 2 قصبه ").replace(/ قصبات /g," قصبه ").replace(/ نصف? قصبه /g," 0.5 قصبه ");
   var NW0={"واحد":1,"اثنين":2,"ثلاث":3,"ثلاثه":3,"تلات":3,"تلاته":3,"اربع":4,"اربعه":4,"خمس":5,"خمسه":5,"ست":6,"سته":6,"سبع":7,"سبعه":7,"ثمان":8,"ثماني":8,"ثمانيه":8,"تمن":8,"تمنيه":8,"تسع":9,"تسعه":9,"عشر":10,"عشره":10};
-  t=t.replace(new RegExp(" ("+Object.keys(NW0).join("|")+") ((?:ال)?(?:الف|الاف) )?(دونم|دونمات|دنم|دنمات|متر|امتار) ","g"),function(x,w,k,u){ return " "+NW0[w]+" "+(k?"الف ":"")+u+" " });
+  t=t.replace(new RegExp(" ("+Object.keys(NW0).join("|")+") ((?:ال)?(?:الف|الاف) )?(دونم|دونمات|دنم|دنمات|قصبه|متر|امتار) ","g"),function(x,w,k,u){ return " "+NW0[w]+" "+(k?"الف ":"")+u+" " });
   t=t.replace(/ (دلم|دنوم) /g," دونم ").replace(/سعرال(متر|دونم)/g,"سعر ال$1").replace(/ (بال|في ال|ال)?غوطه (ال)?(شرقيه|غربيه) /g," ريف دمشق ");
   t=t.replace(/(الملكيه)?طابوا? ?(?=اخضر|زراعي|اسكان|نظامي)/g," طابو ").replace(/(\d)(سهم|اسهم)/g,"$1 $2").replace(/ طابو(\d)/g," طابو $1").replace(/\s+/g," ");   // 2026-11-08 (one space between words: an empty "word" would join names)   // «شقةالصناعة», «#شقةغربي الميدان» (2026-11-08)
   // 2026-12-09: a near-word must stand alone — «للبيع فوراً شقة» was read as «ورا شقة» (behind a flat), so the flat was skipped and «بناية من 8 طوابق» made it a whole building (draft 959)
@@ -70,19 +70,21 @@ function qfLocalRead(raw, geo, learned, home){
   if(!f.property_type){ var knownT={}; T.forEach(function(p){ knownT[p[0]]=1 }); var nt=byName(D.TYPES,knownT); if(nt) f.property_type=nt }
   if(f.property_type==="hotelapt") f.deal="rent";
   // size
-  var unitRe="(?:م2|م²|م ?مربع|متر ?مربع|مترمربع|متر|متار|امتار|م|دونم|دونمات|دنم|دنمات|هكتار)", szAll=[], m;
+  var unitRe="(?:م2|م²|م ?مربع|متر ?مربع|مترمربع|متر|متار|امتار|م|دونم|دونمات|دنم|دنمات|هكتار|قصبه)", szAll=[], m;
   var szRe=new RegExp("(\\d+(?:\\.\\d+)?) ?(الف )?(و ?نص |و ?نصف )?"+unitRe+W,"g");
   var szT=t.replace(/ (\d+(?:\.\d+)?) (دونم|دنم) و ?نص(ف)? /g,function(m,n){ return " "+(+n+0.5)+" دونم " }).replace(/ نصف? (دونم|دنم) /g," 0.5 دونم ").replace(/ (دونم|دنم) و ?نص(ف)? /g," 1.5 دونم ")
     .replace(/ (ارض|مساحه|المساحه|مساحتها)( ارض)? (دونم|دنم) /g," $1$2 1 دونم ").replace(/ (دونم|دنم) كامل /g," 1 دونم ")
     .replace(/ (\d+) (?:الي |بين )?(\d+) (?=(?:م2|م²|متر|م|متر مربع) )/g,function(m,a,b){ a=+a; b=+b; return (a>=20&&b>a&&b<=a*1.5)?" "+Math.round((a+b)/2)+" ":m });   // 2026-11-08
   // a size that starts its own line («عشارع عام⏎٧٠ متر») is the property's size, whatever the line before ends with (2026-11-22)
   var lineSz={}; String(lat).split(/\n/).forEach(function(ln){ var q=/^[^0-9؀-ۿ]*(\d+(?:\.\d+)?) ?(?:م2|م²|م|متر|مترا|متراً|امتار)(?![؀-ۿ])/.exec(N(ln).replace(/\s+/g," ").trim()); if(q) lineSz[parseFloat(q[1])]=1 });
-  while((m=szRe.exec(szT))){ var u=m[0].replace(m[1],"").trim(), v=parseFloat(m[1]), v0=v; if(m[2]) v*=1000; if(m[3]) v+=0.5; if(/(دونم|دنم)/.test(u)) v*=1000; else if(/هكتار/.test(u)) v*=10000;
+  while((m=szRe.exec(szT))){ var u=m[0].replace(m[1],"").trim(), v=parseFloat(m[1]), v0=v; if(m[2]) v*=1000; if(m[3]) v+=0.5; if(/(دونم|دنم)/.test(u)) v*=1000; else if(/هكتار/.test(u)) v*=10000; else if(/قصبه/.test(u)) v=Math.round(v*23.75);
     var before=szT.slice(Math.max(0,m.index-16),m.index), side=/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|شارع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before);
     if(/(?:^| )(?:و|ب)?(?:تبعد|يبعد|بيبعد|بتبعد|بعيد|بعيده|مسافه|علي بعد|ع بعد)(?: [^ 0-9]+){0,4} ?$/.test(szT.slice(Math.max(0,m.index-48),m.index))) side=true;
-    else if(side && !/(?:دونم|دنم|هكتار)/.test(u) && v0>=40 && !/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before)) side=false;   // «شارع الروضة 90 متر»: no street is 90 m wide (2026-11-22)
+    else if(side && !/(?:دونم|دنم|هكتار|قصبه)/.test(u) && v0>=40 && !/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before)) side=false;   // «شارع الروضة 90 متر»: no street is 90 m wide (2026-11-22)
     if(side && (lineSz[v0] || /شارع (ال)?(عام|رئيسي|فرعي|نافذ|واسع|حيوي|تجاري) ?$/.test(before))) side=false;   // «على شارع عام 70 متر»: the street is described, the 70 m is the flat
-    szAll.push({v:Math.floor(v+1e-9),i:m.index,key:/(مساح|مسطح)/.test(before),side:side,du:/(دونم|دنم|هكتار)/.test(u),build:/(بناء|البناء|مبني|المبني|البيت|الفيلا|المنزل)/.test(before),land:/(ارض|الارض|اجمالي|الاجماليه|العقار)/.test(before)}) }
+    szAll.push({v:Math.floor(v+1e-9),i:m.index,key:/(مساح|مسطح)/.test(before),side:side,du:/(دونم|دنم|هكتار|قصبه)/.test(u),qs:/قصبه/.test(u),build:/(بناء|البناء|مبني|المبني|البيت|الفيلا|المنزل)/.test(before),land:/(ارض|الارض|اجمالي|الاجماليه|العقار)/.test(before)}) }
+  // «1000 متر مربع (42 قصبة)»: the same land said twice, the metres are the figure to keep (2026-12-24)
+  szAll=szAll.filter(function(x){ return !(x.qs && szAll.some(function(y){ return !y.qs && Math.abs(y.v-x.v)<=0.04*x.v })) });
   var szK=szT.match(/(?:مساحه?|مسطح)(?:ها|ه|تها|تو)? ?(?:[:؛(]| حوالي| تقريبا| بحدود| الاجماليه| الطابق)? ?(\d+(?:\.\d+)?)/);
   // a villa / farm / house on its own land: the land («على أرض 2700 م²», «المساحة الإجمالية») is the listing's size, the
   // built part («مساحة البناء 710») is a detail (2026-11-22)
@@ -182,17 +184,17 @@ function qfLocalRead(raw, geo, learned, home){
   while((m=pRe.exec(wordsP))){ if(!m[0].trim()) { pRe.lastIndex++; continue }
     var digits=m[1].replace(".",""); if(digits.length>=9 || /^0\d{8,}/.test(m[1])) continue;
     var after=wordsP.slice(m.index+m[0].length, m.index+m[0].length+10), bef=wordsP.slice(Math.max(0,m.index-22),m.index);
-    if(/^ ?(م|متر|م2|م²|دونم|دنم|غرف|غرفه|حمام|سهم|طابق|امبير|ساعه|شهر|اشهر|سنه|سنوات|دقيقه|كم|%)/.test(after) && !m[3] && !m[2] && !m[9]) continue;
-    if(!m[9]&&!m[2]&&/^ ?(م|متر|م2|دونم|دنم|هكتار)( |$)/.test(after)) continue;   // "240 ألف متر" is a size
+    if(/^ ?(م|متر|م2|م²|دونم|دنم|قصبه|غرف|غرفه|حمام|سهم|طابق|امبير|ساعه|شهر|اشهر|سنه|سنوات|دقيقه|كم|%)/.test(after) && !m[3] && !m[2] && !m[9]) continue;
+    if(!m[9]&&!m[2]&&/^ ?(م|متر|م2|دونم|دنم|هكتار|قصبه)( |$)/.test(after)) continue;   // "240 ألف متر" is a size
     var after2=wordsP.slice(m.index+m[0].length, m.index+m[0].length+26).replace(/^ ?(امريكي|اميركي|فقط|تقريبا) /," ").slice(0,14);   // «10,500 دولار أمريكي للدونم الواحد» (2026-11-22)
-    var unitPrice=/(للمتر|بالمتر|المتر|للدونم|الدونم|بالدونم|الدنم|للدنم|بالدنم|للمتر المربع)/.test(after+" "+after2+" "+bef.slice(-10));   // "75 دولار للمتر", "سعر الدونم 2200": not the asking price
+    var unitPrice=/(للمتر|بالمتر|المتر|للدونم|الدونم|بالدونم|الدنم|للدنم|بالدنم|للمتر المربع|للقصبه|القصبه|بالقصبه)/.test(after+" "+after2+" "+bef.slice(-10));   // "75 دولار للمتر", "سعر الدونم 2200": not the asking price
     var base=parseFloat(m[1]), mu=m[3]?mul[m[3]]:1, v=(m[3]&&base<1000)?base*mu:base;
     if(m[3]&&base<1000&&m[4]) v+= (/ربع/.test(m[4])?0.25:0.5)*mu;   // "مليونين ونص" = 2,500,000
     if(m[3]&&base<1000&&m[6]) v+= +m[6]*(m[8]?mul[m[8]]:(mu>=1e6?1e3:1));   // "مليون و200" = 1,200,000; "15 مليون و500 الف" = 15,500,000
     var c=m[9]||m[2]; var cur=c?(/(دولار|دولر|دلار|\$|usd)/.test(c)?"USD":"SYP"):null;
     var key=/(سعر|السعر|سعرو|سعرها|المطلوب|بسعر|الطلب|الثمن|بدل|💰)/.test(bef);
     if(!cur&&!key&&!m[3]) continue;
-    pr.push({v:Math.round(v),cur:cur,key:key,mu:!!m[3],unit:unitPrice,perD:/(دونم|دنم)/.test(after+" "+(unitPrice?after2:"")+" "+bef.slice(-12)),i:m.index}) }
+    pr.push({v:Math.round(v),cur:cur,key:key,mu:!!m[3],unit:unitPrice,perD:/(دونم|دنم)/.test(after+" "+(unitPrice?after2:"")+" "+bef.slice(-12)),perQ:/قصبه/.test(after+" "+(unitPrice?after2:"")+" "+bef.slice(-12)),i:m.index}) }
   var curAll=/(دولار|دولر|دلار|\$| usd)/.test(t)?"USD":(/ (ليره|ل\.?س|ل س|syp)/.test(t)?"SYP":null);
   pr.sort(function(a,b){ return a.unit-b.unit || (b.cur==="USD")-(a.cur==="USD") || (!!b.cur)-(!!a.cur) || b.key-a.key || b.mu-a.mu || a.i-b.i });
   var pUnits=pr.filter(function(x){ return x.unit && x.v>0 }).sort(function(a,b){ return a.i-b.i }), pUnit=pUnits[pUnits.length-1];   // two unit prices: the later one corrects the first («سعر المتر 150$ … السعر 170$ المتر»)
@@ -201,8 +203,9 @@ function qfLocalRead(raw, geo, learned, home){
   if(p0){ f.price=p0.v; f.currency=p0.cur||curAll||"USD";
     // no currency written and an amount no dollar price reaches (5 مليون بالشهر, 150 مليون للبيع): Syrian pounds
     if(!p0.cur && !curAll && ((f.deal==="rent" && f.price>=50000) || (f.deal!=="rent" && f.price>=10000000))) f.currency="SYP" }
-  if(f.price==null && pUnit && f.area_m2 && f.deal!=="rent"){ var tot=Math.round(pUnit.v*(pUnit.perD?f.area_m2/1000:f.area_m2));
-    if(tot>=500){ f.price=tot; f.currency=pUnit.cur||curAll||"USD"; f.priceFromUnit=true; f.priceUnit=pUnit.perD?"dunam":"m2"; f.priceUnitValue=pUnit.v } }
+  if(f.price==null && pUnit && f.area_m2 && f.deal!=="rent"){ var qsN=f.area_m2/23.75, qsR=Math.round(qsN*2)/2; if(qsR>0&&Math.abs(qsN-qsR)*23.75<=1) qsN=qsR;   // قصبة = 23.75 m²; a size read in قصبة counts as the round figure again
+    var tot=Math.round(pUnit.v*(pUnit.perD?f.area_m2/1000:pUnit.perQ?qsN:f.area_m2));
+    if(tot>=500){ f.price=tot; f.currency=pUnit.cur||curAll||"USD"; f.priceFromUnit=true; f.priceUnit=pUnit.perD?"dunam":pUnit.perQ?"qasaba":"m2"; f.priceUnitValue=pUnit.v } }
   // rent paid ahead: «دفع ست شهور», «دفعة 6 اشهر», «سلف سنه»
   var adv=new RegExp(" (?:دفع|دفعه|سلف|مقدم|الدفع) ?"+wn+"? ?(شهر|شهور|اشهر|سنه)"+W).exec(t)||/ (?:دفع|دفعه|سلف) (سنه) /.exec(t);
   if(f.deal==="rent" && adv){ var an=adv[2]?adv[1]:null, au=adv[2]||adv[1]; f.advance_months = au==="سنه" ? 12 : (an?num(an):1) }

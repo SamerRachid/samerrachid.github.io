@@ -3139,9 +3139,11 @@ function hsInspDesign(){
   else if(sd==="welcome"){ var lg=hsLang(), WT=GX_T.notif_welcomeT||{}, WB=GX_T.notif_welcomeB||{};
     H.push(fSwitch(hsT("wlOn"),"x:welcome_on",true,true), fHint(hsT("wlHint")), fHint(hsT("textsHint")), fText(hsT("wlTitle"),"x:welcome_t",WT[lg]||WT.en||""), fArea(hsT("wlBody"),"x:welcome_b",WB[lg]||WB.en||"")); }
   else if(sd==="results"){ H.push('<div class="row">'+fNum(GX("xPageSize"),"x:search_page_size",6,96,1,24,true)+fNum(GX("xSimilar"),"x:similar_count",0,24,1,20)+'</div>', fSwitch(hsT("rsMapDef"),"x:results_map_default",false,true), fSwitch(hsT("rsMarket"),"x:results_market_line",true,true), fHint(hsT("rsHint")), fSwitch(hsT("rsServer"),"x:server_search",false,false), fHint(hsT("rsServerHint")),
-      fGrp(GX("dsNewH")), fSwitch(GX("dsAmFilter"),"x:filter_amen_on",true,true), fSwitch(GX("dsCompare"),"x:compare_on",true,true), fSwitch(GX("dsVideoVisit"),"x:video_visit_on",true,true), fHint(GX("dsNewHint")),
+      fGrp(GX("dsNewH")), fSwitch(GX("dsAmFilter"),"x:filter_amen_on",true,true), fSwitch(GX("dsCompare"),"x:compare_on",true,true), fSwitch(GX("dsVideoVisit"),"x:video_visit_on",true,true), fSwitch(GX("dsQasaba"),"x:qasaba_on",true,true), fHint(GX("dsNewHint")),
       fGrp(GX("dsAlertsH")), fSwitch(GX("dsSearchAlerts"),"x:search_alerts_on",true,true), fNum(GX("dsAlertGap"),"x:search_alert_gap_h",1,168,1,6),
-      fSwitch(GX("dsAvail"),"x:avail_check_on",false,true), fNum(GX("dsAvailDays"),"x:avail_check_days",7,180,1,30), fHint(GX("dsAlertsHint"))); }
+      fSwitch(GX("dsAvail"),"x:avail_check_on",false,true), fNum(GX("dsAvailDays"),"x:avail_check_days",7,180,1,30), fHint(GX("dsAlertsHint")),
+      fGrp(GX("dsAppH")), fSel(GX("dsAppReels"),"x:app_reels",[["off",GX("dsApp_off")],["admins",GX("dsApp_admins")],["app",GX("dsApp_app")],["all",GX("dsApp_all")]],"off",true), fSwitch(GX("dsReelsAuto"),"x:reels_autoplay",true,true),
+      fSel(GX("dsAppListing"),"x:app_listing",[["off",GX("dsApp_off")],["admins",GX("dsApp_admins")],["app",GX("dsApp_app")],["all",GX("dsApp_all")]],"off",true), fHint(GX("dsAppHint"))); }
   else if(sd==="nav"){
     var bv=function(key,def){ var v=hsVal(key); return v===""?def:(v!==false&&v!=="false") };
     var row=function(i){ var hid=i.hide&&i.hide(); return '<div class="navrow'+(hid?' navrow-off':'')+'"><span class="navname">'+(MI[i.ico]||'')+i.lab()+(hid?' <small class="hintx" style="display:inline">'+GX("navAutoHidden")+'</small>':'')+'</span>'+
@@ -4901,7 +4903,7 @@ Object.assign(CURA,{
   usdFld:{ar:"السعر بالليرة الجديدة",en:"Price in new lira",de:"Preis in neuer Lira"},
   usdFldM2:{ar:"سعر المتر بالليرة الجديدة",en:"Price per m² in new lira",de:"Preis pro m² in neuer Lira"},
   usdFldDn:{ar:"سعر الدونم بالليرة الجديدة",en:"Price per dunam in new lira",de:"Preis pro Dunam in neuer Lira"},
-  usdPerM2:{ar:"للمتر",en:"per m²",de:"pro m²"}, usdPerDn:{ar:"للدونم",en:"per dunam",de:"pro Dunam"},
+  usdPerM2:{ar:"للمتر",en:"per m²",de:"pro m²"}, usdPerDn:{ar:"للدونم",en:"per dunam",de:"pro Dunam"}, usdPerQs:{ar:"للقصبة",en:"per qasaba",de:"pro Qasaba"}, usdFldQs:{ar:"سعر القصبة بالليرة الجديدة",en:"Price per qasaba in new lira",de:"Preis pro Qasaba in neuer Lira"},
   usdNote:{ar:"بعد التحويل يثبت السعر بالليرة ولا يتغيّر مع سعر الصرف. لا يظهر كتخفيض سعر، ولا يُرسل أي إشعار لصاحب الإعلان.",en:"After this the price stays in lira and no longer moves with the rate. It does not show as a price cut and nobody is notified.",de:"Danach bleibt der Preis in Lira und folgt dem Kurs nicht mehr. Kein Preisnachlass-Hinweis, keine Benachrichtigung."},
   usdCvOk:{ar:"حوّل وثبّت السعر",en:"Fix the price",de:"Preis festlegen"},
   usdEq:{ar:"يعادل",en:"equals",de:"entspricht"},
@@ -4930,9 +4932,9 @@ Object.assign(CURA,{
 function usdAds(n){ return L==="ar" ? arCount(n,["إعلان","إعلانان","إعلانات","إعلاناً"]) : cua("usdN").replace("{n}",(+n||0).toLocaleString("en")) }
 function usdWho(l){ return l.agency_name||l.poster_name||"—" }
 function usdKey(l){ return String(l.poster_id||usdWho(l)) }
-function usdPer(l){ return (l.price_unit==="m2"||l.price_unit==="dunam") && +l.price_unit_value>0 && +l.area_m2>0 && l.deal!=="rent" ? l.price_unit : "" }
+function usdPer(l){ return (l.price_unit==="m2"||l.price_unit==="dunam"||l.price_unit==="qasaba") && +l.price_unit_value>0 && +l.area_m2>0 && l.deal!=="rent" ? l.price_unit : "" }
 function usdBase(l){ return usdPer(l) ? +l.price_unit_value : +l.price_usd }                       // the dollar figure the owner typed: the whole price, or one unit
-function usdUnitTxt(l){ var p=usdPer(l); return p ? " "+cua(p==="m2"?"usdPerM2":"usdPerDn") : "" }
+function usdUnitTxt(l){ var p=usdPer(l); return p ? " "+cua(p==="m2"?"usdPerM2":p==="qasaba"?"usdPerQs":"usdPerDn") : "" }
 function usdDollar(v){ return "$"+(+v||0).toLocaleString("en",{maximumFractionDigits:2}) }
 function usdLira(n){ return '<bdi dir="'+(rtlNow()?"rtl":"ltr")+'"><span class="ltr">'+Math.round(+n||0).toLocaleString("en")+'</span> '+esc(cua("newL"))+'</bdi>' }
 function usdRateTxt(){ return '<span class="ltr">1 $</span> = <span class="ltr">'+curNum(curRateNew(),2)+'</span> '+esc(cua("newL")) }
@@ -5007,7 +5009,7 @@ function usdConvert(id){ var l=(ADM.lusd||[]).filter(function(x){ return String(
     '<dl><dt>'+esc(cua("usdNow"))+'</dt><dd><span class="ltr">'+usdDollar(base)+'</span>'+esc(unit)+'</dd>'+
     '<dt>'+esc(cua("usdAtRate"))+'<small class="ltr">1 $ = '+curNum(nw,2)+'</small></dt><dd>'+usdLira(calc)+esc(unit)+'</dd></dl>'+
     '<p class="hintx">'+esc(cua("usdNote"))+'</p></div>';
-  var pr=admConfirm({title:cua("usdCvT"), html:html, ok:cua("usdCvOk"), field:{label:cua(per==="m2"?"usdFldM2":per==="dunam"?"usdFldDn":"usdFld"), value:calc.toLocaleString("en")}});
+  var pr=admConfirm({title:cua("usdCvT"), html:html, ok:cua("usdCvOk"), field:{label:cua(per==="m2"?"usdFldM2":per==="dunam"?"usdFldDn":per==="qasaba"?"usdFldQs":"usdFld"), value:calc.toLocaleString("en")}});
   var fld=document.getElementById("admDlgFld"), okB=document.getElementById("admDlgOk");
   if(fld){ fld.classList.add("usd-in"); fld.setAttribute("inputmode","decimal"); fld.dir="ltr"; var live=document.createElement("div"); live.className="usdcv-live"; live.id="usdCvLive"; (fld.closest("label")||fld).insertAdjacentElement("afterend",live);
     var sync=function(){ var v=curParse(fld.value), bad=!(v>0), ratio=bad?0:v/calc, far=!bad&&(ratio>5||ratio<0.2), off=bad?0:Math.round(Math.abs(ratio-1)*100);

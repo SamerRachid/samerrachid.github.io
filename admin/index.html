@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-q8EB793PvX4nj4wFET0zICtoAlMyfa0xK6tnulyZ2g0=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-aKboWMtleWlAZoSaecWItUr411VSO8e/Q16aWxtzz1w=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -6135,7 +6135,7 @@ function puOn(x){ return !!(x && x.pu && x.puv>0 && x.d!=="rent" && +x.p>0) }
 function puMoney(x){ if(curPanel()){ var mc=curMainC(); return curFmt(curConv(x.puv,lcur(x),mc),mc) } return (x.pl>0&&x.pcur) ? Number(x.puv).toLocaleString("en")+" "+curLabel(x.pcur,L) : "$"+Number(x.puv).toLocaleString("en") }
 function puTotal(x,short){ return GX("pu_total").replace("{p}",'<span class="ltr">'+(short?xMoney(x.p,x,1):money(x.p,x))+'</span>') }
 function priceBlock(x,big){
-  if(puOn(x)) return '<span class="ltr">'+puMoney(x)+'</span> <span class="pu-l">'+GX(x.pu==="m2"?"pu_m2":"pu_dunam")+'</span>';
+  if(puOn(x)) return '<span class="ltr">'+puMoney(x)+'</span> <span class="pu-l">'+GX("pu_"+x.pu)+'</span>';
   var cut = x.orig && x.orig > x.p;
   var pct = cut ? Math.round((1 - x.p/x.orig)*100) : 0;
   if(cut && pct < 1) cut = false;   // a rounding-sized difference (a price re-typed in another currency) is not a price cut
@@ -6526,14 +6526,184 @@ function header(){
 // there), a listing / service page (call · WhatsApp bar). Hidden above 860px, where the header carries all of this.
 var BN_ICO=(function(){ var w=function(p,sw){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>' };
   return { home:w('<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'), search:w('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'), plus:w('<path d="M12 5v14M5 12h14"/>',2.4),
-    heart:w('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), user:w('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>') } })();
+    heart:w('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), user:w('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>'), video:w('<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.4v5.2l4.3-2.6z" fill="currentColor" stroke="none"/>') } })();
+/* ── the «فيديو» tab (owner 2026-12-24): the listings that have a video, one per screen, a swipe up brings the next.
+   Switch: panel › التصميم › «صفحة النتائج» › «تطبيق الموبايل» (extras app_reels: off · admins · app · all; reels_autoplay).
+   The page keeps its own DOM (#rlPage is skipped by the morphdom patch in render): a redraw of the same view never restarts a video. ── */
+var RL={items:[], vids:{}, ids:null, pos:0, busy:null, done:false, err:false, deal:"", muted:true, i:0, cc:null, io:null, cur:null, shown:[], tok:0}, RL_N=24;
+var RL_ICO=(function(){ var w=function(p,sw){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>' };
+  return { heart:w('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), share:w('<path d="M12 15V4"/><path d="m8 7.5 4-4 4 4"/><path d="M5 12.5V19h14v-6.5"/>'),
+    phone:w('<path d="M6.5 3.5h3l1.5 4.3-2 1.4a11.5 11.5 0 0 0 5.8 5.8l1.4-2 4.3 1.5v3a2 2 0 0 1-2.2 2C10.7 19 5 13.3 4.5 5.7a2 2 0 0 1 2-2.2Z"/>'),
+    wa:w('<path d="M4 20l1.3-3.8A8.5 8.5 0 1 1 8.2 19L4 20z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.6-1.8-.8-.8.8a4 4 0 0 1-2.3-2.3l.8-.8-.8-1.8L9 9.5z"/>'),
+    vol:w('<path d="M4.5 9.5h3l4-3.5v12l-4-3.5h-3Z"/><path d="M15 9.5a3.5 3.5 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"/>'), mute:w('<path d="M4.5 9.5h3l4-3.5v12l-4-3.5h-3Z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>'),
+    play:'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M8.5 5.5v13l10-6.5Z" fill="currentColor"/></svg>', chev:w('<path d="m14.5 5-7 7 7 7"/>',2.2), x:w('<path d="M6 6l12 12M18 6 6 18"/>',2.2) } })();
+// a developer's own computer only: /?appnew=1 shows it before the panel switch is on (0 puts it back); read once, before the address is tidied
+var RL_DEV=(function(){ try{ if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return false; if(/[?&]appnew=1/.test(location.search)) sessionStorage.setItem("bk_appnew","1"); if(/[?&]appnew=0/.test(location.search)) sessionStorage.removeItem("bk_appnew"); return sessionStorage.getItem("bk_appnew")==="1" }catch(e){ return false } })();
+// an app feature's panel choice: off | admins (admin accounts only, to try it) | app (inside the app) | all (app and website)
+function appFeat(k){ if(RL_DEV) return true; var m=String(SX(k,"off")); return m==="all" || (m==="app"&&/BalkounApp\//.test(navigator.userAgent||"")) || (m==="admins"&&mdIsAdmin()) }
+function reelsOn(){ return appFeat("app_reels") }
+function reelsPage(){ var chip=function(k,l){ return '<button type="button" class="rl-chip'+(RL.deal===k?' on':'')+'" data-rldeal="'+k+'">'+l+'</button>' };
+  return '<div class="rl-page" id="rlPage"><div class="rl-top">'+chip("",t("dealAll"))+chip("sale",t("forsale"))+chip("rent",t("forrent"))+'<i class="rl-sp"></i>'+
+    '<button type="button" class="rl-rb" id="rlMute" aria-label="'+GX("rlSound")+'">'+(RL.muted?RL_ICO.mute:RL_ICO.vol)+'</button>'+
+    '<button type="button" class="rl-rb rl-x" data-rl="home" aria-label="'+t("home")+'">'+RL_ICO.x+'</button></div>'+
+    '<div class="rl-box" id="rlBox"><div class="rl-load"><i></i></div></div></div>' }
+function rlItem(x,i){ var v=(x.videos&&x.videos[0])||{}, I=LICON, closed=x.status==="sold"||x.status==="rented", saved=SAVED.indexOf(String(x.id))>-1, can=!closed&&!x.hidePhone&&x.tel;
+  var title = L==="ar" ? typeNm(x)+' '+m2Txt(x)+' '+inLoc(x) : typeNm(x)+m2Txt(x,", ")+' '+inLoc(x);
+  var f=function(icon,n,unit){ return '<span>'+icon+'<b class="ltr">'+n+'</b>'+(unit?' '+unit:'')+'</span>' };
+  var facts=(x.r?f(I.bed,x.r):'')+(x.b?f(I.bath,x.b):'')+(x.m2?f(I.area,x.m2,t("sqm")):'');
+  var deed=(x.d!=="rent"&&D.TABU[x.tb]) ? '<span class="rl-tag'+(strongDeed(x.tb)?' ok':'')+'">'+D.TABU[x.tb][li()]+'</span>' : '';
+  var b=function(k,cls,ico,lbl,extra){ return '<button type="button" class="rl-b'+(cls?' '+cls:'')+'" '+(extra||'data-rl="'+k+'"')+'><i>'+ico+'</i><span>'+lbl+'</span></button>' };
+  return '<section class="rl" data-rli="'+i+'" data-id="'+x.id+'">'+
+    '<i class="rl-bg"></i><div class="rl-media" data-rl="tap">'+(v.poster?'<img class="rl-poster" src="'+v.poster+'" alt="" loading="'+(i<2?"eager":"lazy")+'">':'')+'</div>'+
+    '<i class="rl-shade"></i><i class="rl-play">'+RL_ICO.play+'</i><i class="rl-spin"></i>'+
+    '<div class="rl-rail">'+b("save",saved?"on":"",RL_ICO.heart,GX("rlSave"))+b("share","",RL_ICO.share,GX("rlShare"))+
+      (can?b("","",RL_ICO.phone,GX("cCall"),'data-rlct="1" data-cact="call" data-cid="'+x.id+'"'):'')+
+      (can&&telList(x,1).length?b("","wa",RL_ICO.wa,GX("cWa"),'data-rlct="1" data-cact="wa" data-cid="'+x.id+'"'):'')+'</div>'+
+    '<div class="rl-info"><div class="rl-tags"><span class="rl-tag g">'+(x.d==="rent"?t("forrent"):t("forsale"))+'</span>'+deed+'</div>'+
+      '<div class="rl-price">'+priceBlock(x,1)+'</div><div class="rl-ttl">'+title+'</div><div class="rl-loc">'+I.pin+'<span>'+locLine(x)+'</span></div>'+
+      (facts?'<div class="rl-facts">'+facts+'</div>':'')+
+      '<button type="button" class="rl-more" data-rl="open">'+GX("rlMore")+RL_ICO.chev+'</button></div>'+
+    '<div class="rl-prog"><i></i></div></section>' }
+// the videos' own rows first (newest first, a listing's main video = its lowest sort_order), then the listings a screenful at a time
+function rlLoad(){ if(RL.busy) return RL.busy; if(RL.done||!DB) return Promise.resolve();
+  RL.busy=(async function(){
+    try{
+      if(!RL.ids||RL.cc!==COUNTRY){ RL.cc=COUNTRY; RL.items=[]; RL.pos=0; RL.vids={};
+        var ph=await DB.from("listing_photos").select("listing_id,url,thumb_url,sort_order,created_at").eq("kind","video").order("created_at",{ascending:false}).limit(1000);
+        if(ph.error) throw ph.error; var ids=[];
+        (ph.data||[]).forEach(function(p){ var id=p.listing_id, o={url:esc(safeUrl(p.url)),poster:p.thumb_url?esc(safeUrl(p.thumb_url)):"",so:+p.sort_order||0}; if(!o.url) return; if(!RL.vids[id]){ RL.vids[id]=[o]; ids.push(id) } else RL.vids[id].push(o) });
+        ids.forEach(function(id){ RL.vids[id].sort(function(a,b){ return a.so-b.so }) }); RL.ids=ids }
+      var chunk=RL.ids.slice(RL.pos,RL.pos+RL_N); RL.pos+=chunk.length; if(RL.pos>=RL.ids.length) RL.done=true;
+      if(chunk.length){ var r=await DB.from("v_listings").select("*").in("id",chunk).eq("country_code",COUNTRY).eq("status","live"); if(r.error) throw r.error;
+        var by={}; (r.data||[]).forEach(function(row){ var x=fromRow(escDeep(row)); by[String(x.id)]=x });
+        chunk.forEach(function(id){ var x=by[String(id)]; if(!x||isBlk(x.uid)) return; x.videos=RL.vids[id]; RL.items.push(x) }) }
+    }catch(e){ RL.err=true; RL.done=true; console.warn("videos not loaded:",(e&&e.message)||e) }
+    RL.busy=null })();
+  return RL.busy }
+function rlList(){ return RL.items.filter(function(x){ return !RL.deal||x.d===RL.deal }) }
+async function rlDraw(keep){ var tok=++RL.tok;
+  while(rlList().length<4 && !RL.done) await rlLoad();
+  var box=document.getElementById("rlBox"); if(!box||VIEW!=="videos"||tok!==RL.tok) return;
+  rlStop(); var list=rlList(); RL.shown=list;
+  if(!list.length){ if(RL.io){ RL.io.disconnect(); RL.io=null }
+    box.innerHTML='<div class="rl-empty"><b>'+GX(RL.err?"rlErr":"rlEmpty")+'</b><button type="button" class="rl-more" data-rl="'+(RL.err?"retry":"home")+'">'+(RL.err?GX("rlRetry"):t("home"))+'</button></div>'; return }
+  box.innerHTML=list.map(rlItem).join("");
+  RL.i=keep?Math.min(RL.i,list.length-1):0; var el=box.children[RL.i]; box.scrollTop=(RL.i>0&&el)?el.offsetTop:0;
+  rlWatch(); rlActivate(RL.i) }
+function rlWatch(){ var box=document.getElementById("rlBox"); if(RL.io){ RL.io.disconnect(); RL.io=null } if(!box||!("IntersectionObserver" in window)) return;
+  RL.io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting&&e.intersectionRatio>=0.6) rlActivate(+e.target.dataset.rli) }) },{root:box,threshold:[0.6]});
+  [].forEach.call(box.children,function(c){ RL.io.observe(c) }) }
+function rlAuto(){ return SXb("reels_autoplay",true) && !(navigator.connection&&navigator.connection.saveData) }
+// only the listing on screen holds a <video>: the one left behind gives its connection and memory back
+function rlActivate(i){ var box=document.getElementById("rlBox"), el=box&&box.children[i]; if(!el||!el.classList.contains("rl")) return;
+  if(RL.cur===el) return; rlStop(); RL.cur=el; RL.i=i; rlBg(el); rlBg(el.nextElementSibling);
+  var x=RL.shown[i], v=x&&x.videos&&x.videos[0]; if(!v||!v.url) return;
+  var vd=document.createElement("video"); vd.className="rl-vid"; vd.setAttribute("playsinline",""); vd.setAttribute("webkit-playsinline",""); vd.loop=true; vd.muted=RL.muted; vd.preload=rlAuto()?"auto":"none";
+  if(v.poster) vd.poster=unesc(v.poster); vd.src=unesc(v.url);
+  var bar=el.querySelector(".rl-prog i");
+  vd.addEventListener("timeupdate",function(){ if(vd.duration&&bar) bar.style.width=(vd.currentTime/vd.duration*100)+"%" });
+  vd.addEventListener("playing",function(){ el.classList.remove("paused","wait") }); vd.addEventListener("pause",function(){ el.classList.add("paused"); el.classList.remove("wait") });
+  vd.addEventListener("waiting",function(){ el.classList.add("wait") }); vd.addEventListener("error",function(){ el.classList.add("paused"); el.classList.remove("wait") });
+  el.querySelector(".rl-media").appendChild(vd);
+  if(rlAuto()){ el.classList.add("wait"); var p=vd.play(); if(p&&p.catch) p.catch(function(){ el.classList.add("paused"); el.classList.remove("wait") }) } else el.classList.add("paused");
+  if(i>=RL.shown.length-4 && !RL.done) rlAppend() }
+// the blurred backdrop is given only to the listing on screen and the next one (a background picture is never lazy)
+function rlBg(el){ if(!el||!el.classList||!el.classList.contains("rl")) return; var x=RL.shown[+el.dataset.rli], v=x&&x.videos&&x.videos[0], g=el.querySelector(".rl-bg"); if(g&&v&&v.poster&&!g.style.backgroundImage) g.style.backgroundImage='url("'+unesc(v.poster).replace(/"/g,"%22")+'")' }
+function rlStop(){ var el=RL.cur; RL.cur=null; if(!el) return; var vd=el.querySelector("video");
+  if(vd){ try{ vd.pause(); vd.removeAttribute("src"); vd.load() }catch(e){} if(vd.parentNode) vd.parentNode.removeChild(vd) }
+  el.classList.remove("paused","wait"); var b=el.querySelector(".rl-prog i"); if(b) b.style.width="0" }
+async function rlAppend(){ var tok=RL.tok, n0=RL.shown.length;
+  do{ await rlLoad() }while(rlList().length<=n0 && !RL.done);
+  var box=document.getElementById("rlBox"); if(!box||VIEW!=="videos"||tok!==RL.tok) return;
+  var list=rlList(); for(var k=n0;k<list.length;k++){ box.insertAdjacentHTML("beforeend",rlItem(list[k],k)); if(RL.io) RL.io.observe(box.lastElementChild) } RL.shown=list }
+function rlOpen(x){ var id=String(x.id), same=function(l){ return String(l.id)===id };
+  if(!D.LIST.some(same)) D.LIST.unshift(x);
+  GI=0; LIGHTBOX_OPEN=false; VIEW="listing:"+id; NEW.done=false; scrollTo(0,0); render(); refreshListingsOnNavigate();
+  fetchPhotos(id).then(function(ph){ var it=D.LIST.filter(same)[0]; if(it){ it.photos=ph||[]; if(ph&&ph.videos) it.videos=ph.videos; if(VIEW==="listing:"+id){ GI=0; render() } } }) }
+async function rlSave(b,x){ if(!USER){ AU.open=true; AU.mode="up"; AU.step=1; render(); return }
+  var id=String(x.id), on=SAVED.indexOf(id)===-1; b.classList.toggle("on",on);
+  try{ if(DB) await DB.rpc("bk_save",{p_user:USER.id,p_listing:+id,p_on:on}); if(on) SAVED.push(id); else SAVED=SAVED.filter(function(v){ return v!==id }) }
+  catch(err){ b.classList.toggle("on",!on); console.warn("save failed:",err.message||err) } }
+function rlShare(b,x){ var url=location.origin+"/listing/"+x.id;
+  if(navigator.share){ navigator.share({title:CONFIG.brand,url:url}).catch(function(){}); return }
+  var sp=b.querySelector("span"), old=sp&&sp.textContent, ok=function(){ if(sp){ sp.textContent=t("copied"); setTimeout(function(){ sp.textContent=old },1600) } };
+  try{ navigator.clipboard.writeText(url).then(ok,function(){ prompt(t("shareL"),url) }) }catch(e){ prompt(t("shareL"),url) } }
+// called at the end of every render(): the page mounts once per visit, and leaving it stops the video
+function rlAfterRender(){ var on=VIEW==="videos"; document.body.classList.toggle("rl-on",on); if(!on){ if(RL.cur||RL.io){ RL.tok++; rlStop(); if(RL.io){ RL.io.disconnect(); RL.io=null } } return }
+  rlCss(); var box=document.getElementById("rlBox"); if(!box||box.dataset.m==="1") return; box.dataset.m="1"; rlDraw(true) }
+if(!window._rlBound){ window._rlBound=true;
+  document.addEventListener("click",function(e){ if(VIEW!=="videos"||!e.target.closest) return; var tg=e.target, b;
+    if((b=tg.closest("[data-rldeal]"))){ RL.deal=b.dataset.rldeal; [].forEach.call(document.querySelectorAll(".rl-chip"),function(c){ c.classList.toggle("on",c===b) }); rlDraw(false); return }
+    if((b=tg.closest("#rlMute"))){ RL.muted=!RL.muted; b.innerHTML=RL.muted?RL_ICO.mute:RL_ICO.vol; var mv=document.querySelector("#rlBox video"); if(mv){ mv.muted=RL.muted; if(!RL.muted&&mv.paused){ var mp=mv.play(); if(mp&&mp.catch) mp.catch(function(){}) } } return }
+    b=tg.closest("[data-rl]"); if(!b) return; var k=b.dataset.rl;
+    if(k==="home"){ VIEW="home"; scrollTo(0,0); render(); return }
+    if(k==="retry"){ RL.err=false; RL.done=false; RL.ids=null; var bx=document.getElementById("rlBox"); if(bx) bx.innerHTML='<div class="rl-load"><i></i></div>'; rlDraw(false); return }
+    var sec=b.closest(".rl"), id=sec&&sec.dataset.id, x=id&&RL.items.filter(function(l){ return String(l.id)===String(id) })[0]; if(!x) return;
+    if(k==="tap"){ if(RL.cur!==sec) rlActivate(+sec.dataset.rli); var vd=sec.querySelector("video"); if(!vd) return;
+      if(vd.paused){ sec.classList.add("wait"); sec.classList.remove("paused"); var pp=vd.play(); if(pp&&pp.catch) pp.catch(function(){ sec.classList.add("paused"); sec.classList.remove("wait") }) } else vd.pause(); return }
+    if(k==="open") return rlOpen(x); if(k==="share") return rlShare(b,x); if(k==="save") return rlSave(b,x) });
+  document.addEventListener("visibilitychange",function(){ if(!document.hidden) return; var vd=document.querySelector("#rlBox video"); if(vd&&!vd.paused) vd.pause() });
+}
+function rlCss(){ if(document.getElementById("rlCss")) return; var s=document.createElement("style"); s.id="rlCss";
+  s.textContent=[
+  'body.rl-on header,body.rl-on footer,body.rl-on .wa-fab,body.rl-on .pwa-bar,body.rl-on .cmp-pill{display:none!important}',
+  '.rl-page{position:fixed;inset:0;z-index:1100;background:#070C1C;color:#fff;--st:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px));--sb:max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px));--bn:calc(62px + var(--sb))}',
+  '.rl-page button{font:inherit;-webkit-tap-highlight-color:transparent}',
+  '.rl-top{position:absolute;top:calc(var(--st) + 10px);left:14px;right:14px;z-index:3;display:flex;align-items:center;gap:8px}',
+  '.rl-chip{height:36px;padding:0 15px;border-radius:18px;background:rgba(8,12,24,.5);border:1px solid rgba(255,255,255,.16);color:#fff;font-size:12.5px;font-weight:700;line-height:1;white-space:nowrap;cursor:pointer}',
+  '.rl-chip.on{background:#DDA94B;color:#1B1403;border-color:transparent}',
+  '.rl-sp{flex:1}',
+  '.rl-rb{width:40px;height:40px;flex:none;border-radius:50%;background:rgba(8,12,24,.5);border:1px solid rgba(255,255,255,.16);color:#fff;display:grid;place-items:center;padding:0;cursor:pointer}',
+  '.rl-rb svg{width:19px;height:19px}',
+  '.rl-x{display:none}',
+  '.rl-box{position:absolute;inset:0;overflow-y:auto;scroll-snap-type:y mandatory;overscroll-behavior:contain;scrollbar-width:none}',
+  '.rl-box::-webkit-scrollbar{display:none}',
+  '.rl{position:relative;height:100%;scroll-snap-align:start;scroll-snap-stop:always;overflow:hidden}',
+  '.rl-media{position:absolute;top:var(--st);bottom:var(--bn);left:0;right:0;cursor:pointer}',
+  '.rl-poster,.rl-vid{position:absolute;inset:0;width:100%;height:100%;max-width:none;object-fit:contain;background:transparent}',
+  '.rl-bg{position:absolute;inset:-28px;background-size:cover;background-position:center;filter:blur(22px) brightness(.3) saturate(1.35);pointer-events:none}',   /* a wide video: its own picture, blurred, fills the bands above and below */
+  '.rl-shade{position:absolute;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(4,8,20,.62) 0,rgba(4,8,20,0) 20%,rgba(4,8,20,0) 46%,rgba(4,8,20,.72) 72%,rgba(4,8,20,.95) 100%)}',
+  '.rl-play,.rl-spin{position:absolute;top:42%;left:50%;width:72px;height:72px;margin:-36px 0 0 -36px;border-radius:50%;display:none;pointer-events:none}',
+  '.rl-play{background:rgba(8,12,24,.55);place-items:center;color:#fff}.rl-play svg{width:34px;height:34px}',
+  '.rl.paused .rl-play{display:grid}',
+  '.rl-spin{border:3px solid rgba(255,255,255,.25);border-top-color:#DDA94B;width:44px;height:44px;margin:-22px 0 0 -22px;animation:rlspin .8s linear infinite}',
+  '.rl.wait .rl-spin{display:block}',
+  '@keyframes rlspin{to{transform:rotate(360deg)}}',
+  '.rl-rail{position:absolute;inset-inline-end:10px;bottom:calc(var(--bn) + 28px);z-index:2;display:flex;flex-direction:column;gap:14px;align-items:center}',
+  '.rl-b{display:flex;flex-direction:column;align-items:center;gap:4px;font-size:10.5px;font-weight:600;line-height:1.3;color:#fff;background:none;border:0;padding:0;cursor:pointer;white-space:nowrap}',
+  '.rl-b i{width:48px;height:48px;border-radius:50%;background:rgba(8,12,24,.5);border:1px solid rgba(255,255,255,.16);display:grid;place-items:center}',
+  '.rl-b svg{width:22px;height:22px}',
+  '.rl-b.on i{color:#FF6B6F}.rl-b.on svg{fill:currentColor}',
+  '.rl-b.wa i{width:54px;height:54px;background:#1FAF5A;border-color:transparent}.rl-b.wa svg{width:26px;height:26px}',
+  '.rl-info{position:absolute;inset-inline:16px 78px;bottom:calc(var(--bn) + 24px);z-index:2;text-align:start}',
+  '.rl-tags{display:flex;gap:7px;flex-wrap:wrap}',
+  '.rl-tag{height:26px;padding:0 11px;border-radius:13px;background:rgba(8,12,24,.55);border:1px solid rgba(255,255,255,.16);font-size:11.5px;font-weight:700;line-height:1;display:inline-flex;align-items:center;white-space:nowrap}',
+  '.rl-tag.g{background:#DDA94B;color:#1B1403;border-color:transparent}.rl-tag.ok{color:#7FE0AE}',
+  '.rl-price{font-weight:800;font-size:24px;line-height:1.3;color:#EBC06C;margin-top:10px}',
+  '.rl-price .wasprice{font-size:13px;font-weight:600;color:rgba(255,255,255,.7);text-decoration:line-through}.rl-price .pu-l{font-size:13px;font-weight:700}',
+  '.rl-ttl{font-weight:700;font-size:15.5px;line-height:1.5;margin-top:2px;overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}',
+  '.rl-loc{display:flex;align-items:center;gap:5px;color:rgba(255,255,255,.84);font-size:12.5px;margin-top:3px}',
+  '.rl-loc svg{width:15px;height:15px;flex:none}.rl-loc span{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  '.rl-facts{display:flex;gap:14px;margin-top:10px;font-size:12.5px;font-weight:600}',
+  '.rl-facts span{display:flex;align-items:center;gap:5px;white-space:nowrap}.rl-facts svg{width:17px;height:17px;opacity:.72;flex:none}',
+  '.rl-more{margin-top:14px;height:42px;padding:0 18px;padding-inline-end:12px;border-radius:21px;background:rgba(255,255,255,.16);border:1px solid rgba(255,255,255,.26);color:#fff;display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:13px;line-height:1;white-space:nowrap;cursor:pointer}',
+  '.rl-more svg{width:16px;height:16px}html[dir="ltr"] .rl-more svg{transform:scaleX(-1)}',
+  '.rl-prog{position:absolute;left:0;right:0;bottom:var(--bn);height:3px;background:rgba(255,255,255,.22);z-index:2}',
+  '.rl-prog i{display:block;height:100%;width:0;background:#DDA94B}',
+  '.rl-load,.rl-empty{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;padding:0 28px;text-align:center}',
+  '.rl-load i{width:40px;height:40px;border-radius:50%;border:3px solid rgba(255,255,255,.2);border-top-color:#DDA94B;animation:rlspin .8s linear infinite}',
+  '.rl-empty b{font-size:16px;font-weight:700}',
+  '@media (max-height:560px){.rl-b span{display:none}.rl-b i{width:40px;height:40px}.rl-b.wa i{width:44px;height:44px}.rl-rail{gap:8px;bottom:calc(var(--bn) + 12px)}.rl-facts,.rl-tags{display:none}.rl-price{margin-top:0;font-size:20px}.rl-ttl{-webkit-line-clamp:1}.rl-more{margin-top:8px;height:38px}.rl-info{bottom:calc(var(--bn) + 12px)}}',   /* a very short screen (a flip phone's cover) */
+  '@media (min-width:861px){.rl-page{--bn:0px}.rl-box{left:50%;right:auto;width:440px;margin-left:-220px}.rl-top{left:50%;right:auto;width:412px;margin-left:-206px}.rl-x{display:grid}}',
+  '@media (prefers-reduced-motion:reduce){.rl-box{scroll-behavior:auto}}'
+  ].join("\n"); document.head.appendChild(s) }
 function bottomNav(){
   var v=VIEW, on=function(k){ return k?' class="on" aria-current="page"':'' }, acc=v==="account"||v==="mine"||v==="msgs"||v==="searches";
   return '<nav class="bnav" aria-label="'+GX("bnNav")+'">'+
     '<a data-go="home"'+on(v==="home")+'>'+BN_ICO.home+'<span>'+t("home")+'</span></a>'+
     '<a data-go="search">'+BN_ICO.search+'<span>'+GX("bnSearch")+'</span></a>'+
     '<a data-go="post" class="bn-add"><i>'+BN_ICO.plus+'</i><span>'+GX("bnAdd")+'</span></a>'+
-    '<a data-bn="saved" role="button" tabindex="0"'+on(v==="saved")+'>'+BN_ICO.heart+'<span>'+GX("bnSaved")+'</span></a>'+
+    (reelsOn() ? '<a data-go="videos"'+on(v==="videos")+'>'+BN_ICO.video+'<span>'+GX("bnVideos")+'</span></a>' : '<a data-bn="saved" role="button" tabindex="0"'+on(v==="saved")+'>'+BN_ICO.heart+'<span>'+GX("bnSaved")+'</span></a>')+
     '<a data-bn="acct" role="button" tabindex="0"'+on(acc)+'>'+BN_ICO.user+(USER&&NOTIFS.unread?'<b class="bn-dot"></b>':'')+'<span>'+GX("bnAcct")+'</span></a>'+
    '</nav>' }
 function bnavGo(k){ if(k==="saved"){ LOADED.saved=false; SAVEDFULL=[]; VIEW="saved" } else VIEW="account"; scrollTo(0,0); render() }
@@ -7279,9 +7449,9 @@ function card(x,i,isListView){
 // the card's WhatsApp / call: the same counter (bk_contact) and the same greeting as the buttons on the listing page
 if(!window._cardActBound){ window._cardActBound=true;
   document.addEventListener("click",function(e){
-    var b=e.target.closest&&e.target.closest(".cact"); if(!b) return;
+    var b=e.target.closest&&e.target.closest(".cact,[data-rlct]"); if(!b) return;
     e.preventDefault(); e.stopPropagation();
-    var id=String(b.dataset.cid), find=function(a){ return (a||[]).filter(function(l){ return String(l.id)===id })[0] }, x=find(D.LIST)||find(MYLIST)||find(SAVEDFULL);
+    var id=String(b.dataset.cid), find=function(a){ return (a||[]).filter(function(l){ return String(l.id)===id })[0] }, x=find(D.LIST)||find(MYLIST)||find(SAVEDFULL)||find(RL.items);
     if(!x||x.hidePhone||!x.tel) return;
     var kind=b.dataset.cact==="wa"?"whatsapp":"call", dig=String(x.tel).replace(/\D/g,"");
     var tl=telList(x, kind==="whatsapp"); if(tl.length>1){ phSheet(x, kind==="whatsapp"?"wa":"call"); return } if(tl.length===1) dig=String(tl[0].p).replace(/\D/g,"");
@@ -7718,6 +7888,155 @@ function searchAlternatives(){
     '<div class="res'+(VIEWMODE==="list"?" list-view":"")+'">'+alt.slice(0,6).map(function(x,i){ return card(x,i,VIEWMODE==="list") }).join("")+'</div></div>';
 }
 /* ── listing detail ── */
+/* ── 2026-12-24 the listing page as an app screen: photos edge to edge that slide, the price first, one fixed WhatsApp / call bar.
+   Phones only (≤860px). Panel: التصميم ← «صفحة النتائج» ← «تطبيق الموبايل» (x.app_listing = off | admins | app | all).
+   It reuses the classic page's own pieces and ids (listing() builds them once), so every button keeps its one handler. ── */
+var L2={more:{}, raf:0};
+function l2On(){ return appFeat("app_listing") && !!(window.matchMedia && matchMedia("(max-width:860px)").matches) }
+function l2Cur(){ var id=String(VIEW.split(":")[1]||""), f=function(l){ return String(l.id)===id }; return D.LIST.filter(f)[0] || (MYLIST||[]).filter(f)[0] || (ITEM_HOLD&&String(ITEM_HOLD.id)===id?ITEM_HOLD:null) }
+function l2Key(x){ return String(x.id)+":"+((x.photos||[]).length)+":"+((x.videos||[]).length) }
+// one slide per photo, then one per video (its cover with a play sign); only the first two photos load at once, the rest as they come near
+function l2Slides(x){ var IM=x.photos||[], VD=x.videos||[];
+  return IM.map(function(src,i){ return '<div class="l2s" data-i="'+i+'"><img '+(i<2?'src':'data-src')+'="'+src+'" alt="" draggable="false"></div>' })
+    .concat(VD.map(function(v,k){ return '<div class="l2s l2v" data-i="'+(IM.length+k)+'"'+(v.poster?' style="--bg:url(&quot;'+v.poster+'&quot;)"':'')+'>'+(v.poster?'<img src="'+v.poster+'" alt="" draggable="false">':'')+'<span class="l2play">'+RL_ICO.play+'</span></div>' })).join("") }
+function l2Near(st,i){ for(var k=i-1;k<=i+1;k++){ var s=st.children[k], im=s&&s.querySelector("img[data-src]"); if(im){ im.src=im.getAttribute("data-src"); im.removeAttribute("data-src") } } }
+function l2Page(x,P){
+  var I=LICON, id=String(x.id), n=P.imgs.length+P.vids.length, saved=SAVED.indexOf(id)>-1, gi=Math.min(GI,Math.max(n-1,0));
+  var bar='<div class="l2bar" id="l2Bar"><a class="l2rb" data-back="1" href="#" role="button" aria-label="'+esc(GX("navBack"))+'">'+galChev(rtlNow())+'</a>'+
+    '<div class="l2bt"><b>'+priceBlock(x,1)+'</b><span>'+P.h1+'</span></div>'+
+    '<button type="button" class="l2rb" id="l2Shr" aria-label="'+esc(t("shareL"))+'">'+RL_ICO.share+'</button>'+
+    (P.ownPanel?'':'<button type="button" class="l2rb'+(saved?' on':'')+'" id="l2Sav" aria-label="'+esc(t("saveL"))+'" aria-pressed="'+(saved?"true":"false")+'">'+RL_ICO.heart+'</button>')+'</div>';
+  var gal='<div class="l2gal'+(n?'':' none')+'">'+
+    (n ? '<div class="l2strip" id="l2Strip" data-k="'+l2Key(x)+'">'+l2Slides(x)+'</div>'+
+         (n>1?'<div class="l2cnt"><span class="ltr" id="l2Cnt">'+(gi+1)+' / '+n+'</span></div>':'')+
+         '<div class="l2gb">'+(P.imgs.length>1?'<button type="button" class="l2pill" id="gAll">'+I.grid+'<span>'+GX("lAllPhotos")+' <span class="ltr">('+P.imgs.length+')</span></span></button>':'')+
+           (P.vids.length&&P.imgs.length?'<button type="button" class="l2pill gold" id="gVid">'+RL_ICO.play+'<span>'+GX("videoWatch")+'</span></button>':'')+'</div>'
+       : '<div class="nophoto lg-none"><img src="/brand/logo-light-s.png" alt="بلكون"></div>')+'</div>';
+  var ds=dsOf(x), desc = ds ? '<section class="lsec l2d'+(L2.more[id]?' open':'')+'" id="l2Desc"><h2>'+t("descH")+'</h2><div class="ldesc">'+ds+'</div>'+
+    '<button type="button" class="l2more" id="l2More" aria-expanded="'+(L2.more[id]?"true":"false")+'">'+GX(L2.more[id]?"l2Less":"l2More")+'</button></section>' : '';
+  var adv = P.ownPanel ? '<div class="lcontact ownwrap">'+ownerPanelHtml(x)+'</div>'
+    : '<section class="lsec l2adv"><h2>'+GX("l2Adv")+'</h2><div class="lcontact">'+P.owner+P.btns+'</div></section>';
+  // the bar under the thumb: WhatsApp first and wide, the call beside it (a hidden number: the visit request and the message form)
+  var cb = P.ownPanel ? '' : '<div class="contactbar l2cb">'+(x.hidePhone
+      ? '<button class="cb-wa" id="reqv2">'+I.cal+'<span>'+t("reqVisit")+'</span></button><button class="cb-call" id="inqMsg2"><span>'+GX("hpMessage")+'</span></button>'
+      : (telList(x,1).length?'<button class="cb-wa" id="wab2">'+I.wa+'<span>'+t("waMsg")+'</span></button>':'<button class="cb-wa" id="ph2">'+I.phone+'<span>'+t("showPhone")+'</span></button>')+
+        (x.tel?'<a class="cb-call" id="callBtn2" href="tel:'+x.tel.replace(/\s/g,"")+'">'+I.phone+'<span>'+t("callBtn")+'</span></a>':''))+'</div>';
+  return bar+'<div class="wrap lpage l2'+(VLB_OPEN&&P.vids.length?' vlb-on':P.lb?' lb-on':'')+'">'+P.lb+gal+
+    '<div class="l2body">'+ownTopHtml(x,P.own,P.ownPanel)+'<div class="l2head">'+P.head+'<div class="lprice l2p">'+P.price+'</div></div>'+(P.ownPanel?adv:'')+
+      P.facts+desc+P.details+P.amen+P.deed+P.util+P.map+svcForListing(x)+(P.ownPanel?'':adv+'<div class="l2acts">'+P.acts+'</div>')+
+      '<div class="lsafe"><b>'+t("safeT")+'</b>'+t("safeB")+'</div></div></div>'+cb+similarListingsSection(x) }
+function l2BarSync(){ var bar=document.getElementById("l2Bar"); if(!bar) return; var g=document.querySelector(".l2gal"); bar.classList.toggle("solid", (window.scrollY||0) > (g?g.offsetHeight:300)-70) }
+function l2After(){
+  var pg=document.querySelector(".lpage.l2"); document.body.classList.toggle("l2",!!pg); if(!pg) return;
+  l2Css(); l2BarSync();
+  var x=l2Cur(), st=document.getElementById("l2Strip");
+  if(x && st){
+    var k=l2Key(x); if(st.dataset.k!==k){ st.innerHTML=l2Slides(x); st.dataset.k=k }   // photos that arrived after the page opened (the strip itself is left alone by the page's redraws)
+    var n=st.children.length, w=st.clientWidth||1; if(GI>=n) GI=0;
+    if(Math.round(Math.abs(st.scrollLeft)/w)!==GI) st.scrollTo({left:(rtlNow()?-1:1)*GI*w, behavior:"auto"});   // back from the full-screen viewer on another photo
+    l2Near(st,GI);
+    if(!st._b){ st._b=1;
+      st.addEventListener("scroll",function(){ if(L2.raf) return; L2.raf=requestAnimationFrame(function(){ L2.raf=0;
+        var w2=st.clientWidth||1, i=Math.round(Math.abs(st.scrollLeft)/w2); if(i===GI || i>=st.children.length) return;
+        GI=i; var c=document.getElementById("l2Cnt"); if(c) c.textContent=(i+1)+" / "+st.children.length; l2Near(st,i) }) },{passive:true});
+      st.addEventListener("click",function(e){ var s=e.target.closest&&e.target.closest(".l2s"); if(!s) return; GI=+s.dataset.i;
+        if(s.classList.contains("l2v")){ GVID_OFF=false; vlbOpen(0) } else { LIGHTBOX_OPEN=true; render() } }) } }
+  var d=document.getElementById("l2Desc"); if(d){ var b=d.querySelector(".ldesc"), long=!!b && b.scrollHeight>270; d.classList.toggle("long",long); d.classList.toggle("clamp",long && !d.classList.contains("open")) }
+  if(!window._l2Bound){ window._l2Bound=true;
+    window.addEventListener("scroll",l2BarSync,{passive:true});
+    document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("#l2Shr,#l2Sav,#l2More"); if(!b) return; var y=l2Cur(); if(!y) return;
+      if(b.id==="l2Shr") l2Share(b,y);
+      else if(b.id==="l2Sav") rlSave(b,y).then(function(){ if(VIEW.indexOf("listing:")===0) render() });
+      else { var id=String(y.id); L2.more[id]=!L2.more[id]; render(); if(!L2.more[id]){ var s=document.getElementById("l2Desc"); if(s) window.scrollTo(0, Math.max(0, s.getBoundingClientRect().top+window.scrollY-90)) } } }) } }
+// share from the round button: the phone's own share sheet, else the link is copied and the button says so for a moment
+function l2Share(b,x){ var url=location.origin+"/listing/"+x.id;
+  if(navigator.share){ navigator.share({title:CONFIG.brand,url:url}).catch(function(){}); return }
+  var ok=function(){ var o=document.getElementById("l2Tip"); if(o) o.remove(); o=document.createElement("div"); o.id="l2Tip"; o.className="l2tip"; o.setAttribute("role","status"); o.textContent=t("copied"); document.body.appendChild(o); setTimeout(function(){ if(o.parentNode) o.remove() },1700) };
+  try{ navigator.clipboard.writeText(url).then(ok,function(){ prompt(t("shareL"),url) }) }catch(e){ prompt(t("shareL"),url) } }
+function l2Css(){ if(document.getElementById("l2Css")) return; var s=document.createElement("style"); s.id="l2Css";
+  var SB="max(env(safe-area-inset-bottom,0px),var(--safe-area-inset-bottom,0px))";
+  s.textContent=['@media (max-width:860px){',
+  'body.l2{--l2st:max(env(safe-area-inset-top,0px),var(--safe-area-inset-top,0px))}',
+  'body.l2 header,body.l2 footer,body.l2 .wa-fab,body.l2 .pwa-bar{display:none!important}',
+  'html body .lpage.l2{display:block!important;max-width:none!important;width:auto!important;padding:var(--l2st) 0 0!important;margin:0!important}',
+  /* the bar over the photos: back, share, save; past the photos it turns solid and carries the price and the title */
+  '.l2bar{position:fixed;top:var(--l2st);left:0;right:0;z-index:1080;height:60px;display:flex;align-items:center;gap:10px;padding:0 14px;pointer-events:none;transition:background .25s,box-shadow .25s}',
+  '.l2bar>*{pointer-events:auto}',
+  'html body .l2rb{flex:none;width:42px;height:42px;border-radius:50%;display:grid;place-items:center;padding:0;background:rgba(9,14,28,.58);color:#fff;border:1px solid rgba(255,255,255,.2);cursor:pointer;text-decoration:none;-webkit-tap-highlight-color:transparent;transition:transform .15s,background .25s}',
+  '.l2rb:active{transform:scale(.92)}',
+  '.l2rb svg{width:22px;height:22px;display:block}',
+  'html body .l2rb.on{color:#FF5C6C}.l2rb.on svg path{fill:currentColor}',
+  '.l2bt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3;opacity:0;visibility:hidden;transition:opacity .2s}',
+  '.l2bt b{color:var(--gold);font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.l2bt b .wasprice,.l2bt b .cutbadge{display:none}',
+  '.l2bt>span{color:#dfe4ec;font-size:12px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
+  '.l2bar.solid{background:var(--navy);box-shadow:0 1px 0 var(--line),0 8px 20px rgba(0,0,0,.28)}',
+  '.l2bar.solid .l2bt{opacity:1;visibility:visible}',
+  'html body .l2bar.solid .l2rb{background:rgba(255,255,255,.08)}',
+  '.l2tip{position:fixed;top:calc(var(--l2st,0px) + 70px);left:50%;transform:translateX(-50%);z-index:1300;background:#fff;color:#14213D;border-radius:20px;padding:8px 16px;font-size:13.5px;font-weight:700;box-shadow:0 8px 24px rgba(0,0,0,.35)}',
+  /* photos */
+  '.l2gal{position:relative;height:clamp(270px,84vw,52vh);background:#070C1C;overflow:hidden}',
+  '.l2gal.none{height:210px;display:grid;place-items:center}',
+  '.l2gal.none .nophoto{width:100%;height:100%;display:grid;place-items:center;border-radius:0}',
+  '.l2strip{display:flex;height:100%;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;scrollbar-width:none;overscroll-behavior-x:contain}',
+  '.l2strip::-webkit-scrollbar{display:none}',
+  '.l2s{flex:0 0 100%;height:100%;position:relative;overflow:hidden;scroll-snap-align:center;scroll-snap-stop:always;background:#0B1226;cursor:pointer}',
+  '.l2s img{width:100%;height:100%;max-width:none;object-fit:cover;display:block;-webkit-user-drag:none;user-select:none}',
+  '.l2s.l2v::before{content:"";position:absolute;inset:-24px;background:var(--bg) center/cover no-repeat;filter:blur(20px) brightness(.35) saturate(1.3)}',
+  '.l2s.l2v img{position:relative;object-fit:contain}',
+  '.l2play{position:absolute;inset:0;margin:auto;width:66px;height:66px;border-radius:50%;background:rgba(9,14,28,.6);border:1px solid rgba(255,255,255,.45);display:grid;place-items:center;color:#fff;pointer-events:none}',
+  '.l2play svg{width:30px;height:30px;display:block}',
+  '.l2gal::after{content:"";position:absolute;left:0;right:0;bottom:0;height:84px;background:linear-gradient(transparent,rgba(7,12,28,.62));pointer-events:none}',
+  '.l2cnt{position:absolute;z-index:1;bottom:16px;inset-inline-end:14px;background:rgba(9,14,28,.7);color:#fff;border-radius:14px;padding:5px 12px;font-size:12.5px;font-weight:600;line-height:18px;pointer-events:none}',
+  '.l2gb{position:absolute;z-index:1;bottom:10px;inset-inline-start:14px;display:flex;gap:8px}',
+  '.l2pill{height:40px;display:inline-flex;align-items:center;gap:7px;padding:0 13px;border-radius:20px;background:rgba(9,14,28,.7);color:#fff;border:1px solid rgba(255,255,255,.22);font:inherit;font-size:12.5px;font-weight:600;cursor:pointer;white-space:nowrap}',
+  '.l2pill svg{width:16px;height:16px;flex:none}',
+  '.l2pill.gold{background:var(--gold);color:var(--navy);border-color:var(--gold)}',
+  /* price, title, place */
+  '.l2body{padding:0 16px 26px}',
+  '.l2head{display:flex;flex-direction:column;padding-top:16px}',
+  'html body .lpage.l2 .lhead{display:contents!important}',
+  'html body .lpage.l2 .ltags{order:1;display:flex;flex-wrap:wrap;gap:8px;margin:0 0 12px!important}',
+  'html body .lpage.l2 .ltag{padding:4px 12px!important;font-size:12.5px!important;line-height:20px!important}',
+  'html body .lpage.l2 .lprice.l2p{order:2;display:block!important;background:none!important;border:0!important;box-shadow:none!important;padding:0!important;margin:0 0 10px!important;width:auto!important;position:static!important}',
+  'html body .lpage.l2 .l2p .big{font-size:27px!important;line-height:36px!important;font-weight:800!important;color:var(--gold);width:auto!important}',
+  'html body .lpage.l2 .l2p .big .negot{font-size:12.5px;font-weight:600;vertical-align:middle}',
+  'html body .lpage.l2 .l2p .sub{color:var(--muted);font-size:13.5px;line-height:20px;margin-top:2px;width:auto!important}',
+  'html body .lpage.l2 .l2p .sub:empty{display:none}',
+  'html body .lpage.l2 .lhead h1{order:3;font-size:19px!important;line-height:28px!important;font-weight:700!important;color:#fff;margin:0 0 8px!important}',
+  'html body .lpage.l2 .lloc{order:4;margin:0!important;font-size:14px;color:#dfe4ec}',
+  'html body .lpage.l2 .lmeta{order:5;margin:10px 0 0!important;font-size:12px;color:var(--muted);flex-wrap:wrap;gap:4px 14px}',
+  /* the sections as cards */
+  'html body .lpage.l2 .lfacts{margin-top:18px!important}',
+  'html body .lpage.l2 .lsec{margin-top:14px!important;padding:18px 16px!important;border-radius:14px!important}',
+  'html body .lpage.l2 .lsec h2{font-size:16px!important;line-height:22px!important;margin:0 0 12px!important}',
+  '.l2d.clamp .ldesc{max-height:236px;overflow:hidden;-webkit-mask-image:linear-gradient(#000 58%,transparent);mask-image:linear-gradient(#000 58%,transparent)}',
+  '.l2more{display:none;width:100%;height:44px;margin-top:12px;align-items:center;justify-content:center;border-radius:12px;background:rgba(255,255,255,.07);color:var(--gold);border:1px solid var(--line);font:inherit;font-size:14px;font-weight:700;cursor:pointer}',
+  '.l2d.long .l2more{display:flex}',
+  /* the advertiser and the quieter buttons (WhatsApp and the call live in the bar below) */
+  'html body .lpage.l2 .l2adv .lcontact{display:block!important;width:auto!important;margin:0!important;padding:0!important;background:none!important;border:0!important}',
+  'html body .lpage.l2 .l2adv .lowner{margin:0!important;padding:0!important;background:none!important;width:auto!important;border:0!important}',
+  'html body .lpage.l2 .l2adv .lbtns{display:flex!important;flex-wrap:wrap;gap:10px;margin:14px 0 0!important;width:auto!important}',
+  'html body .lpage.l2 .l2adv .lbtns .lbtn{flex:1 1 calc(50% - 5px)!important;width:auto!important;min-width:0;margin:0!important;padding:12px 8px!important;justify-content:center;white-space:nowrap}',
+  'html body .lpage.l2 .l2adv .lbtns #callBtn,html body .lpage.l2 .l2adv .lbtns #wab{display:none!important}',
+  'html body .lpage.l2 .l2adv .lbtns .hidephone-note,html body .lpage.l2 .l2adv .lbtns .phmenu-wrap{flex:1 1 100%}',
+  'html body .lpage.l2 .ownwrap{display:block!important;width:auto!important;margin:14px 0 0!important}',
+  '.l2acts{margin-top:14px}',
+  'html body .lpage.l2 .l2acts .lacts{width:auto!important;margin:0!important}',
+  'body.l2 .lpage~.wrap>h2{font-size:20px!important;line-height:28px!important}',
+  'html body .lpage.l2 .lsafe{margin:14px 0 0!important;border-radius:14px;width:auto!important}',
+  /* the bar under the thumb */
+  'html body .contactbar.l2cb{display:flex!important;gap:10px!important;padding:10px 14px calc(10px + '+SB+')!important}',
+  'html body .contactbar.l2cb>*{display:flex!important;align-items:center;justify-content:center;gap:8px;height:50px;min-width:0;padding:0 10px!important;border-radius:14px!important;font-size:15.5px!important;font-weight:700;text-decoration:none}',
+  'html body .contactbar.l2cb>* span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}',
+  'html body .contactbar.l2cb .cb-wa{flex:1.7 1 0!important}',
+  'html body .contactbar.l2cb .cb-call{flex:1 1 0!important}',
+  'html body .contactbar.l2cb #reqv2{flex:1 1 0!important}',   /* a hidden number: two equal buttons */
+  '@media (max-width:360px){html body .contactbar.l2cb>*{font-size:14.5px!important;gap:6px;padding:0 6px!important}}',
+  'html body .contactbar.l2cb svg{width:20px;height:20px;flex:none}',
+  'html body .contactbar.l2cb #reqv2,html body .contactbar.l2cb #ph2{background:var(--gold)!important;color:var(--navy)!important}',
+  '}'].join("\n");
+  document.head.appendChild(s) }
 function listing(id){
  // D.LIST only ever holds public live/pending (+recently-closed) rows; a hidden/rejected/long-closed listing of
  // the viewer's own still has to open (to view or edit it), so MYLIST (scoped server-side to the caller's own
@@ -7867,43 +8186,47 @@ function listing(id){
  // public identity: an agency links to its page and carries the agency badge (no member level badge); a broker carries "broker"
  var posterBadge = x.oag ? ' <span class="vbadge">'+(x.oagVer?'✓ ':'')+GX("acctAgency")+'</span>' : x.otype==="broker" ? ' <span class="vbadge soft">'+GX("acctBroker")+'</span>'+levelBadge(x.olevel) : levelBadge(x.olevel);
  var isOwnL = !!(USER && x.uid && x.uid===USER.id), ownPanel = isOwnL && !OWNPREV[String(x.id)];
- var side='<aside class="lside">'+
-  '<div class="lprice">'+
-   '<div class="big">'+priceBlock(x,1)+(x.negot?' <span class="negot">'+t("negot")+'</span>':'')+'</div>'+
+ // these four pieces are built once and used by the classic page below and by the app screen (l2Page): the price lines, the advertiser's
+  // card, the contact buttons, the save / share / report row
+ var lPrice = '<div class="big">'+priceBlock(x,1)+(x.negot?' <span class="negot">'+t("negot")+'</span>':'')+'</div>'+
    (curPanel()?origPriceLine(x):'')+
-   '<div class="sub">'+(isRent?rentLbl(x.rentalPeriod):puOn(x)?puTotal(x):(x.p>0&&x.m2>0?'<span class="ltr">'+xMoney(x.p/x.m2,x)+'</span> '+t("perm"):''))+'</div>'+
+   '<div class="sub">'+(isRent?rentLbl(x.rentalPeriod):puOn(x)?puTotal(x)+puSize(x):(x.p>0&&x.m2>0?'<span class="ltr">'+xMoney(x.p/x.m2,x)+'</span> '+t("perm"):''))+'</div>'+
    (curPanel()?'':origPriceLine(x))+
-   priceContextHtml(x)+
-   // 2026-11-16 (owner): the advertiser's card and the contact buttons sit side by side on a computer (.lcontact, theme-hu.css);
-   // the buttons share one wrapper (.lbtns) so the card can stand beside them, the save / share / report row runs under both
-   (ownPanel ? '<div class="lcontact ownwrap">'+ownerPanelHtml(x)+'</div>' : '<div class="lcontact"><div class="lowner">'+avatar(x.oav,x.oag?agIni(ownerName):ownerName,56)+'<div>'+
+   priceContextHtml(x);
+ var lOwnerCard = ownPanel ? '' : '<div class="lowner">'+avatar(x.oav,x.oag?agIni(ownerName):ownerName,56)+'<div>'+
     (x.oag?'<a class="nm" data-agopen="'+x.oag+'" style="cursor:pointer">'+esc(ownerName)+posterBadge+'</a>'
      :x.uid?'<a class="nm" data-byuser="'+x.uid+'" data-name="'+(x.who||"")+'" style="cursor:pointer">'+ownerName+posterBadge+'</a>'
           :'<b class="nm">'+ownerName+posterBadge+'</b>')+
     (x.oag&&x.oagPerson?'<div class="sm">'+GX("agPersonL")+': <b>'+esc(x.oagPerson)+'</b></div>':'')+
     '<div class="sm">'+(x.oJoined?t("memberSince")+' <span class="ltr">'+new Date(x.oJoined).getFullYear()+'</span> · ':'')+
      (x.orCount?'<span class="ltr" style="color:var(--gold)">'+stars(x.orAvg)+'</span> <b class="ltr">'+x.orAvg+'</b> <span class="ltr">('+x.orCount+')</span>':t("noReviews"))+'</div>'+
-    '<div class="sm">'+t("replies")+'</div></div>'+folBoxHtml(x)+'</div>'+
-   // the owner hides their number (account switch): no phone / call / WhatsApp — a request form reaches them instead
-   '<div class="lbtns">'+(x.hidePhone
+    '<div class="sm">'+t("replies")+'</div></div>'+folBoxHtml(x)+'</div>';
+ var lBtns = ownPanel ? '' : '<div class="lbtns">'+(x.hidePhone
      ? '<div class="hidephone-note">'+GX("hpNote")+'</div>'+
        '<button class="lbtn navy" id="reqv">'+I.cal+t("reqVisit")+'</button>'+vidVisitBtn()+
        '<button class="lbtn line" id="inqMsg">'+I.wa+GX("hpMessage")+'</button>'
      : '<button class="lbtn navy" id="ph">'+I.phone+t("showPhone")+'</button>'+phAfter(x,"ph")+
        (x.tel?'<a class="lbtn line" id="callBtn" href="tel:'+x.tel.replace(/\s/g,"")+'">'+I.phone+t("callBtn")+'</a>'+phAfter(x,"callBtn"):'')+
        (telList(x,1).length?'<button class="lbtn wa" id="wab">'+I.wa+t("waMsg")+'</button>'+phAfter(x,"wab"):'')+
-       '<button class="lbtn line" id="reqv">'+I.cal+t("reqVisit")+'</button>'+vidVisitBtn())+'</div>'+
-   '<div class="lacts">'+
+       '<button class="lbtn line" id="reqv">'+I.cal+t("reqVisit")+'</button>'+vidVisitBtn())+'</div>';
+ var lActs = ownPanel ? '' : '<div class="lacts">'+
     '<button id="savl">'+I.heart+'<span>'+(SAVED.indexOf(String(x.id))>-1?t("savedL"):t("saveL"))+'</span></button>'+
     '<button id="shr">'+I.share+'<span>'+t("shareL")+'</span></button>'+
     (x.status==="sold"||x.status==="rented"?'':cmpActBtn(x))+
     '<button id="rptOpen" class="danger">'+I.flag+'<span>'+t("reportListing")+'</span></button>'+
     ((USER&&x.uid===USER.id)||!x.uid?'':'<button type="button" class="'+(isBlk(x.uid)?'':'danger')+'" data-blk="'+esc(String(x.uid))+'" data-name="'+esc(x.who||"")+'" data-on="'+(isBlk(x.uid)?1:0)+'">'+I.ban+'<span>'+(isBlk(x.uid)?GX("blkUndo"):GX("blkOwner"))+'</span></button>')+'</div>'+
-    (isBlk(x.uid)?'<div class="hintx" style="margin-top:6px">'+GX("blkDone")+'</div>':'')+'</div>')+
+    (isBlk(x.uid)?'<div class="hintx" style="margin-top:6px">'+GX("blkDone")+'</div>':'');
+ var side='<aside class="lside">'+
+  '<div class="lprice">'+
+   lPrice+
+   // 2026-11-16 (owner): the advertiser's card and the contact buttons sit side by side on a computer (.lcontact, theme-hu.css);
+   // the buttons share one wrapper (.lbtns) so the card can stand beside them, the save / share / report row runs under both
+   (ownPanel ? '<div class="lcontact ownwrap">'+ownerPanelHtml(x)+'</div>' : '<div class="lcontact">'+lOwnerCard+lBtns+lActs+'</div>')+
   '</div>'+
   '<div class="lsafe"><b>'+t("safeT")+'</b>'+t("safeB")+'</div>'+
  '</aside>';
 
+ if(l2On()) return l2Page(x,{imgs:IMGS,vids:VIDS,lb:lb,head:head,h1:h1,price:lPrice,facts:facts,details:details,amen:amen,deed:deed,util:util,map:map,owner:lOwnerCard,btns:lBtns,acts:lActs,own:isOwnL,ownPanel:ownPanel});
  return '<div class="crumb crumb-l"><div class="wrap"><a class="crumb-back" data-back="1" href="#" role="button">'+(rtlNow()?'→':'←')+' '+GX("navBack")+'</a><a data-go="home">'+t("home")+'</a><i>›</i>'+
   '<a data-go="search" data-gov="'+x.g+'">'+gN(x.g)+'</a>'+(x.a?'<i>›</i>'+aN(x.a):'')+'</div></div>'+
  '<div class="wrap lpage'+(VLB_OPEN&&VIDS.length?' vlb-on':lb?' lb-on':'')+'">'+lb+
@@ -8105,7 +8428,7 @@ function post(){
   '<div class="fl" style="margin-bottom:0"><label>'+t("landmark")+'</label><input id="plm" autocomplete="off" maxlength="90" placeholder="'+esc(GX("lmFreePH"))+'">'+
   '<div class="hintx">'+t("landmarkH")+'</div></div></div></div>'+
  '<div class="blk"><h3 aria-level="2"><span class="n">3</span>'+t("p3")+'</h3><div class="in"><div class="row3">'+
-  '<div class="fl"><label class="req">'+t("areaM")+'</label><input type="number" id="pm2" autocomplete="off" placeholder=""></div>'+
+  '<div class="fl"><label class="req" id="pm2L">'+t("areaM")+'</label><div style="display:flex;gap:8px"><input type="number" id="pm2" step="any" autocomplete="off" placeholder="" style="flex:1;min-width:0">'+szUnitHtml()+'</div><div class="hintx" id="pm2h"></div></div>'+
   '<div class="fl homes-f"><label>'+t("kRooms")+'</label><input type="number" id="pr" autocomplete="off"></div>'+
   '<div class="fl homes-f"><label>'+t("kBaths")+'</label><input type="number" id="pb" autocomplete="off"></div>'+
   '<div class="fl livingroom-f" style="display:none"><label>'+t("kLiving")+'</label><input type="number" id="pLiving" autocomplete="off"></div></div>'+
@@ -9353,7 +9676,7 @@ function checkPost(){
  // at publish (the database keeps its 30-character minimum)
  if(priceReq() && !(+v("pp")>0)) add(t("price"),"pp");
  // a typed price must be a real one: at least PRICE_MIN after a per-metre / per-dunam price is multiplied out
- if(+v("pp")>0 && $("#ppm")){ var totUsd=toUsdFrom(priceTotal(v("pp"), perOf("pper"), (parseFloat(v("pm2"))||0)*(parseInt(v("pUnit"),10)||1)), v("pcur"));
+ if(+v("pp")>0 && $("#ppm")){ var totUsd=toUsdFrom(priceTotal(v("pp"), perOf("pper"), (parseFloat(v("pm2"))||0)*(parseFloat(v("pUnit"))||1)), v("pcur"));
    if(perOf("pper")==="whole" || (parseFloat(v("pm2"))||0)>0){ if(priceMinBad(totUsd, isRent)){ add(t("price"),"pp"); var pmEl=$("#ppm"); pmEl.textContent=curMinMsg(isRent, v("pcur")); pmEl.style.color="var(--danger)" } } }
  if(tabuReq() && !isRent && !$('input[name=tb2]:checked')) add(t("deed"),"ptabu");   // owner 2026-11-01: no sale without its deed (rent has none)
  var needPh = 0;   // photos and videos are optional (listings with photos get more views; the hint says so)
@@ -10125,12 +10448,19 @@ function toUsdFrom(v, cur){ v=+v||0; cur=(cur||"USD").toUpperCase(); if(cur==="U
 // the size before saving (owner 2026-11-05: «سعر المتر 275$» was published as a $275 apartment). Sale only; the dunam
 // pill shows for land. The saved price is always the whole price, as the bot saves it.
 var PRICE_MIN = { sale: 500, rent: 10 };   // USD; below this the form refuses (owner 2026-11-05: $1 / $15 / $123 prices)
-function perPickHtml(name,sel){ sel=sel||"whole"; return '<div class="pick perpick" id="'+name+'Box">'+["whole","m2","dunam"].map(function(k){ return '<label class="per-'+k+'"><input type="radio" name="'+name+'" value="'+k+'"'+(k===sel?" checked":"")+'><span>'+GX("per_"+k)+'</span></label>' }).join("")+'</div>' }
+var QASABA_M2 = 23.75;   // القصبة, the Damascus land measure: 1 قصبة = 23.75 m², 10 قصبات = 1 مدّ (owner 2026-12-24); the DB guard and the bot use the same figure
+function qsbOn(){ return SXb("qasaba_on", true) }
+// how many قصبة a size is: a size that was typed in قصبة and saved as whole metres (50 قصبة = 1187.5 → 1188 m²) counts as the round figure again
+function qsbCount(m2){ var n=(+m2||0)/QASABA_M2, r=Math.round(n*2)/2; return (r>0 && Math.abs(n-r)*QASABA_M2<=1) ? r : n }
+function puSize(x){ if(!x||x.pu!=="qasaba"||!(x.m2>0)) return ""; return ' · <span class="ltr">'+qsbCount(x.m2).toLocaleString("en",{maximumFractionDigits:1})+'</span> '+GX("uQasaba") }
+// the size box of the post form: land may be typed in m², dunam or قصبة (saved as m²)
+function szUnitHtml(){ return '<select id="pUnit" aria-label="'+GX("uPick")+'" style="flex:0 0 auto;width:auto;min-width:86px;display:none"><option value="1">'+GX("uM2")+'</option><option value="1000">'+GX("uDunam")+'</option>'+(qsbOn()?'<option value="'+QASABA_M2+'">'+GX("uQasaba")+'</option>':'')+'</select>' }
+function perPickHtml(name,sel){ sel=sel||"whole"; return '<div class="pick perpick" id="'+name+'Box">'+["whole","m2","dunam","qasaba"].map(function(k){ return '<label class="per-'+k+'"><input type="radio" name="'+name+'" value="'+k+'"'+(k===sel?" checked":"")+'><span>'+GX("per_"+k)+'</span></label>' }).join("")+'</div>' }
 function perOf(name){ return (($('input[name='+name+']:checked')||{}).value)||"whole" }
-function priceTotal(raw, per, m2){ raw=+raw||0; m2=+m2||0; if(!raw) return 0; return per==="m2" ? Math.round(raw*m2) : per==="dunam" ? Math.round(raw*m2/1000) : raw }
+function priceTotal(raw, per, m2){ raw=+raw||0; m2=+m2||0; if(!raw) return 0; return per==="m2" ? Math.round(raw*m2) : per==="dunam" ? Math.round(raw*m2/1000) : per==="qasaba" ? Math.round(raw*qsbCount(m2)) : raw }
 // rent or a type change: back to «للعقار كاملاً»; the dunam pill only for land
-function perSync(name, isRent, isLand){ var box=$("#"+name+"Box"); if(!box) return; box.style.display=isRent?"none":""; var du=box.querySelector(".per-dunam"); if(du) du.style.display=isLand?"":"none";
- var cur=perOf(name); if(isRent || (cur==="dunam" && !isLand)){ var w=box.querySelector('input[value=whole]'); if(w) w.checked=true } }
+function perSync(name, isRent, isLand){ var box=$("#"+name+"Box"); if(!box) return; box.style.display=isRent?"none":""; var du=box.querySelector(".per-dunam"); if(du) du.style.display=isLand?"":"none"; var qs=box.querySelector(".per-qasaba"); if(qs) qs.style.display=(isLand&&(qsbOn()||perOf(name)==="qasaba"))?"":"none";
+ var cur=perOf(name); if(isRent || ((cur==="dunam"||cur==="qasaba") && !isLand)){ var w=box.querySelector('input[value=whole]'); if(w) w.checked=true } }
 // the line under the price: the total when a unit price is typed, else ≈ per metre (per dunam for land), plus a nudge when a
 // sale price is so small for its size that it looks like a price per metre
 function perHint(raw, cur, per, m2, isRent, isLand){
@@ -10825,9 +11155,9 @@ function qfLocalRead(raw, geo, learned, home){
   t=t.replace(/ (شقه|شقتين|شقتان)(?=[^ ]{3,} )/g," $1 ");
   // «نص دلم» = half a دونم; «سعرالمتر» glued; «الغوطة الشرقية زبدين»: the region is the governorate, the village is the area (2026-11-08)
   // 2026-11-22: «4غرف», «500مترا», «22الف» — a number glued to the word after it; «دولمين ونصف» = 2.5 دونم; «خمسة دونم» = 5 دونم
-  t=t.replace(/(\d)([ء-ي])/g,"$1 $2").replace(/ (دونمين|دولمين|دنمين|دلمين) /g," 2 دونم ").replace(/ دولم /g," دونم ");
+  t=t.replace(/(\d)([ء-ي])/g,"$1 $2").replace(/ (دونمين|دولمين|دنمين|دلمين) /g," 2 دونم ").replace(/ دولم /g," دونم ").replace(/ (قصبتين|قصبتان) /g," 2 قصبه ").replace(/ قصبات /g," قصبه ").replace(/ نصف? قصبه /g," 0.5 قصبه ");
   var NW0={"واحد":1,"اثنين":2,"ثلاث":3,"ثلاثه":3,"تلات":3,"تلاته":3,"اربع":4,"اربعه":4,"خمس":5,"خمسه":5,"ست":6,"سته":6,"سبع":7,"سبعه":7,"ثمان":8,"ثماني":8,"ثمانيه":8,"تمن":8,"تمنيه":8,"تسع":9,"تسعه":9,"عشر":10,"عشره":10};
-  t=t.replace(new RegExp(" ("+Object.keys(NW0).join("|")+") ((?:ال)?(?:الف|الاف) )?(دونم|دونمات|دنم|دنمات|متر|امتار) ","g"),function(x,w,k,u){ return " "+NW0[w]+" "+(k?"الف ":"")+u+" " });
+  t=t.replace(new RegExp(" ("+Object.keys(NW0).join("|")+") ((?:ال)?(?:الف|الاف) )?(دونم|دونمات|دنم|دنمات|قصبه|متر|امتار) ","g"),function(x,w,k,u){ return " "+NW0[w]+" "+(k?"الف ":"")+u+" " });
   t=t.replace(/ (دلم|دنوم) /g," دونم ").replace(/سعرال(متر|دونم)/g,"سعر ال$1").replace(/ (بال|في ال|ال)?غوطه (ال)?(شرقيه|غربيه) /g," ريف دمشق ");
   t=t.replace(/(الملكيه)?طابوا? ?(?=اخضر|زراعي|اسكان|نظامي)/g," طابو ").replace(/(\d)(سهم|اسهم)/g,"$1 $2").replace(/ طابو(\d)/g," طابو $1").replace(/\s+/g," ");   // 2026-11-08 (one space between words: an empty "word" would join names)   // «شقةالصناعة», «#شقةغربي الميدان» (2026-11-08)
   // 2026-12-09: a near-word must stand alone — «للبيع فوراً شقة» was read as «ورا شقة» (behind a flat), so the flat was skipped and «بناية من 8 طوابق» made it a whole building (draft 959)
@@ -10874,19 +11204,21 @@ function qfLocalRead(raw, geo, learned, home){
   if(!f.property_type){ var knownT={}; T.forEach(function(p){ knownT[p[0]]=1 }); var nt=byName(D.TYPES,knownT); if(nt) f.property_type=nt }
   if(f.property_type==="hotelapt") f.deal="rent";
   // size
-  var unitRe="(?:م2|م²|م ?مربع|متر ?مربع|مترمربع|متر|متار|امتار|م|دونم|دونمات|دنم|دنمات|هكتار)", szAll=[], m;
+  var unitRe="(?:م2|م²|م ?مربع|متر ?مربع|مترمربع|متر|متار|امتار|م|دونم|دونمات|دنم|دنمات|هكتار|قصبه)", szAll=[], m;
   var szRe=new RegExp("(\\d+(?:\\.\\d+)?) ?(الف )?(و ?نص |و ?نصف )?"+unitRe+W,"g");
   var szT=t.replace(/ (\d+(?:\.\d+)?) (دونم|دنم) و ?نص(ف)? /g,function(m,n){ return " "+(+n+0.5)+" دونم " }).replace(/ نصف? (دونم|دنم) /g," 0.5 دونم ").replace(/ (دونم|دنم) و ?نص(ف)? /g," 1.5 دونم ")
     .replace(/ (ارض|مساحه|المساحه|مساحتها)( ارض)? (دونم|دنم) /g," $1$2 1 دونم ").replace(/ (دونم|دنم) كامل /g," 1 دونم ")
     .replace(/ (\d+) (?:الي |بين )?(\d+) (?=(?:م2|م²|متر|م|متر مربع) )/g,function(m,a,b){ a=+a; b=+b; return (a>=20&&b>a&&b<=a*1.5)?" "+Math.round((a+b)/2)+" ":m });   // 2026-11-08
   // a size that starts its own line («عشارع عام⏎٧٠ متر») is the property's size, whatever the line before ends with (2026-11-22)
   var lineSz={}; String(lat).split(/\n/).forEach(function(ln){ var q=/^[^0-9؀-ۿ]*(\d+(?:\.\d+)?) ?(?:م2|م²|م|متر|مترا|متراً|امتار)(?![؀-ۿ])/.exec(N(ln).replace(/\s+/g," ").trim()); if(q) lineSz[parseFloat(q[1])]=1 });
-  while((m=szRe.exec(szT))){ var u=m[0].replace(m[1],"").trim(), v=parseFloat(m[1]), v0=v; if(m[2]) v*=1000; if(m[3]) v+=0.5; if(/(دونم|دنم)/.test(u)) v*=1000; else if(/هكتار/.test(u)) v*=10000;
+  while((m=szRe.exec(szT))){ var u=m[0].replace(m[1],"").trim(), v=parseFloat(m[1]), v0=v; if(m[2]) v*=1000; if(m[3]) v+=0.5; if(/(دونم|دنم)/.test(u)) v*=1000; else if(/هكتار/.test(u)) v*=10000; else if(/قصبه/.test(u)) v=Math.round(v*23.75);
     var before=szT.slice(Math.max(0,m.index-16),m.index), side=/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|شارع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before);
     if(/(?:^| )(?:و|ب)?(?:تبعد|يبعد|بيبعد|بتبعد|بعيد|بعيده|مسافه|علي بعد|ع بعد)(?: [^ 0-9]+){0,4} ?$/.test(szT.slice(Math.max(0,m.index-48),m.index))) side=true;
-    else if(side && !/(?:دونم|دنم|هكتار)/.test(u) && v0>=40 && !/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before)) side=false;   // «شارع الروضة 90 متر»: no street is 90 m wide (2026-11-22)
+    else if(side && !/(?:دونم|دنم|هكتار|قصبه)/.test(u) && v0>=40 && !/(واجه|بعد|تراس|حديق|برند|شرف|عرض|طول|عمق|ارتفاع|سطح|قبو|مستودع|محل|مدخل|الطابق)/.test(before)) side=false;   // «شارع الروضة 90 متر»: no street is 90 m wide (2026-11-22)
     if(side && (lineSz[v0] || /شارع (ال)?(عام|رئيسي|فرعي|نافذ|واسع|حيوي|تجاري) ?$/.test(before))) side=false;   // «على شارع عام 70 متر»: the street is described, the 70 m is the flat
-    szAll.push({v:Math.floor(v+1e-9),i:m.index,key:/(مساح|مسطح)/.test(before),side:side,du:/(دونم|دنم|هكتار)/.test(u),build:/(بناء|البناء|مبني|المبني|البيت|الفيلا|المنزل)/.test(before),land:/(ارض|الارض|اجمالي|الاجماليه|العقار)/.test(before)}) }
+    szAll.push({v:Math.floor(v+1e-9),i:m.index,key:/(مساح|مسطح)/.test(before),side:side,du:/(دونم|دنم|هكتار|قصبه)/.test(u),qs:/قصبه/.test(u),build:/(بناء|البناء|مبني|المبني|البيت|الفيلا|المنزل)/.test(before),land:/(ارض|الارض|اجمالي|الاجماليه|العقار)/.test(before)}) }
+  // «1000 متر مربع (42 قصبة)»: the same land said twice, the metres are the figure to keep (2026-12-24)
+  szAll=szAll.filter(function(x){ return !(x.qs && szAll.some(function(y){ return !y.qs && Math.abs(y.v-x.v)<=0.04*x.v })) });
   var szK=szT.match(/(?:مساحه?|مسطح)(?:ها|ه|تها|تو)? ?(?:[:؛(]| حوالي| تقريبا| بحدود| الاجماليه| الطابق)? ?(\d+(?:\.\d+)?)/);
   // a villa / farm / house on its own land: the land («على أرض 2700 م²», «المساحة الإجمالية») is the listing's size, the
   // built part («مساحة البناء 710») is a detail (2026-11-22)
@@ -10986,17 +11318,17 @@ function qfLocalRead(raw, geo, learned, home){
   while((m=pRe.exec(wordsP))){ if(!m[0].trim()) { pRe.lastIndex++; continue }
     var digits=m[1].replace(".",""); if(digits.length>=9 || /^0\d{8,}/.test(m[1])) continue;
     var after=wordsP.slice(m.index+m[0].length, m.index+m[0].length+10), bef=wordsP.slice(Math.max(0,m.index-22),m.index);
-    if(/^ ?(م|متر|م2|م²|دونم|دنم|غرف|غرفه|حمام|سهم|طابق|امبير|ساعه|شهر|اشهر|سنه|سنوات|دقيقه|كم|%)/.test(after) && !m[3] && !m[2] && !m[9]) continue;
-    if(!m[9]&&!m[2]&&/^ ?(م|متر|م2|دونم|دنم|هكتار)( |$)/.test(after)) continue;   // "240 ألف متر" is a size
+    if(/^ ?(م|متر|م2|م²|دونم|دنم|قصبه|غرف|غرفه|حمام|سهم|طابق|امبير|ساعه|شهر|اشهر|سنه|سنوات|دقيقه|كم|%)/.test(after) && !m[3] && !m[2] && !m[9]) continue;
+    if(!m[9]&&!m[2]&&/^ ?(م|متر|م2|دونم|دنم|هكتار|قصبه)( |$)/.test(after)) continue;   // "240 ألف متر" is a size
     var after2=wordsP.slice(m.index+m[0].length, m.index+m[0].length+26).replace(/^ ?(امريكي|اميركي|فقط|تقريبا) /," ").slice(0,14);   // «10,500 دولار أمريكي للدونم الواحد» (2026-11-22)
-    var unitPrice=/(للمتر|بالمتر|المتر|للدونم|الدونم|بالدونم|الدنم|للدنم|بالدنم|للمتر المربع)/.test(after+" "+after2+" "+bef.slice(-10));   // "75 دولار للمتر", "سعر الدونم 2200": not the asking price
+    var unitPrice=/(للمتر|بالمتر|المتر|للدونم|الدونم|بالدونم|الدنم|للدنم|بالدنم|للمتر المربع|للقصبه|القصبه|بالقصبه)/.test(after+" "+after2+" "+bef.slice(-10));   // "75 دولار للمتر", "سعر الدونم 2200": not the asking price
     var base=parseFloat(m[1]), mu=m[3]?mul[m[3]]:1, v=(m[3]&&base<1000)?base*mu:base;
     if(m[3]&&base<1000&&m[4]) v+= (/ربع/.test(m[4])?0.25:0.5)*mu;   // "مليونين ونص" = 2,500,000
     if(m[3]&&base<1000&&m[6]) v+= +m[6]*(m[8]?mul[m[8]]:(mu>=1e6?1e3:1));   // "مليون و200" = 1,200,000; "15 مليون و500 الف" = 15,500,000
     var c=m[9]||m[2]; var cur=c?(/(دولار|دولر|دلار|\$|usd)/.test(c)?"USD":"SYP"):null;
     var key=/(سعر|السعر|سعرو|سعرها|المطلوب|بسعر|الطلب|الثمن|بدل|💰)/.test(bef);
     if(!cur&&!key&&!m[3]) continue;
-    pr.push({v:Math.round(v),cur:cur,key:key,mu:!!m[3],unit:unitPrice,perD:/(دونم|دنم)/.test(after+" "+(unitPrice?after2:"")+" "+bef.slice(-12)),i:m.index}) }
+    pr.push({v:Math.round(v),cur:cur,key:key,mu:!!m[3],unit:unitPrice,perD:/(دونم|دنم)/.test(after+" "+(unitPrice?after2:"")+" "+bef.slice(-12)),perQ:/قصبه/.test(after+" "+(unitPrice?after2:"")+" "+bef.slice(-12)),i:m.index}) }
   var curAll=/(دولار|دولر|دلار|\$| usd)/.test(t)?"USD":(/ (ليره|ل\.?س|ل س|syp)/.test(t)?"SYP":null);
   pr.sort(function(a,b){ return a.unit-b.unit || (b.cur==="USD")-(a.cur==="USD") || (!!b.cur)-(!!a.cur) || b.key-a.key || b.mu-a.mu || a.i-b.i });
   var pUnits=pr.filter(function(x){ return x.unit && x.v>0 }).sort(function(a,b){ return a.i-b.i }), pUnit=pUnits[pUnits.length-1];   // two unit prices: the later one corrects the first («سعر المتر 150$ … السعر 170$ المتر»)
@@ -11005,8 +11337,9 @@ function qfLocalRead(raw, geo, learned, home){
   if(p0){ f.price=p0.v; f.currency=p0.cur||curAll||"USD";
     // no currency written and an amount no dollar price reaches (5 مليون بالشهر, 150 مليون للبيع): Syrian pounds
     if(!p0.cur && !curAll && ((f.deal==="rent" && f.price>=50000) || (f.deal!=="rent" && f.price>=10000000))) f.currency="SYP" }
-  if(f.price==null && pUnit && f.area_m2 && f.deal!=="rent"){ var tot=Math.round(pUnit.v*(pUnit.perD?f.area_m2/1000:f.area_m2));
-    if(tot>=500){ f.price=tot; f.currency=pUnit.cur||curAll||"USD"; f.priceFromUnit=true; f.priceUnit=pUnit.perD?"dunam":"m2"; f.priceUnitValue=pUnit.v } }
+  if(f.price==null && pUnit && f.area_m2 && f.deal!=="rent"){ var qsN=f.area_m2/23.75, qsR=Math.round(qsN*2)/2; if(qsR>0&&Math.abs(qsN-qsR)*23.75<=1) qsN=qsR;   // قصبة = 23.75 m²; a size read in قصبة counts as the round figure again
+    var tot=Math.round(pUnit.v*(pUnit.perD?f.area_m2/1000:pUnit.perQ?qsN:f.area_m2));
+    if(tot>=500){ f.price=tot; f.currency=pUnit.cur||curAll||"USD"; f.priceFromUnit=true; f.priceUnit=pUnit.perD?"dunam":pUnit.perQ?"qasaba":"m2"; f.priceUnitValue=pUnit.v } }
   // rent paid ahead: «دفع ست شهور», «دفعة 6 اشهر», «سلف سنه»
   var adv=new RegExp(" (?:دفع|دفعه|سلف|مقدم|الدفع) ?"+wn+"? ?(شهر|شهور|اشهر|سنه)"+W).exec(t)||/ (?:دفع|دفعه|سلف) (سنه) /.exec(t);
   if(f.deal==="rent" && adv){ var an=adv[2]?adv[1]:null, au=adv[2]||adv[1]; f.advance_months = au==="سنه" ? 12 : (an?num(an):1) }
@@ -11272,7 +11605,7 @@ function applyQuickFill(f){
   if(pg&&f.governorate&&hasOpt(pg,f.governorate)){ pg.value=f.governorate; fire(pg,"change"); if(pg._combo) pg._combo.sync();
     areaPicked=areaOpt(pa,f.area); if(areaPicked){ pa.value=areaPicked; fire(pa,"change"); if(pa._combo) pa._combo.sync() } }
   set("plm", f.landmark||(f.area&&!areaPicked?f.area:null));
-  set("pm2", f.area_m2); set("pr", f.rooms); set("pb", f.baths); set("pLiving", f.living_rooms);
+  if($("#pUnit")) $("#pUnit").value="1"; set("pm2", f.area_m2); set("pr", f.rooms); set("pb", f.baths); set("pLiving", f.living_rooms);
   var fl=$("#pfl"); if(fl&&f.floor!=null&&hasOpt(fl,f.floor)){ fl.value=String(f.floor); fire(fl,"change") }
   else if(fl&&f.floor==null&&+f.floors_total>=2&&["apartment","terrace","studio","suite","hotelapt","room","floor","fullfloor","gardenapt","penthouse"].indexOf(f.property_type)<0&&hasOpt(fl,"multi")){ fl.value="multi"; fire(fl,"change"); set("pflt", f.floors_total) }   // «بناء 5 طوابق» → متعدد · 5
   set("py", f.year_built); set("pel", f.power_hours);
@@ -11997,7 +12330,7 @@ function huReveal(){
   // HomeUAE's recipe (read from its stylesheet, 2026-10-29): titles rise 50px and content 30px over 1s ease-out, and a whole
   // section reveals at once when it enters, not card by card; the section wrappers themselves do not move
   var sel=".spg [data-sprv],.lpage .lgal,.lpage .lhead,.lpage .lfacts,.lpage .lsec,.lside>*,.crumb,.rs-main>h1,.rs-main .card.c2,.simtrack .card.c2,.res .card.c2,.sec h2,.sec .sub,.sec .secsub,.sec .card.c2,.sec .govs a,.sec .expl>*,.sec .guides>*,.sec .frame,.hu-sec h2,.hu-sec .card.c2,.hu-sec .frame,footer .fcol,.lpage~.wrap>h2,.agencies-grid>*,.pj-row>*,.w-row>*,.ag>*,.ag-grid>*,.w-grid>*,.arx-grid>*,.changrid>*,.legal-sec,.apppg-card,.pm-step,.wrap>.blk,.done2,.gcard,.profcard,.guides>*,.pj-grid>*,.cf";
-  var els=$$(sel).filter(function(e){ return !e.classList.contains("hu-rv") && !e.closest(".hero-outer,.mdw,.adm,.hu-rv") });
+  var els=$$(sel).filter(function(e){ return !e.classList.contains("hu-rv") && !e.closest(".hero-outer,.mdw,.adm,.hu-rv,.lpage.l2") });
   if(!els.length) return;
   // every block rises as it enters the screen, on every width (a section revealed at once left its lower rows already
   // "revealed" before the visitor reached them, so nothing moved while scrolling); a horizontal strip reveals whole
@@ -12315,7 +12648,7 @@ function qfSearchRead(raw, geo){
   while((m=re.exec(tt))){
     if(m[3] && m[4] && !/مليون|ملايين|مليار/.test(m[2]||"")){ var cut=m[0].search(/\s*و\s*(\d+|نص|نصف)\s*الف/); re.lastIndex=m.index+cut; m=[m[0].slice(0,cut),m[1],m[2],null,null,m[5]]; m.index=re.lastIndex-m[0].length }
     var v=+m[1], u=m[2]||"", end=m.index+m[0].length, after=tt.slice(end,end+14), before=tt.slice(Math.max(0,m.index-16),m.index);
-    if(!m[5] && /^\s*(غرف|غرفه|اوض|bed|bedroom|room|rooms|br|م\b|م2|م²|متر|مترمربع|m2|m\b|sqm|دونم|دنم|طابق|طوابق|حمام|كم|كيلو|سنه|سنين|شهر|اشهر|شهور|ساعه)/.test(after)) continue;
+    if(!m[5] && /^\s*(غرف|غرفه|اوض|bed|bedroom|room|rooms|br|م\b|م2|م²|متر|مترمربع|m2|m\b|sqm|دونم|دنم|قصبه|قصبات|طابق|طوابق|حمام|كم|كيلو|سنه|سنين|شهر|اشهر|شهور|ساعه)/.test(after)) continue;
     if(/(طابق|الطابق|رقم|غرف|عدد|بين|مساحه|مساحتها|مساحته)\s*$/.test(before) && !u && !m[5]) { if(!/بين\s*$/.test(before)) continue }
     if(u==="k"||/الف|آلاف|الاف|الآف|تالاف/.test(u)) v*=1000; else if(/مليون|ملايين/.test(u)) v*=1e6; else if(u==="مليار") v*=1e9;
     if(m[3]){ var add=/نص/.test(m[3])?0.5:+m[3]; if(/مليون|ملايين/.test(u)) v+= add<1? add*1e6 : (m[4]? add*1000 : (add<1000? add*1000 : add)); else if(u==="k"||/الف/.test(u)) v+= add<1? 500 : add }
@@ -13062,11 +13395,12 @@ function wire(){
        if(rent && !isLand){ slot.appendChild(leaseFl); leaseFl.style.display=""; if(row1) row1.appendChild(livingFl) }
        else { slot.appendChild(livingFl); if(rentRow) rentRow.insertBefore(leaseFl, rentRow.firstChild) }
      }
-     var u=$("#pUnit"); if(u){ u.style.display=isLand?"":"none" }
+     var u=$("#pUnit"); if(u){ u.style.display=isLand?"":"none"; if(!isLand&&u.value!=="1") u.value="1" }
+     var pl=$("#pm2L"); if(pl){ var plT=isLand?GX("areaL"):t("areaM"); if(pl.textContent!==plT) pl.textContent=plT }
      perSync("pper", rent, isLand);
      var m2=$("#pm2h"); if(m2){ var v=parseFloat(($("#pm2")||{}).value)||0,
-       mult=parseInt(($("#pUnit")||{}).value,10)||1;
-       m2.textContent = (isLand&&mult>1&&v)? (v*1000).toLocaleString("en")+" "+t("sqm") : "" }
+       mult=parseFloat(($("#pUnit")||{}).value)||1;
+       m2.textContent = (isLand&&mult!==1&&v)? "= "+Math.round(v*mult).toLocaleString("en")+" "+t("sqm") : "" }
      // rentals don't ask about title deed status — it isn't relevant
      // when you're renting rather than buying
      var db=$("#deedBlk"); if(db) db.style.display = rent ? "none" : "";
@@ -13088,12 +13422,12 @@ function wire(){
    $$('input[name=dl]').forEach(function(r){r.onchange=syncForm});
    $$('input[name=pper]').forEach(function(r){r.onchange=function(){ if($("#pp")) $("#pp").oninput() }});
    if($("#ptype")) $("#ptype").onchange=syncForm;
-   if($("#pUnit")) $("#pUnit").onchange=syncForm;
+   if($("#pUnit")) $("#pUnit").onchange=function(){ syncForm(); if($("#pp")&&$("#pp").oninput) $("#pp").oninput() };
    if($("#pm2")) $("#pm2").addEventListener("input",syncForm);
    syncForm();
    $("#pd").oninput=function(){$("#dc").textContent=this.value.length;checkPost()};
    if($("#pcur")) $("#pcur").onchange=function(){ NEW.pcur=this.value; curNoteSync("pCurNote",this.value); if($("#pp")) $("#pp").oninput() };
-   $("#pp").oninput=function(){ var m2=(parseFloat(($("#pm2")||{}).value)||0)*(parseInt(($("#pUnit")||{}).value,10)||1);
+   $("#pp").oninput=function(){ var m2=(parseFloat(($("#pm2")||{}).value)||0)*(parseFloat(($("#pUnit")||{}).value)||1);
      var isRentNow=($('input[name=dl]:checked')||{}).value==="rent", isLandNow=secOf(($("#ptype")||{}).value)==="land";
      var h=perHint(this.value, ($("#pcur")||{}).value, perOf("pper"), m2, isRentNow, isLandNow), el=$("#ppm"); el.textContent=h.text; el.style.color=h.warn?"var(--danger)":""; checkPost()};
    $$('input[name=tb2]').forEach(function(r){r.onchange=function(){
@@ -14396,7 +14730,7 @@ function fromRow(r){
     days:Math.max(0,Math.round((Date.now()-new Date(r.created_at))/86400000)),
     createdAt:r.created_at||null,
     uid:r.user_id||null, orig:r.orig_price||null, status:r.status||'live', exp:r.expires_at||null, pausedAt:r.paused_at||null, pl:(r.price_local!=null?+r.price_local:null), pcur:r.price_cur||null,
-    pu:(r.price_unit==="m2"||r.price_unit==="dunam")?r.price_unit:null, puv:(+r.price_unit_value>0?+r.price_unit_value:null),
+    pu:(r.price_unit==="m2"||r.price_unit==="dunam"||r.price_unit==="qasaba")?r.price_unit:null, puv:(+r.price_unit_value>0?+r.price_unit_value:null),
     ocity:r.owner_city||null, ocountry:r.owner_country||null, oav:r.owner_avatar||null, clogo:!!r.owner_card_logo,
     aid:r.area_id||null,
     olevel:r.owner_level||"member", closedAt:r.closed_at||null, oJoined:r.owner_created_at||null,
@@ -14938,7 +15272,7 @@ async function savePost(){
 
     var sec = secOf(val("ptype"));
     // the whole price: a per-metre / per-dunam figure is multiplied by the size here (perPickHtml); empty stays empty
-    var ppRaw = val("pp") ? priceTotal(parseFloat(val("pp")), ($('input[name=dl]:checked')||{}).value==="rent" ? "whole" : perOf("pper"), (parseFloat(val("pm2"))||0)*(parseInt(val("pUnit"),10)||1)) : 0;
+    var ppRaw = val("pp") ? priceTotal(parseFloat(val("pp")), ($('input[name=dl]:checked')||{}).value==="rent" ? "whole" : perOf("pper"), (parseFloat(val("pm2"))||0)*(parseFloat(val("pUnit"))||1)) : 0;
 
     var row = {
       section: sec,
@@ -14953,7 +15287,7 @@ async function savePost(){
       price_unit_value: ppRaw && ($('input[name=dl]:checked')||{}).value!=="rent" && perOf("pper")!=="whole" ? parseFloat(val("pp")) : null,
       price_local: ppRaw && (val("pcur")||"USD").toUpperCase()!=="USD" ? ppRaw : null,   // the poster's own figure, kept verbatim
       price_cur: ppRaw && (val("pcur")||"USD").toUpperCase()!=="USD" ? (val("pcur")||"").toUpperCase() : null,
-      area_m2: Math.round((parseFloat(val("pm2"))||0) * (parseInt(val("pUnit"),10)||1)) || null,   // empty (a rental may leave it out) → null; the DB refuses 0
+      area_m2: Math.round((parseFloat(val("pm2"))||0) * (parseFloat(val("pUnit"))||1)) || null,   // empty (a rental may leave it out) → null; the DB refuses 0
       rooms: secOf(val("ptype"))==="land" ? null : (parseInt(val("pr"),10)||null),
       baths: secOf(val("ptype"))==="land" ? null : (parseInt(val("pb"),10)||null),
       living_rooms: LIVING_T.indexOf(val("ptype"))>-1 ? (parseInt(val("pLiving"),10)||null) : null,
@@ -14971,7 +15305,7 @@ async function savePost(){
         var dv=($('input[name=dl]:checked')||{}).value, tp=val("ptype");
         var head=[(D.TYPES[tp]?D.TYPES[tp][li()]:""), (dv==="rent"?t("forrent"):dv==="share"?GX("shareBadge"):t("forsale"))].filter(Boolean).join(" ");
         var place=[paV ? aN(paV) : val("plm").trim().split(/ · | - |،|,/)[0], val("pg")?gN(val("pg")):""].filter(Boolean).join("، ");
-        var m2=Math.round((parseFloat(val("pm2"))||0)*(parseInt(val("pUnit"),10)||1));
+        var m2=Math.round((parseFloat(val("pm2"))||0)*(parseFloat(val("pUnit"))||1));
         var facts=[place, m2?m2+" "+t("sqm"):"", (parseInt(val("pr"),10)||0)?val("pr")+" "+t("kRooms"):"", (parseInt(val("pb"),10)||0)?val("pb")+" "+t("kBaths"):""].filter(Boolean).join(" · ");
         var auto=(head+(facts?" — "+facts:"")+". "+GX("autoDescTail")).trim();
         return d ? d+" — "+auto : auto })(),
@@ -15352,7 +15686,7 @@ var PAGE_T={
   privacy:{ar:"سياسة الخصوصية",en:"Privacy policy",de:"Datenschutzerklärung"}, terms:{ar:"شروط الاستخدام",en:"Terms of use",de:"Nutzungsbedingungen"},
   search:{ar:"بحث العقارات",en:"Property search",de:"Immobiliensuche"}, mapsearch:{ar:"البحث على الخريطة",en:"Map search",de:"Kartensuche"},
   post:{ar:"أضف إعلانك",en:"Post a listing",de:"Anzeige aufgeben"}, postmsg:{ar:"أضف إعلانك برسالة",en:"Post by message",de:"Anzeige per Nachricht"}, mine:{ar:"إعلاناتي",en:"My listings",de:"Meine Anzeigen"},
-  saved:{ar:"المحفوظات",en:"Saved",de:"Gespeichert"}, compare:{ar:"مقارنة العقارات",en:"Compare properties",de:"Immobilien vergleichen",fr:"Comparer les biens"}, searches:{ar:"عمليات البحث المحفوظة",en:"Saved searches",de:"Gespeicherte Suchen"},
+  saved:{ar:"المحفوظات",en:"Saved",de:"Gespeichert"}, videos:{ar:"فيديو العقارات",en:"Property videos",de:"Immobilien-Videos",fr:"Vidéos des biens"}, compare:{ar:"مقارنة العقارات",en:"Compare properties",de:"Immobilien vergleichen",fr:"Comparer les biens"}, searches:{ar:"عمليات البحث المحفوظة",en:"Saved searches",de:"Gespeicherte Suchen"},
   msgs:{ar:"الرسائل",en:"Messages",de:"Nachrichten"}, account:{ar:"حسابي",en:"My account",de:"Mein Konto"},
   about:{ar:"عن بلكون",en:"About Balkoun",de:"Über Balkoun"}, contact:{ar:"تواصل معنا",en:"Contact us",de:"Kontakt"}, contactus:{ar:"تواصل معنا",en:"Contact us",de:"Kontakt"}, areas:{ar:"كل المحافظات والمناطق",en:"All governorates and areas",de:"Alle Gouvernements und Gebiete"},
   admin:{ar:"لوحة الإدارة",en:"Admin",de:"Verwaltung"}, listing:{ar:"تفاصيل العقار",en:"Property details",de:"Immobiliendetails"}, by:{ar:"إعلانات المعلن",en:"Seller listings",de:"Anzeigen des Anbieters"},
@@ -15419,7 +15753,7 @@ function viewFromHash(){
   if(p[0]==="post-by-message") return "postmsg";
   // balkoun.com/#/signup (posters, QR codes): the home page with the sign-up form already open
   if(p[0]==="signup"||p[0]==="join"){ if(typeof AU!=="undefined"&&!(typeof USER!=="undefined"&&USER&&USER.id)){ AU.open=true; AU.mode="up"; AU.step=1; setTimeout(function(){ try{ render() }catch(e){} },0) } return "home" }
-  if(["help","app","search","post","postmsg","mine","saved","searches","msgs","account","about","contact","contactus","privacy","terms","admin","mapsearch","agencies","agencyform","projects","wanted","wantedform","promote","delete-account","compare"].indexOf(p[0])>-1){
+  if(["help","app","search","post","postmsg","mine","saved","searches","msgs","account","about","contact","contactus","privacy","terms","admin","mapsearch","agencies","agencyform","projects","wanted","wantedform","promote","delete-account","compare","videos"].indexOf(p[0])>-1){
     if(p[0]==="compare"){ var cq=(qs.match(/[?&]ids=([\d,]+)/)||[])[1]; if(cq){ CMP=cq.split(",").filter(Boolean).slice(0,CMP_MAX); cmpStore() } }
     if((p[0]==="search"||p[0]==="mapsearch") && qs) applyFilterFromQuery(qs);   // the map keeps its filters in the address too
     return p[0];
@@ -15596,7 +15930,7 @@ function wireAdminBell(){ if(!window.__admLoaded) return; wireAdminBell() }
 function huDataNames(el){ var n=[], at=el.attributes; for(var i=0;i<at.length;i++) if(at[i].name.indexOf("data-")===0) n.push(at[i].name); return n.sort().join(" ") }
 function render(){
  curForce();
- if(typeof VIEW!=="string" || !VIEW) VIEW=(typeof _lastRenderedView==="string" && _lastRenderedView) || "home";   // 2026-11-15: one bad click must never leave the page unable to draw
+ if(typeof VIEW!=="string" || !VIEW) VIEW=(typeof _lastRenderedView==="string" && _lastRenderedView) || "home"; if(VIEW==="videos" && !reelsOn()) VIEW="home";   // 2026-11-15: one bad click must never leave the page unable to draw
  blkSync(); folSync();
  var _ek=(VIEW==="edit")?editKeep():null;
  pdRedrawKeep();   // the post form: what is typed survives a redraw, and the back button (pdRedrawKeep → wire puts it back)
@@ -15617,7 +15951,7 @@ function render(){
  if(VIEW!==_lastRenderedView){ _lastRenderedView=VIEW; refreshListingsOnNavigate(); }
  document.documentElement.lang=L; document.documentElement.dir=D.I18N[L].dir; document.documentElement.setAttribute("data-cc",COUNTRY||"SY");
  var body= VIEW==="home"?home(): VIEW==="search"?search(): VIEW==="post"?post():
-          VIEW==="edit"?editView(): VIEW==="static"?staticPage(): VIEW==="about"?about(): VIEW==="privacy"?legalPage("privacy"): VIEW==="terms"?legalPage("terms"): VIEW==="areas"?areasView(): VIEW==="contact"?contact(): VIEW==="contactus"?contactUsPage(): VIEW.indexOf("by:")===0?byUserView(): VIEW==="agencies"?agenciesPage(): VIEW.indexOf("agency:")===0?agencyPage(VIEW.split(":")[1]): VIEW==="agencyform"?agencyFormPage(): VIEW==="postmsg"?postMsgPage(): VIEW==="promote"?promoPage(): VIEW==="services"?servicesPage(): VIEW==="servicejoin"?serviceJoinPage(): VIEW.indexOf("service:")===0?servicePage(VIEW.split(":")[1]): VIEW==="projects"?projectsPage(): VIEW.indexOf("project:")===0?projectPage(VIEW.split(":")[1]): VIEW==="wanted"?wantedPage(): VIEW==="wantedform"?wantedFormPage(): VIEW.indexOf("wanted:")===0?wantedOnePage(VIEW.split(":")[1]): VIEW.indexOf("unsub:")===0?unsubPage(VIEW.split(":")[1]): VIEW.indexOf("adreport:")===0?adReportPage(VIEW.split(":")[1]): VIEW==="admin"?adminView(): VIEW==="mine"?mine(): VIEW==="compare"?comparePage(): VIEW==="saved"?savedView(): VIEW==="searches"?searchesView(): VIEW==="msgs"?msgsView(): VIEW==="account"?account(): VIEW==="mapsearch"?mapSearchPage(): VIEW==="help"?helpPage(): VIEW==="app"?appPage(): VIEW==="delete-account"?deleteAccountPage(): listing(VIEW.split(":")[1]);
+          VIEW==="edit"?editView(): VIEW==="static"?staticPage(): VIEW==="about"?about(): VIEW==="privacy"?legalPage("privacy"): VIEW==="terms"?legalPage("terms"): VIEW==="areas"?areasView(): VIEW==="contact"?contact(): VIEW==="contactus"?contactUsPage(): VIEW.indexOf("by:")===0?byUserView(): VIEW==="agencies"?agenciesPage(): VIEW.indexOf("agency:")===0?agencyPage(VIEW.split(":")[1]): VIEW==="agencyform"?agencyFormPage(): VIEW==="postmsg"?postMsgPage(): VIEW==="promote"?promoPage(): VIEW==="services"?servicesPage(): VIEW==="servicejoin"?serviceJoinPage(): VIEW.indexOf("service:")===0?servicePage(VIEW.split(":")[1]): VIEW==="projects"?projectsPage(): VIEW.indexOf("project:")===0?projectPage(VIEW.split(":")[1]): VIEW==="wanted"?wantedPage(): VIEW==="wantedform"?wantedFormPage(): VIEW.indexOf("wanted:")===0?wantedOnePage(VIEW.split(":")[1]): VIEW.indexOf("unsub:")===0?unsubPage(VIEW.split(":")[1]): VIEW.indexOf("adreport:")===0?adReportPage(VIEW.split(":")[1]): VIEW==="admin"?adminView(): VIEW==="mine"?mine(): VIEW==="compare"?comparePage(): VIEW==="videos"?reelsPage(): VIEW==="saved"?savedView(): VIEW==="searches"?searchesView(): VIEW==="msgs"?msgsView(): VIEW==="account"?account(): VIEW==="mapsearch"?mapSearchPage(): VIEW==="help"?helpPage(): VIEW==="app"?appPage(): VIEW==="delete-account"?deleteAccountPage(): listing(VIEW.split(":")[1]);
  document.body.classList.remove("mdw-open");
  (function(){ var html=header()+body+footer()+authModal()+reportModal()+inquiryModal(), app=$("#app");
    // the home page is re-rendered several times while data arrives (cache → listings → settings): patch the DOM in place so
@@ -15629,7 +15963,7 @@ function render(){
    // 2026-11-02: the home shell carries a copy of the hero (static-shell.mjs, #huHero) — the first draw patches it too, so the photo on screen is kept
    if(window.morphdom && app.firstElementChild && (!$("#seoHome") || (VIEW==="home" && $("#huHero"))) && !PREVIEW && (VIEW==="home" || (VIEW===window._huLastView && VIEW!=="admin"))){
      var tmp=document.createElement("div"); tmp.innerHTML=html;
-     try{ morphdom(app,tmp,{childrenOnly:true,onBeforeElUpdated:function(a,b){ if(a.id==="sketchBox"||a.id==="dawnBox"||a.id==="rsMap") return false;
+     try{ morphdom(app,tmp,{childrenOnly:true,onBeforeElUpdated:function(a,b){ if(a.id==="sketchBox"||a.id==="dawnBox"||a.id==="rsMap"||a.id==="rlPage"||a.id==="l2Strip") return false;
        if(a.onclick && huDataNames(a)!==huDataNames(b)) a.onclick=null;   // 2026-11-15: wire() gives it the right one again right after
        // a block that has already revealed keeps its reveal state through the patch (no 50ms flicker), the results hook re-runs the motion when the set changes
        if(a.classList&&b.classList&&a.classList.contains("hu-enter")){ b.classList.add("hu-enter"); b.style.setProperty("--enter-d",a.style.getPropertyValue("--enter-d")) }   // an entrance under way survives a data render
@@ -15641,7 +15975,7 @@ function render(){
    } else app.innerHTML=html;
    var bs=document.getElementById("bootSplash"); if(bs&&bs.parentNode) bs.parentNode.removeChild(bs); })();
  setTimeout(fabCheck,50);
- (function(){ var P={home:"/",promote:"/promote",services:"/services",servicejoin:"/services/join",search:"/search",wanted:"/wanted",agencies:"/agencies",projects:"/projects",about:"/about",contact:"/contact",contactus:"/contactus",post:"/post",mapsearch:"/mapsearch",areas:"/regions",mine:"/mine",saved:"/saved",searches:"/searches",msgs:"/msgs",account:"/account"}, pre=(typeof cPre==="function")?cPre():"";
+ (function(){ var P={home:"/",promote:"/promote",services:"/services",servicejoin:"/services/join",search:"/search",wanted:"/wanted",agencies:"/agencies",projects:"/projects",about:"/about",contact:"/contact",contactus:"/contactus",post:"/post",mapsearch:"/mapsearch",areas:"/regions",mine:"/mine",saved:"/saved",videos:"/videos",searches:"/searches",msgs:"/msgs",account:"/account"}, pre=(typeof cPre==="function")?cPre():"";
    $$("#app a[data-go]:not([href])").forEach(function(a){ var g=a.dataset.go, p=P[g]; if(!p){ a.setAttribute("role","button"); return } var q=a.dataset.deal?"?deal="+a.dataset.deal:""; a.setAttribute("href",(pre+p).replace(/\/+$/,"")||"/"); if(q) a.setAttribute("href",a.getAttribute("href")+q) });
    $$("#app a[data-open]:not([href])").forEach(function(a){ a.setAttribute("href","/listing/"+a.dataset.open) });
    $$("#app a:not([href])").forEach(function(a){ a.setAttribute("role","button"); a.setAttribute("tabindex","0") }) })();
@@ -15661,7 +15995,7 @@ function render(){
  updateHdr();
  // 2026-11-02 speed: in the next frame, so its position reads share the layout that frame does anyway (an extra full layout per draw)
  if(!window._rvRaf) window._rvRaf=requestAnimationFrame(function(){ window._rvRaf=0; applyReveals() });
- heroEnterCheck(); phoneHeadline();
+ heroEnterCheck(); phoneHeadline(); rlAfterRender(); l2After();
  homeExtras();
  asAdminBar();
  wire();
@@ -16857,8 +17191,12 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   tabuReqMsg:{ar:"اختر نوع الملكية (الطابو) قبل الحفظ.",en:"Choose the title deed before saving.",de:"Bitte vor dem Speichern den Eigentumsnachweis wählen."},
   priceReqHint:{ar:"عند التشغيل: لا يُنشر إعلان بلا سعر، من صفحة «أضف إعلانك» ومن صفحة التعديل ومن البوت (يطلب البوت السعر ولا يمكن تخطيه). عند الإيقاف: الإعلان بلا سعر يُنشر بعبارة «السعر عند التواصل».",en:"On: no listing is published without a price — from «Add listing», the edit page and the bot (the bot asks for it and it cannot be skipped). Off: a listing without a price shows «Price on request».",de:"An: keine Anzeige ohne Preis — Formular, Bearbeiten und Bot (der Bot fragt danach, Überspringen geht nicht). Aus: ohne Preis erscheint «Preis auf Anfrage»."},
   priceReqMsg:{ar:"السعر إلزامي: اكتب السعر قبل الحفظ",en:"A price is required: enter it before saving",de:"Preis ist Pflicht: bitte vor dem Speichern eintragen"},
-  per_whole:{ar:"للعقار كاملاً",en:"Whole property",de:"Gesamtpreis",fr:"Prix total"}, per_m2:{ar:"للمتر",en:"Per m²",de:"Pro m²",fr:"Par m²"}, per_dunam:{ar:"للدونم",en:"Per dunam",de:"Pro Dunam",fr:"Par dounam"},
+  per_whole:{ar:"للعقار كاملاً",en:"Whole property",de:"Gesamtpreis",fr:"Prix total"}, per_m2:{ar:"للمتر",en:"Per m²",de:"Pro m²",fr:"Par m²"}, per_dunam:{ar:"للدونم",en:"Per dunam",de:"Pro Dunam",fr:"Par dounam"}, per_qasaba:{ar:"للقصبة",en:"Per qasaba",de:"Pro Qasaba",fr:"Par qasaba"},
   per_dunamShort:{ar:"للدونم",en:"per dunam",de:"pro Dunam",fr:"par dounam"},
+  pu_qasaba:{ar:"للقصبة",en:"per qasaba (23.75 m²)",de:"pro Qasaba (23,75 m²)",fr:"par qasaba (23,75 m²)"},
+  areaL:{ar:"المساحة",en:"Area",de:"Fläche",fr:"Surface"}, uPick:{ar:"وحدة المساحة",en:"Size unit",de:"Flächeneinheit",fr:"Unité de surface"},
+  uM2:{ar:"م²",en:"m²",de:"m²",fr:"m²"}, uDunam:{ar:"دونم",en:"dunam",de:"Dunam",fr:"dounam"}, uQasaba:{ar:"قصبة",en:"qasaba",de:"Qasaba",fr:"qasaba"},
+  dsQasaba:{ar:"وحدة «القصبة» للأراضي (1 قصبة = 23.75 م²)",en:"«Qasaba» unit for land (1 qasaba = 23.75 m²)",de:"Einheit «Qasaba» für Grundstücke (23,75 m²)",fr:"Unité «qasaba» pour les terrains (23,75 m²)"},
   pu_m2:{ar:"للمتر",en:"per m²",de:"pro m²",fr:"par m²"}, pu_dunam:{ar:"للدونم",en:"per dunam",de:"pro Dunam",fr:"par dounam"},
   pu_total:{ar:"الإجمالي ≈ {p}",en:"Total ≈ {p}",de:"Gesamt ≈ {p}",fr:"Total ≈ {p}"},
   per_total:{ar:"السعر الإجمالي: {p}",en:"Total price: {p}",de:"Gesamtpreis: {p}",fr:"Prix total : {p}"},
@@ -18201,6 +18539,16 @@ Object.assign(FR_GX, {"navH":"Menu et liens de l'en-tête","navHint":"Chaque lie
 if(GX_T.furnField){ GX_T.furnField.en=GX_T.furnField.en||"Furnishing"; GX_T.furnField.de=GX_T.furnField.de||"Möblierung" }
 Object.assign(FR_GX, {"hpSwitch":"Masquer mon numéro aux visiteurs","hpSwitchHint":"Votre numéro n'apparaîtra ni sur vos annonces, ni sur la page de votre agence, ni dans ce que publie le bot. Les personnes intéressées vous joignent via « Demande de visite » ou « Écrire à l'annonceur » ; leurs demandes arrivent dans les alertes de votre compte, sur Telegram et sur WhatsApp depuis le numéro de Balkoun. S'applique à toutes vos annonces à la fois.","hpOnOk":"C'est fait ✓ votre numéro est désormais masqué sur toutes vos annonces","hpOffOk":"C'est fait ✓ votre numéro est de nouveau visible","hpNote":"L'annonceur préfère être contacté via le site. Envoyez une demande de visite ou un message : il le reçoit immédiatement.","hpMessage":"Écrire à l'annonceur","hpMessageAg":"Écrire à l'agence","hpFormVisit":"Laissez votre nom, votre numéro et un créneau qui vous convient ; la demande est transmise directement à l'annonceur.","hpFormMsg":"Rédigez votre message et laissez votre numéro pour que l'annonceur puisse vous répondre.","hpYourPhone":"Votre numéro (pour la réponse)","hpMsgL":"Message","hpVisitDefault":"Bonjour, je souhaiterais visiter ce bien. Le créneau qui me convient : ","hpSentT":"Votre demande a été transmise à l'annonceur ✓","hpSentP":"Il vous contactera au numéro que vous avez laissé.","hpPhoneOptional":"(facultatif pour les membres ; la réponse arrive dans « Mes messages »)","hpSentPMember":"La réponse de l'annonceur arrivera dans « Mes messages » et dans vos alertes, ainsi qu'à votre numéro si vous en avez laissé un.","inqFrom":"De","inqTo":"À","inqNoPhone":"sans numéro, répondez d'ici","inqAwaitYou":"En attente de votre réponse","inqGuestReply":"Visiteur sans compte : contactez-le à son numéro","bioLimitHint":"Jusqu'à {n} caractères ; les paragraphes sont conservés.","photoMaxHint":"jusqu'à {n} photos","photoMaxHit":"La limite est de {n} photos par annonce ; seules les premières ont été retenues.","hpNeedName":"Saisissez votre nom","hpNeedPhone":"Saisissez un numéro valide","hpLimit":"Vous avez envoyé suffisamment de demandes pour cette annonce aujourd'hui. Attendez la réponse de l'annonceur.","origPriceL":"Prix tel qu'annoncé :","rsOpenListing":"Voir l'annonce","rsAvgH":"Prix moyen au m² dans ces quartiers","wWaHi":"Bonjour, au sujet de votre demande sur Balkoun : ","f_wTypesHint":"Choisissez un ou plusieurs types (facultatif)","agJustCreated":"La page de votre agence « {n} » a été créée lors de votre inscription ✅ Le reste est facultatif : quartiers, spécialités, description et logo, pour que la page apparaisse complète dans l'annuaire.","cToday":"aujourd'hui","shareL":"Ouvert à un partenariat","shareBadge":"Partenariat","shareOnly":"Partenariat uniquement","mapPinsN":"{n} annonces sur la carte","arxStatsNoN":"{g} gouvernorats · {a} quartiers","agAreaSearch":"Rechercher un quartier… (Entrée sélectionne le résultat unique)","legalUpdated":"Dernière mise à jour :","legalNotBroker":"Balkoun se contente d'afficher des annonces immobilières : ce n'est pas un intermédiaire, il ne négocie pas, ne perçoit aucune commission et n'est partie à aucun contrat. La transaction ainsi que la vérification des documents et de la propriété relèvent de la responsabilité des parties ; le recours à un avocat est recommandé.","legalLawyer":"Cette page explique le fonctionnement de la plateforme et ne constitue pas un avis juridique. Pour vérifier la propriété d'un bien ou conclure un contrat, consultez un avocat ou un notaire.","auLegalLinks":"et j'accepte les {terms} et la {privacy}.","qfTitle":"Remplir l'annonce à partir d'un message WhatsApp","qfHint":"Collez le texte de l'annonce tel que vous l'avez reçu (type, quartier, surface, pièces, titre de propriété, prix…) et les champs se remplissent automatiquement. Vérifiez-les, ajoutez les photos et publiez.","qfPH":"Exemple : appartement à vendre à Mezzeh, 150 m², 3 chambres et salon, 3e étage, titre vert, 85 000 USD…","qfBtn":"Remplir les champs","qfBusy":"Lecture en cours…","qfDone":"Champs remplis ✓ Vérifiez-les avant de publier.","qfMissing":"Rempli, mais le message ne précise pas :","qfFail":"Lecture impossible pour le moment. Remplissez les champs manuellement.","qfNoKey":"La lecture automatique n'est pas encore activée.","sessionExpired":"Votre session a expiré. Veuillez vous reconnecter.","qfLogin":"Connectez-vous d'abord.","qfLimit":"Limite quotidienne de lecture automatique atteinte.","qfShort":"Collez d'abord le texte de l'annonce.","qfShared":"Le message partagé depuis votre téléphone est bien arrivé.","aiTitle":"Publier par message","aiHint":"Envoyez les détails et les photos du bien en un ou plusieurs messages, puis écrivez « terminé ». Vous recevez un récapitulatif : envoyez 1 pour le publier au nom de votre agence.","aiOff":"L'équipe active ce service pour les agences validées. Contactez-nous pour l'activer pour la vôtre.","aiTgBtn":"Associer Telegram","aiCode":"ou envoyez au bot : /start","aiPaired":"Associé","aiWa":"Envoyez au {n} depuis le numéro WhatsApp enregistré chez nous.","aiTrusted":"Agence de confiance : vos annonces sont publiées sans vérification préalable.","aiPending":"Vos annonces apparaissent après vérification par l'équipe.","aiStep1":"D'abord les photos, puis un seul texte avec : type, gouvernorat et quartier, surface, pièces, étage, titre de propriété, prix.","aiStep2":"Écrivez « terminé » (ou attendez une minute et demie).","aiStep3":"Vous recevez un récapitulatif : 1 pour publier, 2 pour annuler, ou envoyez une correction.","wAllAreas":"Tous les quartiers du gouvernorat","wPickGov":"Choisissez un gouvernorat","wNeedGov":"Choisissez le gouvernorat dans lequel vous cherchez.","wShare":"Partager cette demande","autoDescTail":"Pour plus de détails, contactez directement l'annonceur via Balkoun.","edLocH":"Emplacement","edLocHint":"Corrigez le gouvernorat ou le quartier s'il manque ou s'il est erroné ; c'est par quartier que les gens effectuent leurs recherches.","edLandmarkPH":"ex. près du rond-point principal","ik_f_landmark":"Point de repère","accChannels":"Alertes et canaux","accChP":"Choisissez où vous recevez les nouvelles annonces et offres de Balkoun. Associer Telegram vous permet aussi d'envoyer vos annonces au bot par simple texte.","accChTg":"Telegram","accChTgOn":"Associé — vous recevez les alertes et pouvez envoyer des annonces au bot.","accChTgOff":"Pas encore associé. Une seule touche ouvre le bot et associe votre compte.","accChLinked":"Associé","accChTgBtn":"Activer les alertes Telegram","accChTgNudgeP":"Une seule touche associe Telegram à votre compte — vous recevez les nouvelles annonces et pouvez publier une annonce auprès du bot par simple texte.","accChWa":"Alertes WhatsApp","accChWaP":"Nouvelles annonces et offres sur votre numéro enregistré.","accChTgN":"Alertes Telegram","accChTgNP":"Nouvelles annonces et offres sur Telegram.","accChEmail":"Alertes e-mail","accChEmailP":"Nouvelles annonces et offres par e-mail.","accChNoEmail":"Ajoutez d'abord une adresse e-mail dans vos informations.","auConsentL":"Envoyez-moi les nouvelles annonces et offres par WhatsApp et par e-mail (désactivable à tout moment depuis votre compte)","vTitle":"Confirmez votre numéro","vContinue":"Continuer","vWhy":"Nous confirmons que le numéro vous appartient via Telegram ou WhatsApp, sans SMS.","vChooseP":"Choisissez le moyen le plus simple pour confirmer que ce numéro est le vôtre :","vChooseReset":"Avant de changer le mot de passe, nous confirmons que le numéro est bien le vôtre :","vTelegram":"Telegram","vTelegramP":"Un code à 6 chiffres arrive dans Telegram ; saisissez-le ici","vEmail":"E-mail","vEmailP":"Un code à 6 chiffres arrive dans votre boîte de réception ; saisissez-le ici","auEmailOptL":"E-mail (facultatif)","vOpenTg":"Ouvrir Telegram","vOther":"Autre méthode","vCode":"Votre code","vWa1":"Ouvrez WhatsApp et envoyez ce code au numéro de Balkoun.","vWa2":"Appuyez ensuite sur « J'ai envoyé le code » ; votre compte est créé immédiatement et confirmé dès réception de votre message.","vWa2Reset":"Appuyez ensuite sur « J'ai envoyé le code » et attendez notre confirmation sur cette page.","vWaMsg":"Code de vérification Balkoun : {c}","vSent":"J'ai envoyé le code","vWaResetWait":"Demande reçue ; en attente de l'équipe…","vWaWaitP":"Nous confirmons généralement pendant les heures ouvrables. Gardez cette page ouverte ou revenez plus tard avec le même numéro via « Mot de passe oublié ».","vVerifiedNow":"Votre numéro est confirmé. Choisissez un nouveau mot de passe.","vExpired":"La demande de vérification a expiré. Recommencez.","vRejected":"La vérification n'a pas été acceptée. Contactez-nous si le numéro vous appartient.","vThrottled":"Trop de tentatives. Patientez un peu, puis réessayez.","vOff":"Les inscriptions sont suspendues pour le moment.","vBlocked":"Ce compte est suspendu.","vPendingNote":"Vous pouvez dès maintenant parcourir et enregistrer des annonces. La publication s'ouvre dès que nous avons confirmé votre message WhatsApp.","vPendingT":"Votre numéro est en attente de confirmation","vPendingP":"Nous confirmons votre compte dès réception de votre message WhatsApp. Vous pouvez aussi confirmer votre numéro tout de suite sur Telegram, grâce à un code envoyé directement.","vPendingBtn":"Confirmer sur Telegram maintenant","vPendingRefresh":"Actualiser le statut","vWaCode":"Code par WhatsApp","vWaCodeP":"Un code à 6 chiffres arrive sur WhatsApp ; saisissez-le ici","vSending":"Envoi du code sur WhatsApp…","vSendingEmail":"Envoi du code à votre adresse e-mail…","vEnterCode":"Saisissez le code reçu sur WhatsApp","vEnterCodeEmail":"Saisissez le code reçu par e-mail","vEnterCodeTg":"Saisissez le code reçu sur Telegram","vResend":"Rien reçu ? Renvoyer","vWrong":"Code incorrect, réessayez.","vWaCodeOff":"L'envoi du code par WhatsApp n'est pas disponible pour ce numéro. Choisissez une autre méthode.","vWait":"Patientez un instant avant de renvoyer.","vSendLimit":"Limite d'envoi atteinte. Choisissez une autre méthode ou recommencez plus tard.","vSendFailed":"Impossible d'envoyer le code pour le moment. Choisissez une autre méthode.","accMemberNo":"Numéro de membre","qfTeaserT":"Publiez votre annonce par un message WhatsApp ou Telegram","qfTeaserP":"Saisissez les détails et joignez les photos dans la conversation — Balkoun publie l'annonce pour vous.","qfTeaserBtn":"Comment ?","pmNav":"Publier par message","pmTitle":"Publiez votre annonce par message","pmLead":"Aucun formulaire à remplir : envoyez les détails et les photos de votre bien dans une conversation WhatsApp ou Telegram, et Balkoun le publie pour vous.","pmS1T":"Rédigez les détails et joignez des photos","pmS1P":"Type de bien, vente ou location, gouvernorat et quartier, surface, prix, titre de propriété. Les photos sont facultatives, mais les annonces avec photos sont beaucoup plus consultées.","pmS2T":"Balkoun vous répond immédiatement","pmS2P":"Il comprend votre message, vous demande ce qui manque, puis vous montre un récapitulatif de l'annonce.","pmS3T":"Répondez « oui » et elle est publiée","pmS3P":"L'annonce parvient à Balkoun et apparaît sur le site après une vérification rapide.","pmWa":"Sur WhatsApp","pmWaP":"Le numéro officiel de Balkoun","pmTg":"Sur Telegram","pmTgP":"Le bot Balkoun","pmGuestT":"Il vous faut un compte Balkoun (une minute)","pmGuestP":"Inscrivez-vous avec votre numéro de téléphone ; Balkoun vous reconnaît ensuite automatiquement lorsque vous lui écrivez.","pmGuestBtn":"Créer un compte","pmVerifyT":"Confirmez d'abord votre numéro","pmVerifyP":"Balkoun reconnaît vos messages grâce à votre numéro vérifié — terminez sa confirmation depuis votre compte.","pmReadyP":"Votre compte est prêt ✓ Envoyez dès maintenant depuis votre numéro WhatsApp enregistré, ou associez Telegram depuis votre compte :","pmAgencyP":"Agences : même procédure — vos annonces sont publiées au nom de l'agence.","pmFormLink":"Formulaire classique","pmCopy":"Copier","pmCopied":"Copié ✓","pmWaHow":"Sur ordinateur : le bouton ouvre WhatsApp Web ; vous pouvez aussi enregistrer le numéro sur votre téléphone et lui écrire depuis WhatsApp.","pmTgHow":"Sur ordinateur : le bouton ouvre Telegram ; vous pouvez aussi rechercher le nom du bot dans Telegram sur votre téléphone et appuyer sur Démarrer.","pmFormQ":"Vous préférez remplir l'annonce vous-même ?","pmCardT":"Ou envoyez-la par message","pmCardP":"WhatsApp ou Telegram — envoyez les détails et les photos, Balkoun publie l'annonce pour vous.","pmCardBtn":"Comment ?","qfMenuT":"Publier à partir d'un texte","qfMenuP":"Collez la description, nous remplissons le formulaire","aiSearchBadge":"Demander à l'IA","aiSearchThinking":"Analyse de votre recherche…","aiSearchNoMatch":"Cela ne ressemble pas à une recherche immobilière. Essayez par exemple : appartement 3 chambres à Mazzeh à moins de 80 000 $","aiSearchPH":"Trouvez la maison de vos rêves grâce à l'IA","aiSearchPHm":"Décrivez la maison de vos rêves","aiSearchEx1":"ex. appartement 3 chambres à Mazzeh à moins de 80 000 $","aiSearchEx2":"ex. villa à vendre à Lattaquié en bord de mer","aiSearchEx3":"ex. local commercial à louer à Alep","aiSearchGo":"Rechercher","aiSearchShort":"Saisissez d'abord ce que vous cherchez","aiSearchLimit":"Vous avez atteint la limite quotidienne de recherches par IA — essayez la recherche classique","aiSearchFail":"Impossible de comprendre cette recherche — essayez la recherche classique","aiUnderstoodLabel":"Nous avons compris :","rwMyT":"Mise en avant gratuite sur la page d'accueil","rwMyHave":"Vous disposez de {n} mise(s) en avant gratuite(s)","rwMyNext":"Encore {n} annonces en ligne avant la prochaine mise en avant","rwMyRule":"Toutes les {e} annonces en ligne = une annonce sur la page d'accueil pendant {h} heures, gratuitement.","rwMyUntil":"L'offre est valable pour votre compte jusqu'au {d}","rwMySaved":"La période de l'offre est terminée ; votre crédit est conservé et utilisable quand vous le souhaitez.","rwMyActive":"Votre annonce est mise en avant sur la page d'accueil jusqu'à {t}","rwUseBtn":"Mettre en avant sur l'accueil pendant {h} h","rwUseQ":"Utiliser maintenant une mise en avant gratuite pour cette annonce ? Elle commence immédiatement et dure {h} heures.","rwUsed":"C'est fait ✅ Votre annonce est maintenant sur la page d'accueil.","delWhy":"Pourquoi supprimez-vous cette annonce ?","delNotePH":"Autre chose à ajouter ? (facultatif)","delGo":"Supprimer l'annonce","cSoonH":"Balkoun — l'immobilier pour le monde arabe","cSoonP":"Déjà disponible : {list}. Bientôt : {c}. Vous pouvez dès maintenant parcourir les pays disponibles ; votre pays ouvrira prochainement.","mapApprox":"Emplacement approximatif dans le quartier","videoFull":"Plein écran","qfm_deal":"vente ou location","qfm_property_type":"type de bien","qfm_governorate":"gouvernorat","qfm_area":"quartier","qfm_tabu":"titre de propriété","qfm_price":"prix","qfm_area_m2":"surface","rwErr_nocredit":"Aucun crédit de mise en avant disponible.","rwErr_active":"Vous avez déjà une mise en avant en cours ; attendez qu'elle se termine.","rwErr_notlive":"Seule une annonce en ligne peut être mise en avant.","rwErr_already":"Cette annonce est déjà mise en avant.","rwErr_off":"La récompense est actuellement désactivée.","rwErr_full":"Les emplacements de la page d'accueil sont complets pour le moment ; votre crédit est conservé, réessayez plus tard.","delR_sold_here":"Vendu / loué via Balkoun","delR_sold_else":"Vendu / loué par un autre moyen","delR_changed":"Je ne vends ou ne loue plus","delR_repost":"Je la republie avec d'autres détails","delR_wrong":"Les informations étaient erronées","delR_noresp":"Pas assez de demandes","delR_other":"Autre raison","vWhatsapp":"WhatsApp","vWhatsappP":"Envoyez un code au WhatsApp de Balkoun ; votre compte est confirmé dès sa réception","vWhatsappResetP":"Envoyez un code au WhatsApp de Balkoun, puis choisissez le mot de passe après notre confirmation","aiSearchBusy":"Un instant…","shareHint":"Avec un entrepreneur pour construire, ou un partenaire pour la propriété ou l'investissement. Précisez les détails dans la description."});   // visitor texts in French (2026-10-17, for Lebanon)
 Object.keys(FR_GX).forEach(function(k){ if(GX_T[k]) GX_T[k].fr=FR_GX[k] });
+Object.assign(GX_T,{ bnVideos:{ar:"فيديو",en:"Videos",de:"Videos",fr:"Vidéos"}, rlMore:{ar:"تفاصيل الإعلان",en:"Listing details",de:"Zur Anzeige",fr:"Voir l’annonce"},
+  rlSave:{ar:"حفظ",en:"Save",de:"Merken",fr:"Garder"}, rlShare:{ar:"مشاركة",en:"Share",de:"Teilen",fr:"Partager"}, rlSound:{ar:"الصوت",en:"Sound",de:"Ton",fr:"Son"},
+  rlEmpty:{ar:"لا توجد فيديوهات هنا بعد",en:"No videos here yet",de:"Noch keine Videos",fr:"Pas encore de vidéos"}, rlErr:{ar:"تعذّر تحميل الفيديوهات",en:"The videos could not be loaded",de:"Videos konnten nicht geladen werden",fr:"Impossible de charger les vidéos"},
+  rlRetry:{ar:"حاول مجدداً",en:"Try again",de:"Erneut versuchen",fr:"Réessayer"},
+  dsAppH:{ar:"تطبيق الموبايل",en:"Mobile app",de:"Mobile App"}, dsAppReels:{ar:"تبويب «فيديو» (مكان «المحفوظات» في الشريط السفلي)",en:"“Videos” tab (in place of “Saved” in the bottom bar)",de:"Tab „Videos“ (statt „Gemerkt“ in der unteren Leiste)"},
+  dsApp_off:{ar:"مطفأ",en:"Off",de:"Aus"}, dsApp_admins:{ar:"للأدمن فقط (تجربة)",en:"Admins only (trial)",de:"Nur Admins (Test)"}, dsApp_app:{ar:"التطبيق فقط",en:"The app only",de:"Nur die App"}, dsApp_all:{ar:"التطبيق والموقع",en:"App and website",de:"App und Website"},
+  dsReelsAuto:{ar:"تشغيل الفيديو تلقائياً (بلا صوت)",en:"Play videos automatically (muted)",de:"Videos automatisch abspielen (stumm)"},
+  dsAppListing:{ar:"صفحة الإعلان بشكل التطبيق (على الموبايل)",en:"App-style listing page (on phones)",de:"Anzeigenseite im App-Stil (auf dem Handy)"},
+  l2More:{ar:"عرض المزيد",en:"Show more",de:"Mehr anzeigen",fr:"Voir plus"}, l2Less:{ar:"عرض أقل",en:"Show less",de:"Weniger anzeigen",fr:"Voir moins"}, l2Adv:{ar:"المعلن",en:"Advertiser",de:"Anbieter",fr:"Annonceur"},
+  dsAppHint:{ar:"«للأدمن فقط» يُظهر الميزة لحسابات الأدمن فقط لتجربتها قبل فتحها للجميع. مع تبويب «فيديو» تبقى المحفوظات في القائمة ☰.",en:"“Admins only” shows the feature to admin accounts only, to try it before opening it to everyone. With the “Videos” tab on, saved listings stay in the ☰ menu.",de:"„Nur Admins“ zeigt die Funktion nur Admin-Konten, zum Testen vor der Freigabe. Mit dem Tab „Videos“ bleiben gemerkte Anzeigen im ☰-Menü."} });
 function GX(k){ var o=(COUNTRY!=="SY"&&GX_T[k+"_x"])||GX_T[k]||{}; var v=o[L]||o.en||k; if(COUNTRY!=="SY"){ if(k==="f_wTabu"){ var dl=deedLabel(); return pickL({ar:dl.ar+" المفضّل",en:"Preferred "+dl.en.toLowerCase(),de:"Bevorzugte "+dl.de,fr:dl.fr+" préféré"}) } v=cLocal(v) } return exFill(v) }
 var AD_VIDEO_MAX_MB=8;
 /* extra site settings live in site_content.extras (JSON): SX(key, default) reads one */
