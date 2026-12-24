@@ -3138,7 +3138,10 @@ function hsInspDesign(){
       fGrp(hsT("wmVideoH")), fSwitch(hsT("wmVideo"),"x:wm_video",true,true), fGrp(hsT("wmLockH")), fSwitch(hsT("wmLock"),"x:wm_lock",true,true), fHint(hsT("wmLockHint"))); }
   else if(sd==="welcome"){ var lg=hsLang(), WT=GX_T.notif_welcomeT||{}, WB=GX_T.notif_welcomeB||{};
     H.push(fSwitch(hsT("wlOn"),"x:welcome_on",true,true), fHint(hsT("wlHint")), fHint(hsT("textsHint")), fText(hsT("wlTitle"),"x:welcome_t",WT[lg]||WT.en||""), fArea(hsT("wlBody"),"x:welcome_b",WB[lg]||WB.en||"")); }
-  else if(sd==="results"){ H.push('<div class="row">'+fNum(GX("xPageSize"),"x:search_page_size",6,96,1,24,true)+fNum(GX("xSimilar"),"x:similar_count",0,24,1,20)+'</div>', fSwitch(hsT("rsMapDef"),"x:results_map_default",false,true), fSwitch(hsT("rsMarket"),"x:results_market_line",true,true), fHint(hsT("rsHint")), fSwitch(hsT("rsServer"),"x:server_search",false,false), fHint(hsT("rsServerHint"))); }
+  else if(sd==="results"){ H.push('<div class="row">'+fNum(GX("xPageSize"),"x:search_page_size",6,96,1,24,true)+fNum(GX("xSimilar"),"x:similar_count",0,24,1,20)+'</div>', fSwitch(hsT("rsMapDef"),"x:results_map_default",false,true), fSwitch(hsT("rsMarket"),"x:results_market_line",true,true), fHint(hsT("rsHint")), fSwitch(hsT("rsServer"),"x:server_search",false,false), fHint(hsT("rsServerHint")),
+      fGrp(GX("dsNewH")), fSwitch(GX("dsAmFilter"),"x:filter_amen_on",true,true), fSwitch(GX("dsCompare"),"x:compare_on",true,true), fSwitch(GX("dsVideoVisit"),"x:video_visit_on",true,true), fHint(GX("dsNewHint")),
+      fGrp(GX("dsAlertsH")), fSwitch(GX("dsSearchAlerts"),"x:search_alerts_on",true,true), fNum(GX("dsAlertGap"),"x:search_alert_gap_h",1,168,1,6),
+      fSwitch(GX("dsAvail"),"x:avail_check_on",false,true), fNum(GX("dsAvailDays"),"x:avail_check_days",7,180,1,30), fHint(GX("dsAlertsHint"))); }
   else if(sd==="nav"){
     var bv=function(key,def){ var v=hsVal(key); return v===""?def:(v!==false&&v!=="false") };
     var row=function(i){ var hid=i.hide&&i.hide(); return '<div class="navrow'+(hid?' navrow-off':'')+'"><span class="navname">'+(MI[i.ico]||'')+i.lab()+(hid?' <small class="hintx" style="display:inline">'+GX("navAutoHidden")+'</small>':'')+'</span>'+
