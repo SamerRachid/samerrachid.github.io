@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-Ao4rlY2klWJ8v2QoR0l1A/N279ZE/xb3/ahm4vnouhY=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-5vgCm2eauQzGNkJwMsejDpnMGUXECqe+fC6FX+8B3jw=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -6875,6 +6875,19 @@ function ensureLeaflet(){
    public delete/update/upload policies. Both helpers keep the {data,error} shape the
    supabase-js calls they replace had, so every caller's error handling still applies. ── */
 // admins: a file in the trash goes back where it came from
+// 2026-12-27: storageCall used to live only in /admin.js, which members never load, so for a member every
+// storageTrash() below failed quietly and deleted photos / listings / profile pictures left their files behind.
+// It is defined here now (admin.js keeps an identical copy, loaded later for admins).
+async function storageCall(body){
+  var ctx = (typeof ADM!=="undefined"&&ADM&&ADM.token) ? {role:"admin",token:ADM.token} : {role:"member",token:(USER&&USER.token)||null};
+  var call=function(c){ return fetch(CONFIG.supabaseUrl+"/functions/v1/bk-storage",{method:"POST",
+    headers:{"Content-Type":"application/json","apikey":CONFIG.supabaseKey,"Authorization":"Bearer "+CONFIG.supabaseKey},
+    body:JSON.stringify(Object.assign({},body,c))}) };
+  var r = await call(ctx), j = null; try{ j = await r.json() }catch(e){ j = {} }
+  // an admin whose panel session expired may still be a valid member: retry once as one
+  if(r.status===401 && ctx.role==="admin" && USER && USER.token){ r = await call({role:"member",token:USER.token}); try{ j = await r.json() }catch(e){ j = {} } }
+  if(!r.ok || (j&&j.error)) throw new Error((j&&j.error) || ("storage "+r.status));
+  return j }
 // move files into the trash folder (trash/<original path>) instead of deleting them; the storage page empties it
 async function storageTrash(paths){
   try{ var j = await storageCall({action:"move", paths:paths, to:"trash"});
@@ -13964,7 +13977,10 @@ function wireEditMedia(){
          LOADED.mine=false; listingChanged(EDIT.id);
     }catch(x){ alert(x.message||"error"); try{ EDIT.photos=(await rpc("bk_photos",{p_listing:+EDIT.id}))||[]; editMediaRedraw() }catch(e){} } }});
   $$("#eMedia [data-delphoto]").forEach(function(e){ e.onclick=async function(){
-    try{ if(EDIT.isAdmin) await rpc("bk_admin_photo_del",{p_token:ADM.token,p_photo:+e.dataset.delphoto}); else await rpc("bk_photo_del",{p_user:USER.id,p_photo:+e.dataset.delphoto});
+    try{ var gone=(EDIT.photos||[]).filter(function(p){return String(p.id)===e.dataset.delphoto})[0];
+         if(EDIT.isAdmin) await rpc("bk_admin_photo_del",{p_token:ADM.token,p_photo:+e.dataset.delphoto}); else await rpc("bk_photo_del",{p_user:USER.id,p_photo:+e.dataset.delphoto});
+         // 2026-12-27: the removed photo's files (picture + small copy) go to the trash folder; before this they stayed in storage for ever
+         if(gone){ var gp=[gone.url,gone.thumb_url].map(storagePathFromUrl).filter(function(v,i,a){ return v && a.indexOf(v)===i }); if(gp.length) storageTrash(gp).catch(function(){}) }
          EDIT.photos=EDIT.photos.filter(function(p){return String(p.id)!==e.dataset.delphoto});
          LOADED.mine=false; listingChanged(EDIT.id); editMediaRedraw();
     }catch(x){ alert(x.message||"error") } }});
