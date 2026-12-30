@@ -1,4 +1,4 @@
-<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-5vgCm2eauQzGNkJwMsejDpnMGUXECqe+fC6FX+8B3jw=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
+<!DOCTYPE html><html lang="ar" dir="rtl"><head><meta charset="UTF-8"><meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-GxZ+JNRZtA2BJBb5IWbM+RqmNQPnHanU4M4/X1DAe50=' 'sha256-SYaYdwfKmSJ31alE6GObS62fYcx+jAcaFTycN2oFJkU=' 'sha256-LBUBgf6yazi75Z0+2j19R1tM+6p/Cy3NQikD4RVDVsc=' ; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' data: https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: data: https:; connect-src 'self' blob: data: https://coajrqynjrptujmzjjdh.supabase.co wss://coajrqynjrptujmzjjdh.supabase.co https://get.geojs.io https://nominatim.openstreetmap.org; frame-src 'self' https://balkoun.com https://www.youtube.com https://youtube.com https://www.youtube-nocookie.com; worker-src 'self' blob:; manifest-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'"><script>document.documentElement.className+=" js"+(/BalkounApp\//.test(navigator.userAgent||"")?" inapp":"");/* first thing in the page, ES5 only: a script failure anywhere below is reported once, so a phone we cannot reproduce on tells us why the app never drew */
 (function(){ var sent=false; function rep(m,src,l,c){ if(sent) return; sent=true; try{ var x=new XMLHttpRequest(); x.open("POST","https://coajrqynjrptujmzjjdh.supabase.co/rest/v1/rpc/bk_client_error",true); x.setRequestHeader("Content-Type","application/json"); x.setRequestHeader("apikey","sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.setRequestHeader("Authorization","Bearer sb_publishable_RmwJTwdLt5P7eh4NtXhw3w_17WPpQ1t"); x.send(JSON.stringify({p_msg:String(m||"").slice(0,600),p_url:location.href.slice(0,300),p_src:String(src||"").slice(0,300),p_line:l||null,p_col:c||null,p_ua:navigator.userAgent.slice(0,300)})) }catch(e){} }
   window.addEventListener("error",function(e){ rep(e&&e.message, e&&e.filename, e&&e.lineno, e&&e.colno) });
   window.addEventListener("unhandledrejection",function(e){ var r=e&&e.reason; rep("unhandled: "+(r&&r.message||r), null, null, null) });
@@ -1345,7 +1345,7 @@ footer{font-size:14px}
 .cbg.gold{background:var(--gold);color:#1A1206}.cbg.ok{background:var(--ok);color:#fff}
 .cfav{position:absolute;top:10px;inset-inline-end:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:var(--navy);display:grid;place-items:center;cursor:pointer;transition:transform .2s,background .2s}
 .cfav:hover{background:#fff;transform:scale(1.06)}
-.cfav.on{color:#D9463A}.cfav.on svg{fill:#D9463A}
+.cfav.on{color:#C8912A}.cfav.on svg{fill:#C8912A}
 .cfav.pop{animation:favpop .4s}
 @keyframes favpop{0%{transform:scale(1)}40%{transform:scale(1.3)}100%{transform:scale(1)}}
 .cpc{position:absolute;bottom:10px;inset-inline-end:10px;z-index:2;display:flex;align-items:center;gap:4px;background:rgba(9,14,26,.55);color:#fff;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;backdrop-filter:blur(4px)}
@@ -1504,6 +1504,8 @@ footer{font-size:14px}
 .lacts button svg{color:var(--gold-dk,#8A6522)}
 .lacts button:hover{background:var(--navy-w)}
 .lacts button.danger,.lacts button.danger svg{color:var(--danger)}
+.lacts button.likl.on svg{color:#E5484D;fill:#E5484D}.lacts button.likl.pop svg{animation:likpop .35s}
+@keyframes likpop{40%{transform:scale(1.25)}}
 .lown{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 /* 2026-12-02 owner panel (own listing) + paused banner + my-ads pause */
 .lcontact.ownwrap{display:block}
@@ -6530,13 +6532,13 @@ function header(){
 // there), a listing / service page (call · WhatsApp bar). Hidden above 860px, where the header carries all of this.
 var BN_ICO=(function(){ var w=function(p,sw){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>' };
   return { home:w('<path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>'), search:w('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'), plus:w('<path d="M12 5v14M5 12h14"/>',2.4),
-    heart:w('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), user:w('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>'), video:w('<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.4v5.2l4.3-2.6z" fill="currentColor" stroke="none"/>') } })();
+    bmark:w('<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.8L6 20V5a1 1 0 0 1 1-1z"/>'), heart:w('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), user:w('<circle cx="12" cy="8.5" r="3.6"/><path d="M5 20a7 7 0 0 1 14 0"/>'), video:w('<rect x="4" y="5" width="16" height="14" rx="3"/><path d="M10.5 9.4v5.2l4.3-2.6z" fill="currentColor" stroke="none"/>') } })();
 /* ── the «فيديو» tab (owner 2026-12-24): the listings that have a video, one per screen, a swipe up brings the next.
    Switch: panel › التصميم › «صفحة النتائج» › «تطبيق الموبايل» (extras app_reels: off · admins · app · all; reels_autoplay).
    The page keeps its own DOM (#rlPage is skipped by the morphdom patch in render): a redraw of the same view never restarts a video. ── */
 var RL={items:[], vids:{}, ids:null, pos:0, busy:null, done:false, err:false, deal:"", muted:true, i:0, cc:null, io:null, cur:null, shown:[], tok:0}, RL_N=24;
 var RL_ICO=(function(){ var w=function(p,sw){ return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="'+(sw||1.8)+'" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+p+'</svg>' };
-  return { heart:w('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), share:w('<path d="M12 15V4"/><path d="m8 7.5 4-4 4 4"/><path d="M5 12.5V19h14v-6.5"/>'),
+  return { bmark:w('<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.8L6 20V5a1 1 0 0 1 1-1z"/>'), heart:w('<path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.4A4 4 0 0 1 19 10c0 5.6-7 10-7 10z"/>'), share:w('<path d="M12 15V4"/><path d="m8 7.5 4-4 4 4"/><path d="M5 12.5V19h14v-6.5"/>'),
     phone:w('<path d="M6.5 3.5h3l1.5 4.3-2 1.4a11.5 11.5 0 0 0 5.8 5.8l1.4-2 4.3 1.5v3a2 2 0 0 1-2.2 2C10.7 19 5 13.3 4.5 5.7a2 2 0 0 1 2-2.2Z"/>'),
     wa:w('<path d="M4 20l1.3-3.8A8.5 8.5 0 1 1 8.2 19L4 20z"/><path d="M9 9.5c0 3 2.5 5.5 5.5 5.5l1.2-1.6-1.8-.8-.8.8a4 4 0 0 1-2.3-2.3l.8-.8-.8-1.8L9 9.5z"/>'),
     vol:w('<path d="M4.5 9.5h3l4-3.5v12l-4-3.5h-3Z"/><path d="M15 9.5a3.5 3.5 0 0 1 0 5M17.5 7a7 7 0 0 1 0 10"/>'), mute:w('<path d="M4.5 9.5h3l4-3.5v12l-4-3.5h-3Z"/><path d="m15.5 9.5 5 5M20.5 9.5l-5 5"/>'),
@@ -6545,6 +6547,37 @@ var RL_ICO=(function(){ var w=function(p,sw){ return '<svg viewBox="0 0 24 24" f
 var RL_DEV=(function(){ try{ if(!/^(localhost|127\.0\.0\.1)$/.test(location.hostname)) return false; if(/[?&]appnew=1/.test(location.search)) sessionStorage.setItem("bk_appnew","1"); if(/[?&]appnew=0/.test(location.search)) sessionStorage.removeItem("bk_appnew"); return sessionStorage.getItem("bk_appnew")==="1" }catch(e){ return false } })();
 // an app feature's panel choice: off | admins (admin accounts only, to try it) | app (inside the app) | all (app and website)
 function appFeat(k){ if(RL_DEV) return true; var m=String(SX(k,"off")); return m==="all" || (m==="app"&&/BalkounApp\//.test(navigator.userAgent||"")) || (m==="admins"&&mdIsAdmin()) }
+/* ── likes (owner 2026-12-29): one like per member per listing. The heart shows on the listing's videos and on its page;
+   the bookmark is the save. Panel: التصميم › «صفحة النتائج» (extras likes_on, likes_min = the smallest number a visitor sees).
+   The owner is told in the bell at 1, 5, 10, 25… likes (bk_like). ── */
+var LIKED=[], LIKEC={}, LIKE_GOT={};
+function likesOn(){ return SXb("likes_on",true) }
+function likeMin(){ var n=parseInt(SX("likes_min",10),10); return n>0?n:10 }
+function likeN(id){ return +LIKEC[String(id)]||0 }
+function likeShown(id){ var n=likeN(id); return n>=likeMin()?n:0 }
+function isLiked(id){ return LIKED.indexOf(String(id))>-1 }
+async function likeFetch(ids){ if(!DB||!likesOn()) return false; ids=(ids||[]).map(Number).filter(function(v){ return v>0 }); if(!ids.length) return false;
+  try{ var r=await DB.rpc("bk_likes",{p_ids:ids,p_user:USER?USER.id:null}), d=r&&r.data; if(!d||r.error) return false;
+    ids.forEach(function(id){ delete LIKEC[String(id)]; LIKE_GOT[String(id)]=1 }); Object.keys(d.counts||{}).forEach(function(k){ LIKEC[k]=+d.counts[k]||0 });
+    if(USER){ var set={}; ids.forEach(function(id){ set[String(id)]=1 }); LIKED=LIKED.filter(function(v){ return !set[v] }).concat((d.mine||[]).map(String)) }
+    return true }catch(e){ return false } }
+// a listing page asks once per visit (and again after a sign-in); the hearts on screen take the answer without a redraw
+function likeNeed(id){ id=String(id); if(!likesOn()||LIKE_GOT[id]) return; LIKE_GOT[id]=1; likeFetch([id]).then(function(ok){ if(ok) likePaint(id); else delete LIKE_GOT[id] }) }
+async function likeSet(id,on){ id=String(id); if(!likesOn()) return null;
+  if(!USER){ AU.open=true; AU.mode="up"; AU.step=1; render(); return null }
+  if(isLiked(id)===on) return on; var n0=likeN(id);
+  if(on) LIKED.push(id); else LIKED=LIKED.filter(function(v){ return v!==id }); LIKEC[id]=Math.max(0,n0+(on?1:-1)); likePaint(id);
+  try{ var r=await DB.rpc("bk_like",{p_user:USER.id,p_listing:+id,p_on:on}); if(r.error||!r.data||!r.data.ok) throw (r.error||new Error("like")); LIKEC[id]=+r.data.count||0 }
+  catch(e){ if(on) LIKED=LIKED.filter(function(v){ return v!==id }); else if(!isLiked(id)) LIKED.push(id); LIKEC[id]=n0; console.warn("like failed:",(e&&e.message)||e) }
+  likePaint(id); return isLiked(id) }
+// the heart's words: the number once it may be shown, else «إعجاب» / «أعجبني» (short = the round button, which shows only a number)
+function likeTxt(id,short){ var n=likeShown(id); return n ? String(n) : (short ? "" : GX(isLiked(id)?"likedL":"likeL")) }
+function likePaint(id){ id=String(id); var on=isLiked(id), n=likeShown(id);
+  [].forEach.call(document.querySelectorAll('[data-like="'+id+'"]'),function(b){ b.classList.toggle("on",on); b.classList.toggle("n",!!n); b.setAttribute("aria-pressed",on?"true":"false");
+    var s=b.querySelector("[data-lkt]"); if(s) s.textContent=likeTxt(id,s.dataset.lkt==="s") }) }
+if(!window._likeBound){ window._likeBound=true;
+  document.addEventListener("click",function(e){ var b=e.target.closest&&e.target.closest("[data-like]"); if(!b) return; e.preventDefault();
+    var id=b.dataset.like, on=!isLiked(id); if(on&&USER){ b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop") } likeSet(id,on) }) }
 function reelsOn(){ return appFeat("app_reels") }
 function reelsPage(){ var chip=function(k,l){ return '<button type="button" class="rl-chip'+(RL.deal===k?' on':'')+'" data-rldeal="'+k+'">'+l+'</button>' };
   return '<div class="rl-page" id="rlPage"><div class="rl-top">'+chip("",t("dealAll"))+chip("sale",t("forsale"))+chip("rent",t("forrent"))+'<i class="rl-sp"></i>'+
@@ -6560,7 +6593,8 @@ function rlItem(x,i){ var v=(x.videos&&x.videos[0])||{}, I=LICON, closed=x.statu
   return '<section class="rl" data-rli="'+i+'" data-id="'+x.id+'">'+
     '<i class="rl-bg"></i><div class="rl-media" data-rl="tap">'+(v.poster?'<img class="rl-poster" src="'+v.poster+'" alt="" loading="'+(i<2?"eager":"lazy")+'">':'')+'</div>'+
     '<i class="rl-shade"></i><i class="rl-play">'+RL_ICO.play+'</i><i class="rl-spin"></i>'+
-    '<div class="rl-rail">'+b("save",saved?"on":"",RL_ICO.heart,GX("rlSave"))+b("share","",RL_ICO.share,GX("rlShare"))+
+    '<div class="rl-rail">'+(likesOn()?b("","lk"+(isLiked(x.id)?" on":"")+(likeShown(x.id)?" n":""),RL_ICO.heart,'<b class="ltr" data-lkt="l">'+likeTxt(x.id)+'</b>','data-like="'+x.id+'" aria-pressed="'+(isLiked(x.id)?"true":"false")+'"'):'')+
+      b("save","sv"+(saved?" on":""),RL_ICO.bmark,GX("rlSave"))+b("share","",RL_ICO.share,GX("rlShare"))+
       (can?b("","",RL_ICO.phone,GX("cCall"),'data-rlct="1" data-cact="call" data-cid="'+x.id+'"'):'')+
       (can&&telList(x,1).length?b("","wa",RL_ICO.wa,GX("cWa"),'data-rlct="1" data-cact="wa" data-cid="'+x.id+'"'):'')+'</div>'+
     '<div class="rl-info"><div class="rl-tags"><span class="rl-tag g">'+(x.d==="rent"?t("forrent"):t("forsale"))+'</span>'+deed+'</div>'+
@@ -6576,7 +6610,10 @@ function rlLoad(){ if(RL.busy) return RL.busy; if(RL.done||!DB) return Promise.r
         var ph=await DB.from("listing_photos").select("listing_id,url,thumb_url,sort_order,created_at").eq("kind","video").order("created_at",{ascending:false}).limit(1000);
         if(ph.error) throw ph.error; var ids=[];
         (ph.data||[]).forEach(function(p){ var id=p.listing_id, o={url:esc(safeUrl(p.url)),poster:p.thumb_url?esc(safeUrl(p.thumb_url)):"",so:+p.sort_order||0}; if(!o.url) return; if(!RL.vids[id]){ RL.vids[id]=[o]; ids.push(id) } else RL.vids[id].push(o) });
-        ids.forEach(function(id){ RL.vids[id].sort(function(a,b){ return a.so-b.so }) }); RL.ids=ids }
+        ids.forEach(function(id){ RL.vids[id].sort(function(a,b){ return a.so-b.so }) });
+        // likes: the numbers on the hearts, and a lift in the order (newest first still, each like moves a listing two places up)
+        if(await likeFetch(ids)){ var at={}; ids.forEach(function(id,i){ at[id]=i }); ids=ids.slice().sort(function(a,b){ return (at[a]-2*likeN(a))-(at[b]-2*likeN(b)) || at[a]-at[b] }) }
+        RL.ids=ids }
       var chunk=RL.ids.slice(RL.pos,RL.pos+RL_N); RL.pos+=chunk.length; if(RL.pos>=RL.ids.length) RL.done=true;
       if(chunk.length){ var r=await DB.from("v_listings").select("*").in("id",chunk).eq("country_code",COUNTRY).eq("status","live"); if(r.error) throw r.error;
         var by={}; (r.data||[]).forEach(function(row){ var x=fromRow(escDeep(row)); by[String(x.id)]=x });
@@ -6643,7 +6680,11 @@ if(!window._rlBound){ window._rlBound=true;
     if(k==="home"){ VIEW="home"; scrollTo(0,0); render(); return }
     if(k==="retry"){ RL.err=false; RL.done=false; RL.ids=null; var bx=document.getElementById("rlBox"); if(bx) bx.innerHTML='<div class="rl-load"><i></i></div>'; rlDraw(false); return }
     var sec=b.closest(".rl"), id=sec&&sec.dataset.id, x=id&&RL.items.filter(function(l){ return String(l.id)===String(id) })[0]; if(!x) return;
-    if(k==="tap"){ if(RL.cur!==sec) rlActivate(+sec.dataset.rli); var vd=sec.querySelector("video"); if(!vd) return;
+    if(k==="tap"){ if(RL.cur!==sec) rlActivate(+sec.dataset.rli);
+      // two quick taps = a like (never takes one back); the second tap also undoes the first one's pause, so the video keeps playing
+      var now=Date.now(), dbl=likesOn()&&RL.tapEl===sec&&now-(RL.tapAt||0)<330; RL.tapEl=sec; RL.tapAt=dbl?0:now;
+      if(dbl){ if(USER){ var hb=document.createElement("i"); hb.className="rl-burst"; hb.innerHTML=RL_ICO.heart; sec.appendChild(hb); setTimeout(function(){ if(hb.parentNode) hb.parentNode.removeChild(hb) },750) } likeSet(x.id,true) }
+      var vd=sec.querySelector("video"); if(!vd) return;
       if(vd.paused){ sec.classList.add("wait"); sec.classList.remove("paused"); var pp=vd.play(); if(pp&&pp.catch) pp.catch(function(){ sec.classList.add("paused"); sec.classList.remove("wait") }) } else vd.pause(); return }
     if(k==="open") return rlOpen(x); if(k==="share") return rlShare(b,x); if(k==="save") return rlSave(b,x) });
   document.addEventListener("visibilitychange",function(){ if(!document.hidden) return; var vd=document.querySelector("#rlBox video"); if(vd&&!vd.paused) vd.pause() });
@@ -6678,6 +6719,17 @@ function rlCss(){ if(document.getElementById("rlCss")) return; var s=document.cr
   '.rl-b i{width:48px;height:48px;border-radius:50%;background:rgba(8,12,24,.5);border:1px solid rgba(255,255,255,.16);display:grid;place-items:center}',
   '.rl-b svg{width:22px;height:22px}',
   '.rl-b.on i{color:#FF6B6F}.rl-b.on svg{fill:currentColor}',
+  '.rl-b.sv.on i{color:#DDA94B}',
+  // the like, save and share are drawn the way the video apps draw them (owner 2026-12-29): a large bare icon, no circle behind it
+  '.rl-b.lk i,.rl-b.sv i,.rl-b[data-rl="share"] i{background:none;border:0;filter:drop-shadow(0 1px 5px rgba(0,0,0,.6))}',
+  '.rl-b.lk svg{width:38px;height:38px;fill:currentColor;stroke:none}.rl-b.sv svg{width:34px;height:34px;fill:currentColor;stroke:none}.rl-b[data-rl="share"] svg{width:32px;height:32px}',
+  '.rl-b.lk,.rl-b.sv,.rl-b[data-rl="share"]{gap:0;text-shadow:0 1px 4px rgba(0,0,0,.7)}',
+  '.rl-b.lk b{font-weight:700;font-size:13px}.rl-b.lk.pop i{animation:rlpop .35s}',
+  '@keyframes rlpop{40%{transform:scale(1.25)}}',
+  '.rl-burst{position:absolute;left:50%;top:44%;width:104px;height:104px;margin:-52px 0 0 -52px;z-index:4;color:#FF5C6C;pointer-events:none;animation:rlburst .75s ease-out forwards;filter:drop-shadow(0 4px 18px rgba(0,0,0,.5))}',
+  '.rl-burst svg{width:100%;height:100%;fill:currentColor}',
+  '@keyframes rlburst{0%{transform:scale(.4);opacity:0}22%{transform:scale(1.15);opacity:1}60%{transform:scale(1);opacity:1}100%{transform:scale(1.05);opacity:0}}',
+  '@media (prefers-reduced-motion:reduce){.rl-burst,.rl-b.lk.pop i{animation-duration:.01s}}',
   '.rl-b.wa i{width:54px;height:54px;background:#1FAF5A;border-color:transparent}.rl-b.wa svg{width:26px;height:26px}',
   '.rl-info{position:absolute;inset-inline:16px 78px;bottom:calc(var(--bn) + 24px);z-index:2;text-align:start}',
   '.rl-tags{display:flex;gap:7px;flex-wrap:wrap}',
@@ -6707,7 +6759,7 @@ function bottomNav(){
     '<a data-go="home"'+on(v==="home")+'>'+BN_ICO.home+'<span>'+t("home")+'</span></a>'+
     '<a data-go="search">'+BN_ICO.search+'<span>'+GX("bnSearch")+'</span></a>'+
     '<a data-go="post" class="bn-add"><i>'+BN_ICO.plus+'</i><span>'+GX("bnAdd")+'</span></a>'+
-    (reelsOn() ? '<a data-go="videos"'+on(v==="videos")+'>'+BN_ICO.video+'<span>'+GX("bnVideos")+'</span></a>' : '<a data-bn="saved" role="button" tabindex="0"'+on(v==="saved")+'>'+BN_ICO.heart+'<span>'+GX("bnSaved")+'</span></a>')+
+    (reelsOn() ? '<a data-go="videos"'+on(v==="videos")+'>'+BN_ICO.video+'<span>'+GX("bnVideos")+'</span></a>' : '<a data-bn="saved" role="button" tabindex="0"'+on(v==="saved")+'>'+BN_ICO.bmark+'<span>'+GX("bnSaved")+'</span></a>')+
     '<a data-bn="acct" role="button" tabindex="0"'+on(acc)+'>'+BN_ICO.user+(USER&&NOTIFS.unread?'<b class="bn-dot"></b>':'')+'<span>'+GX("bnAcct")+'</span></a>'+
    '</nav>' }
 function bnavGo(k){ if(k==="saved"){ LOADED.saved=false; SAVEDFULL=[]; VIEW="saved" } else VIEW="account"; scrollTo(0,0); render() }
@@ -6790,7 +6842,7 @@ async function rpc(fn,args){
 // (#chip) existed; the chip is gone, so nothing happened. One function now, called from the menu and from #out.
 function bkLogout(){
   if(DB&&USER&&USER.token){ try{ DB.rpc("bk_logout",{p_token:USER.token}).then(null,function(){}) }catch(e){} }
-  USER=null; clearSession(); NOTIFS={items:[],unread:0}; MYLIST=null; SAVEDFULL=[]; SAVED=[]; SEARCHES=[];
+  USER=null; clearSession(); NOTIFS={items:[],unread:0}; MYLIST=null; SAVEDFULL=[]; SAVED=[]; LIKED=[]; LIKE_GOT={}; SEARCHES=[];
   LOADED.mine=false; LOADED.saved=false; LOADED.msgs=false; LOADED.searches=false;
   if(_notifPollTimer){ clearInterval(_notifPollTimer); _notifPollTimer=null }
   VIEW="home"; scrollTo(0,0); render();
@@ -6798,7 +6850,7 @@ function bkLogout(){
 var _sessionExpiredShown=false;
 function sessionExpired(){
   if(_sessionExpiredShown) return; _sessionExpiredShown=true;   // several calls can fail in the same burst; handle it once
-  USER=null; clearSession(); NOTIFS={items:[],unread:0}; MYLIST=null; SAVEDFULL=[]; SAVED=[]; SEARCHES=[];
+  USER=null; clearSession(); NOTIFS={items:[],unread:0}; MYLIST=null; SAVEDFULL=[]; SAVED=[]; LIKED=[]; LIKE_GOT={}; SEARCHES=[];
   LOADED.mine=false; LOADED.saved=false; LOADED.msgs=false; LOADED.searches=false;
   if(_notifPollTimer){ clearInterval(_notifPollTimer); _notifPollTimer=null }
   AU.open=true; AU.mode="in"; AU.step=1;
@@ -6950,7 +7002,7 @@ async function storageUpload(path, file, opts){   // same {data,error} shape sup
 
 var MEMBER_FNS={bk_block_user:1,bk_my_blocks:1,bk_follow_user:1,bk_my_follows:1,bk_member_set_source:1,bk_member_channels:1,bk_member_consent:1,bk_agency_intake:1,bk_change_password:1,bk_change_phone:1,bk_edit:1,bk_heartbeat:1,bk_mark_notifications_read:1,bk_set_hide_phone:1,
   bk_me:1,bk_member_delete_message:1,bk_member_reply:1,bk_my_messages:1,bk_my_notifications:1,bk_my_listings:1,bk_own_delete:1,bk_delete_account:1,bk_my_rewards:1,bk_use_feature_credit:1,bk_set_account_type:1,
-  bk_own_status:1,bk_own_pause:1,bk_own_resume:1,bk_own_renew:1,bk_photo_add:1,bk_photo_del:1,bk_photo_order:1,bk_photo_set_poster:1,bk_own_phone_sync:1,bk_review_set:1,bk_save:1,bk_saved:1,bk_saved_full:1,
+  bk_own_status:1,bk_own_pause:1,bk_own_resume:1,bk_own_renew:1,bk_photo_add:1,bk_photo_del:1,bk_photo_order:1,bk_photo_set_poster:1,bk_own_phone_sync:1,bk_review_set:1,bk_save:1,bk_saved:1,bk_saved_full:1,bk_like:1,bk_likes:1,
   bk_search_del:1,bk_search_list:1,bk_search_save:1,bk_search_alerts_set:1,bk_own_confirm:1,bk_set_avatar:1,bk_set_bio:1,bk_set_currency:1,
   bk_update_profile:1,bk_feedback:1,bk_report:1,bk_contact:1,bk_log_view:1};
 
@@ -7424,7 +7476,7 @@ function card(x,i,isListView){
    (closed?'<div class="stamp'+(x.status==="rented"?" stamp-r":"")+'">'+(x.status==="rented"?t("st_rented"):t("st_sold"))+'</div>':'')+
    (cover ? '<img src="'+cover+'" alt="'+esc(typeName)+'" loading="lazy">' : (x.videos&&x.videos[0]&&x.videos[0].url) ? '<video class="vcover" muted playsinline preload="metadata" src="'+x.videos[0].url+'#t=0.5" data-logo-fallback="1"></video>' : '<div class="nophoto"><img src="/brand/logo-light-s.png" alt="بلكون" loading="lazy"></div>')+
    (badges?'<div class="bd">'+badges+'</div>':'')+
-   '<button type="button" class="cfav'+(saved?' on':'')+'" data-fav="'+x.id+'" aria-label="'+t("saveL")+'">'+I.heart+'</button>'+(closed?'':cmpBtn(x))+
+   '<button type="button" class="cfav'+(saved?' on':'')+'" data-fav="'+x.id+'" aria-label="'+t("saveL")+'">'+I.bmark+'</button>'+(closed?'':cmpBtn(x))+
    (photos.length>1?'<span class="cpc">'+I.cam+' <span class="ltr">'+photos.length+'</span></span>':'')+
   '</div>';
 
@@ -7922,7 +7974,8 @@ function l2Page(x,P){
   var bar='<div class="l2bar" id="l2Bar"><a class="l2rb" data-back="1" href="#" role="button" aria-label="'+esc(GX("navBack"))+'">'+galChev(rtlNow())+'</a>'+
     '<div class="l2bt"><b>'+priceBlock(x,1)+'</b><span>'+P.h1+'</span></div>'+
     '<button type="button" class="l2rb" id="l2Shr" aria-label="'+esc(t("shareL"))+'">'+RL_ICO.share+'</button>'+
-    (P.ownPanel?'':'<button type="button" class="l2rb'+(saved?' on':'')+'" id="l2Sav" aria-label="'+esc(t("saveL"))+'" aria-pressed="'+(saved?"true":"false")+'">'+RL_ICO.heart+'</button>')+'</div>';
+    (P.ownPanel||!likesOn()?'':'<button type="button" class="l2rb l2lk'+(isLiked(x.id)?' on':'')+(likeShown(x.id)?' n':'')+'" data-like="'+x.id+'" aria-label="'+esc(GX("likeL"))+'" aria-pressed="'+(isLiked(x.id)?"true":"false")+'">'+RL_ICO.heart+'<b class="ltr" data-lkt="s">'+likeTxt(x.id,1)+'</b></button>')+
+    (P.ownPanel?'':'<button type="button" class="l2rb l2sv'+(saved?' on':'')+'" id="l2Sav" aria-label="'+esc(t("saveL"))+'" aria-pressed="'+(saved?"true":"false")+'">'+RL_ICO.bmark+'</button>')+'</div>';
   var gal='<div class="l2gal'+(n?'':' none')+'">'+
     (n ? '<div class="l2strip" id="l2Strip" data-k="'+l2Key(x)+'">'+l2Slides(x)+'</div>'+
          (n>1?'<div class="l2cnt"><span class="ltr" id="l2Cnt">'+(gi+1)+' / '+n+'</span></div>':'')+
@@ -7983,6 +8036,10 @@ function l2Css(){ if(document.getElementById("l2Css")) return; var s=document.cr
   '.l2rb:active{transform:scale(.92)}',
   '.l2rb svg{width:22px;height:22px;display:block}',
   'html body .l2rb.on{color:#FF5C6C}.l2rb.on svg path{fill:currentColor}',
+  'html body .l2rb.l2sv.on{color:#DDA94B}',
+  '.l2rb.l2lk b{display:none;font-size:13px;font-weight:700;line-height:1}',
+  '.l2rb.l2lk.n{width:auto;min-width:42px;padding:0 13px;border-radius:21px;display:flex;align-items:center;gap:6px}.l2rb.l2lk.n b{display:block}',
+  '.l2rb.l2lk.pop svg{animation:rlpop .35s}@keyframes rlpop{40%{transform:scale(1.25)}}',
   '.l2bt{flex:1;min-width:0;display:flex;flex-direction:column;line-height:1.3;opacity:0;visibility:hidden;transition:opacity .2s}',
   '.l2bt b{color:var(--gold);font-size:15px;font-weight:700;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}',
   '.l2bt b .wasprice,.l2bt b .cutbadge{display:none}',
@@ -8226,8 +8283,10 @@ function listing(id){
        (x.tel?'<a class="lbtn line" id="callBtn" href="tel:'+x.tel.replace(/\s/g,"")+'">'+I.phone+t("callBtn")+'</a>'+phAfter(x,"callBtn"):'')+
        (telList(x,1).length?'<button class="lbtn wa" id="wab">'+I.wa+t("waMsg")+'</button>'+phAfter(x,"wab"):'')+
        '<button class="lbtn line" id="reqv">'+I.cal+t("reqVisit")+'</button>'+vidVisitBtn())+'</div>';
+ likeNeed(x.id);
  var lActs = ownPanel ? '' : '<div class="lacts">'+
-    '<button id="savl">'+I.heart+'<span>'+(SAVED.indexOf(String(x.id))>-1?t("savedL"):t("saveL"))+'</span></button>'+
+    (likesOn()?'<button type="button" class="likl'+(isLiked(x.id)?' on':'')+'" data-like="'+x.id+'" aria-pressed="'+(isLiked(x.id)?"true":"false")+'">'+I.heart+'<span data-lkt="l">'+likeTxt(x.id)+'</span></button>':'')+
+    '<button id="savl">'+I.bmark+'<span>'+(SAVED.indexOf(String(x.id))>-1?t("savedL"):t("saveL"))+'</span></button>'+
     '<button id="shr">'+I.share+'<span>'+t("shareL")+'</span></button>'+
     (x.status==="sold"||x.status==="rented"?'':cmpActBtn(x))+
     '<button id="rptOpen" class="danger">'+I.flag+'<span>'+t("reportListing")+'</span></button>'+
@@ -8283,7 +8342,7 @@ function ownerPanelHtml(x){
   return '<div class="ownp" id="ownPanel">'+
     '<div class="ownp-h"><b>'+GX("ownThis")+'</b><span class="st st-'+esc(s)+'">'+ownStLbl(s)+'</span>'+(expTxt?'<span class="ownp-exp">'+expTxt+'</span>':'')+'</div>'+
     (ownRenewDue(r)?'<button type="button" class="lbtn line ownp-renew" data-renew="'+x.id+'">'+OI.renew+GX("ownRenew")+'</button>':'')+
-    (statsOwnerOn()?'<div class="ownp-s"><span>'+OI.eye+'<b class="ltr">'+(+r.vw||+x.vw||0)+'</b> '+t("views")+'</span><span>♡ <b class="ltr">'+(+r.sv||+x.sv||0)+'</b> '+GX("ownSaves")+'</span></div>':'')+
+    (statsOwnerOn()?'<div class="ownp-s"><span>'+OI.eye+'<b class="ltr">'+(+r.vw||+x.vw||0)+'</b> '+t("views")+'</span><span>♡ <b class="ltr">'+(+r.sv||+x.sv||0)+'</b> '+GX("ownSaves")+'</span>'+(likesOn()?'<span>♥ <b class="ltr">'+likeN(x.id)+'</b> '+GX("ownLikes")+'</span>':'')+'</div>':'')+
     (closed?'':'<button class="lbtn navy" id="edt">'+OI.pen+t("editListing")+'</button>')+
     (act?'<div class="ownp-g">'+
       (s==="paused"?'<button type="button" class="lbtn line" data-resume="'+x.id+'">'+OI.play+GX("ownResume")+'</button>':'<button type="button" class="lbtn line" data-pause="'+x.id+'">'+OI.pause+GX("ownPause")+'</button>')+
@@ -8332,6 +8391,7 @@ var LICON=(function(){
     cam:w('<path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.2"/>',' width="13" height="13"'),
     search:w('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>',' width="34" height="34" stroke-width="1.4"'),
     share:w('<circle cx="18" cy="5" r="2.5"/><circle cx="6" cy="12" r="2.5"/><circle cx="18" cy="19" r="2.5"/><path d="M8.2 10.8l7.6-4.6M8.2 13.2l7.6 4.6"/>'),
+    bmark:w('<path d="M7 4h10a1 1 0 0 1 1 1v15l-6-3.8L6 20V5a1 1 0 0 1 1-1z"/>'),
     heart:w('<path d="M12 20.5s-7.5-4.6-7.5-10A4.3 4.3 0 0 1 12 7.6a4.3 4.3 0 0 1 7.5 2.9c0 5.4-7.5 10-7.5 10z"/>'),
     flag:w('<path d="M5 21V4h10l1 2h4v10h-9l-1-2H5"/>'),
     ban:w('<circle cx="12" cy="12" r="8.5"/><path d="M6 6l12 12"/>'),
@@ -9005,6 +9065,7 @@ function syncAdminTodo(){
 var SAVEDFULL=[];
 async function loadSaved(){
   if(!USER||!DB) return;
+  LIKE_GOT={};   // the member's own likes are read again with the next listing drawn
   try{ var r=await DB.rpc("bk_saved_full",{p_user:USER.id});
        if(r&&r.data) SAVEDFULL=r.data.map(fromRow) }catch(e){}
   try{ var s=await DB.rpc("bk_saved",{p_user:USER.id});
@@ -9386,6 +9447,7 @@ function mine(){
       '<div class="mineBar">'+
        '<span class="mbHead"><span class="st st-'+(x.status||"live")+'">'+ownStLbl(x.status)+'</span>'+
        (statsOwnerOn()?'<span class="mstat"><span class="ltr">'+(+x.vw||0)+'</span> '+t("views")+'</span>':'')+
+       (statsOwnerOn()&&likesOn()&&likeN(x.id)>0?'<span class="mstat"><span class="ltr">'+likeN(x.id)+'</span> '+GX("ownLikes")+'</span>':'')+
        ((x.status==="live"||x.status==="paused")&&ownDaysLeft(x)!==null?'<span class="mstat">'+(x.status==="paused"?GX("ownExpPaused"):GX("ownExpIn")).replace("{n}",'<span class="ltr">'+ownDaysLeft(x)+'</span>')+'</span>':'')+'</span>'+
        (ownRenewDue(x)?'<button class="ab rwuse mb-wide" data-renew="'+x.id+'">'+GX("ownRenew")+'</button>':'')+
        (canUse&&(x.status||"live")==="live"&&String(rw.active_listing_id||"")!==String(x.id)?'<button class="ab rwuse" data-rwuse="'+x.id+'">★ '+GX("rwUseBtn").replace("{h}",rw.hours)+'</button>':'')+
@@ -15264,6 +15326,7 @@ async function loadMyListings(){
   try{
     var r = await rpc("bk_my_listings",{});
     var mapped = (r||[]).map(fromRow);
+    await likeFetch(mapped.map(function(m){ return m.id }));
     if(mapped.length){
       try{
         var ids = mapped.map(function(x){return x.id});
@@ -18570,6 +18633,9 @@ if(GX_T.furnField){ GX_T.furnField.en=GX_T.furnField.en||"Furnishing"; GX_T.furn
 Object.assign(FR_GX, {"hpSwitch":"Masquer mon numéro aux visiteurs","hpSwitchHint":"Votre numéro n'apparaîtra ni sur vos annonces, ni sur la page de votre agence, ni dans ce que publie le bot. Les personnes intéressées vous joignent via « Demande de visite » ou « Écrire à l'annonceur » ; leurs demandes arrivent dans les alertes de votre compte, sur Telegram et sur WhatsApp depuis le numéro de Balkoun. S'applique à toutes vos annonces à la fois.","hpOnOk":"C'est fait ✓ votre numéro est désormais masqué sur toutes vos annonces","hpOffOk":"C'est fait ✓ votre numéro est de nouveau visible","hpNote":"L'annonceur préfère être contacté via le site. Envoyez une demande de visite ou un message : il le reçoit immédiatement.","hpMessage":"Écrire à l'annonceur","hpMessageAg":"Écrire à l'agence","hpFormVisit":"Laissez votre nom, votre numéro et un créneau qui vous convient ; la demande est transmise directement à l'annonceur.","hpFormMsg":"Rédigez votre message et laissez votre numéro pour que l'annonceur puisse vous répondre.","hpYourPhone":"Votre numéro (pour la réponse)","hpMsgL":"Message","hpVisitDefault":"Bonjour, je souhaiterais visiter ce bien. Le créneau qui me convient : ","hpSentT":"Votre demande a été transmise à l'annonceur ✓","hpSentP":"Il vous contactera au numéro que vous avez laissé.","hpPhoneOptional":"(facultatif pour les membres ; la réponse arrive dans « Mes messages »)","hpSentPMember":"La réponse de l'annonceur arrivera dans « Mes messages » et dans vos alertes, ainsi qu'à votre numéro si vous en avez laissé un.","inqFrom":"De","inqTo":"À","inqNoPhone":"sans numéro, répondez d'ici","inqAwaitYou":"En attente de votre réponse","inqGuestReply":"Visiteur sans compte : contactez-le à son numéro","bioLimitHint":"Jusqu'à {n} caractères ; les paragraphes sont conservés.","photoMaxHint":"jusqu'à {n} photos","photoMaxHit":"La limite est de {n} photos par annonce ; seules les premières ont été retenues.","hpNeedName":"Saisissez votre nom","hpNeedPhone":"Saisissez un numéro valide","hpLimit":"Vous avez envoyé suffisamment de demandes pour cette annonce aujourd'hui. Attendez la réponse de l'annonceur.","origPriceL":"Prix tel qu'annoncé :","rsOpenListing":"Voir l'annonce","rsAvgH":"Prix moyen au m² dans ces quartiers","wWaHi":"Bonjour, au sujet de votre demande sur Balkoun : ","f_wTypesHint":"Choisissez un ou plusieurs types (facultatif)","agJustCreated":"La page de votre agence « {n} » a été créée lors de votre inscription ✅ Le reste est facultatif : quartiers, spécialités, description et logo, pour que la page apparaisse complète dans l'annuaire.","cToday":"aujourd'hui","shareL":"Ouvert à un partenariat","shareBadge":"Partenariat","shareOnly":"Partenariat uniquement","mapPinsN":"{n} annonces sur la carte","arxStatsNoN":"{g} gouvernorats · {a} quartiers","agAreaSearch":"Rechercher un quartier… (Entrée sélectionne le résultat unique)","legalUpdated":"Dernière mise à jour :","legalNotBroker":"Balkoun se contente d'afficher des annonces immobilières : ce n'est pas un intermédiaire, il ne négocie pas, ne perçoit aucune commission et n'est partie à aucun contrat. La transaction ainsi que la vérification des documents et de la propriété relèvent de la responsabilité des parties ; le recours à un avocat est recommandé.","legalLawyer":"Cette page explique le fonctionnement de la plateforme et ne constitue pas un avis juridique. Pour vérifier la propriété d'un bien ou conclure un contrat, consultez un avocat ou un notaire.","auLegalLinks":"et j'accepte les {terms} et la {privacy}.","qfTitle":"Remplir l'annonce à partir d'un message WhatsApp","qfHint":"Collez le texte de l'annonce tel que vous l'avez reçu (type, quartier, surface, pièces, titre de propriété, prix…) et les champs se remplissent automatiquement. Vérifiez-les, ajoutez les photos et publiez.","qfPH":"Exemple : appartement à vendre à Mezzeh, 150 m², 3 chambres et salon, 3e étage, titre vert, 85 000 USD…","qfBtn":"Remplir les champs","qfBusy":"Lecture en cours…","qfDone":"Champs remplis ✓ Vérifiez-les avant de publier.","qfMissing":"Rempli, mais le message ne précise pas :","qfFail":"Lecture impossible pour le moment. Remplissez les champs manuellement.","qfNoKey":"La lecture automatique n'est pas encore activée.","sessionExpired":"Votre session a expiré. Veuillez vous reconnecter.","qfLogin":"Connectez-vous d'abord.","qfLimit":"Limite quotidienne de lecture automatique atteinte.","qfShort":"Collez d'abord le texte de l'annonce.","qfShared":"Le message partagé depuis votre téléphone est bien arrivé.","aiTitle":"Publier par message","aiHint":"Envoyez les détails et les photos du bien en un ou plusieurs messages, puis écrivez « terminé ». Vous recevez un récapitulatif : envoyez 1 pour le publier au nom de votre agence.","aiOff":"L'équipe active ce service pour les agences validées. Contactez-nous pour l'activer pour la vôtre.","aiTgBtn":"Associer Telegram","aiCode":"ou envoyez au bot : /start","aiPaired":"Associé","aiWa":"Envoyez au {n} depuis le numéro WhatsApp enregistré chez nous.","aiTrusted":"Agence de confiance : vos annonces sont publiées sans vérification préalable.","aiPending":"Vos annonces apparaissent après vérification par l'équipe.","aiStep1":"D'abord les photos, puis un seul texte avec : type, gouvernorat et quartier, surface, pièces, étage, titre de propriété, prix.","aiStep2":"Écrivez « terminé » (ou attendez une minute et demie).","aiStep3":"Vous recevez un récapitulatif : 1 pour publier, 2 pour annuler, ou envoyez une correction.","wAllAreas":"Tous les quartiers du gouvernorat","wPickGov":"Choisissez un gouvernorat","wNeedGov":"Choisissez le gouvernorat dans lequel vous cherchez.","wShare":"Partager cette demande","autoDescTail":"Pour plus de détails, contactez directement l'annonceur via Balkoun.","edLocH":"Emplacement","edLocHint":"Corrigez le gouvernorat ou le quartier s'il manque ou s'il est erroné ; c'est par quartier que les gens effectuent leurs recherches.","edLandmarkPH":"ex. près du rond-point principal","ik_f_landmark":"Point de repère","accChannels":"Alertes et canaux","accChP":"Choisissez où vous recevez les nouvelles annonces et offres de Balkoun. Associer Telegram vous permet aussi d'envoyer vos annonces au bot par simple texte.","accChTg":"Telegram","accChTgOn":"Associé — vous recevez les alertes et pouvez envoyer des annonces au bot.","accChTgOff":"Pas encore associé. Une seule touche ouvre le bot et associe votre compte.","accChLinked":"Associé","accChTgBtn":"Activer les alertes Telegram","accChTgNudgeP":"Une seule touche associe Telegram à votre compte — vous recevez les nouvelles annonces et pouvez publier une annonce auprès du bot par simple texte.","accChWa":"Alertes WhatsApp","accChWaP":"Nouvelles annonces et offres sur votre numéro enregistré.","accChTgN":"Alertes Telegram","accChTgNP":"Nouvelles annonces et offres sur Telegram.","accChEmail":"Alertes e-mail","accChEmailP":"Nouvelles annonces et offres par e-mail.","accChNoEmail":"Ajoutez d'abord une adresse e-mail dans vos informations.","auConsentL":"Envoyez-moi les nouvelles annonces et offres par WhatsApp et par e-mail (désactivable à tout moment depuis votre compte)","vTitle":"Confirmez votre numéro","vContinue":"Continuer","vWhy":"Nous confirmons que le numéro vous appartient via Telegram ou WhatsApp, sans SMS.","vChooseP":"Choisissez le moyen le plus simple pour confirmer que ce numéro est le vôtre :","vChooseReset":"Avant de changer le mot de passe, nous confirmons que le numéro est bien le vôtre :","vTelegram":"Telegram","vTelegramP":"Un code à 6 chiffres arrive dans Telegram ; saisissez-le ici","vEmail":"E-mail","vEmailP":"Un code à 6 chiffres arrive dans votre boîte de réception ; saisissez-le ici","auEmailOptL":"E-mail (facultatif)","vOpenTg":"Ouvrir Telegram","vOther":"Autre méthode","vCode":"Votre code","vWa1":"Ouvrez WhatsApp et envoyez ce code au numéro de Balkoun.","vWa2":"Appuyez ensuite sur « J'ai envoyé le code » ; votre compte est créé immédiatement et confirmé dès réception de votre message.","vWa2Reset":"Appuyez ensuite sur « J'ai envoyé le code » et attendez notre confirmation sur cette page.","vWaMsg":"Code de vérification Balkoun : {c}","vSent":"J'ai envoyé le code","vWaResetWait":"Demande reçue ; en attente de l'équipe…","vWaWaitP":"Nous confirmons généralement pendant les heures ouvrables. Gardez cette page ouverte ou revenez plus tard avec le même numéro via « Mot de passe oublié ».","vVerifiedNow":"Votre numéro est confirmé. Choisissez un nouveau mot de passe.","vExpired":"La demande de vérification a expiré. Recommencez.","vRejected":"La vérification n'a pas été acceptée. Contactez-nous si le numéro vous appartient.","vThrottled":"Trop de tentatives. Patientez un peu, puis réessayez.","vOff":"Les inscriptions sont suspendues pour le moment.","vBlocked":"Ce compte est suspendu.","vPendingNote":"Vous pouvez dès maintenant parcourir et enregistrer des annonces. La publication s'ouvre dès que nous avons confirmé votre message WhatsApp.","vPendingT":"Votre numéro est en attente de confirmation","vPendingP":"Nous confirmons votre compte dès réception de votre message WhatsApp. Vous pouvez aussi confirmer votre numéro tout de suite sur Telegram, grâce à un code envoyé directement.","vPendingBtn":"Confirmer sur Telegram maintenant","vPendingRefresh":"Actualiser le statut","vWaCode":"Code par WhatsApp","vWaCodeP":"Un code à 6 chiffres arrive sur WhatsApp ; saisissez-le ici","vSending":"Envoi du code sur WhatsApp…","vSendingEmail":"Envoi du code à votre adresse e-mail…","vEnterCode":"Saisissez le code reçu sur WhatsApp","vEnterCodeEmail":"Saisissez le code reçu par e-mail","vEnterCodeTg":"Saisissez le code reçu sur Telegram","vResend":"Rien reçu ? Renvoyer","vWrong":"Code incorrect, réessayez.","vWaCodeOff":"L'envoi du code par WhatsApp n'est pas disponible pour ce numéro. Choisissez une autre méthode.","vWait":"Patientez un instant avant de renvoyer.","vSendLimit":"Limite d'envoi atteinte. Choisissez une autre méthode ou recommencez plus tard.","vSendFailed":"Impossible d'envoyer le code pour le moment. Choisissez une autre méthode.","accMemberNo":"Numéro de membre","qfTeaserT":"Publiez votre annonce par un message WhatsApp ou Telegram","qfTeaserP":"Saisissez les détails et joignez les photos dans la conversation — Balkoun publie l'annonce pour vous.","qfTeaserBtn":"Comment ?","pmNav":"Publier par message","pmTitle":"Publiez votre annonce par message","pmLead":"Aucun formulaire à remplir : envoyez les détails et les photos de votre bien dans une conversation WhatsApp ou Telegram, et Balkoun le publie pour vous.","pmS1T":"Rédigez les détails et joignez des photos","pmS1P":"Type de bien, vente ou location, gouvernorat et quartier, surface, prix, titre de propriété. Les photos sont facultatives, mais les annonces avec photos sont beaucoup plus consultées.","pmS2T":"Balkoun vous répond immédiatement","pmS2P":"Il comprend votre message, vous demande ce qui manque, puis vous montre un récapitulatif de l'annonce.","pmS3T":"Répondez « oui » et elle est publiée","pmS3P":"L'annonce parvient à Balkoun et apparaît sur le site après une vérification rapide.","pmWa":"Sur WhatsApp","pmWaP":"Le numéro officiel de Balkoun","pmTg":"Sur Telegram","pmTgP":"Le bot Balkoun","pmGuestT":"Il vous faut un compte Balkoun (une minute)","pmGuestP":"Inscrivez-vous avec votre numéro de téléphone ; Balkoun vous reconnaît ensuite automatiquement lorsque vous lui écrivez.","pmGuestBtn":"Créer un compte","pmVerifyT":"Confirmez d'abord votre numéro","pmVerifyP":"Balkoun reconnaît vos messages grâce à votre numéro vérifié — terminez sa confirmation depuis votre compte.","pmReadyP":"Votre compte est prêt ✓ Envoyez dès maintenant depuis votre numéro WhatsApp enregistré, ou associez Telegram depuis votre compte :","pmAgencyP":"Agences : même procédure — vos annonces sont publiées au nom de l'agence.","pmFormLink":"Formulaire classique","pmCopy":"Copier","pmCopied":"Copié ✓","pmWaHow":"Sur ordinateur : le bouton ouvre WhatsApp Web ; vous pouvez aussi enregistrer le numéro sur votre téléphone et lui écrire depuis WhatsApp.","pmTgHow":"Sur ordinateur : le bouton ouvre Telegram ; vous pouvez aussi rechercher le nom du bot dans Telegram sur votre téléphone et appuyer sur Démarrer.","pmFormQ":"Vous préférez remplir l'annonce vous-même ?","pmCardT":"Ou envoyez-la par message","pmCardP":"WhatsApp ou Telegram — envoyez les détails et les photos, Balkoun publie l'annonce pour vous.","pmCardBtn":"Comment ?","qfMenuT":"Publier à partir d'un texte","qfMenuP":"Collez la description, nous remplissons le formulaire","aiSearchBadge":"Demander à l'IA","aiSearchThinking":"Analyse de votre recherche…","aiSearchNoMatch":"Cela ne ressemble pas à une recherche immobilière. Essayez par exemple : appartement 3 chambres à Mazzeh à moins de 80 000 $","aiSearchPH":"Trouvez la maison de vos rêves grâce à l'IA","aiSearchPHm":"Décrivez la maison de vos rêves","aiSearchEx1":"ex. appartement 3 chambres à Mazzeh à moins de 80 000 $","aiSearchEx2":"ex. villa à vendre à Lattaquié en bord de mer","aiSearchEx3":"ex. local commercial à louer à Alep","aiSearchGo":"Rechercher","aiSearchShort":"Saisissez d'abord ce que vous cherchez","aiSearchLimit":"Vous avez atteint la limite quotidienne de recherches par IA — essayez la recherche classique","aiSearchFail":"Impossible de comprendre cette recherche — essayez la recherche classique","aiUnderstoodLabel":"Nous avons compris :","rwMyT":"Mise en avant gratuite sur la page d'accueil","rwMyHave":"Vous disposez de {n} mise(s) en avant gratuite(s)","rwMyNext":"Encore {n} annonces en ligne avant la prochaine mise en avant","rwMyRule":"Toutes les {e} annonces en ligne = une annonce sur la page d'accueil pendant {h} heures, gratuitement.","rwMyUntil":"L'offre est valable pour votre compte jusqu'au {d}","rwMySaved":"La période de l'offre est terminée ; votre crédit est conservé et utilisable quand vous le souhaitez.","rwMyActive":"Votre annonce est mise en avant sur la page d'accueil jusqu'à {t}","rwUseBtn":"Mettre en avant sur l'accueil pendant {h} h","rwUseQ":"Utiliser maintenant une mise en avant gratuite pour cette annonce ? Elle commence immédiatement et dure {h} heures.","rwUsed":"C'est fait ✅ Votre annonce est maintenant sur la page d'accueil.","delWhy":"Pourquoi supprimez-vous cette annonce ?","delNotePH":"Autre chose à ajouter ? (facultatif)","delGo":"Supprimer l'annonce","cSoonH":"Balkoun — l'immobilier pour le monde arabe","cSoonP":"Déjà disponible : {list}. Bientôt : {c}. Vous pouvez dès maintenant parcourir les pays disponibles ; votre pays ouvrira prochainement.","mapApprox":"Emplacement approximatif dans le quartier","videoFull":"Plein écran","qfm_deal":"vente ou location","qfm_property_type":"type de bien","qfm_governorate":"gouvernorat","qfm_area":"quartier","qfm_tabu":"titre de propriété","qfm_price":"prix","qfm_area_m2":"surface","rwErr_nocredit":"Aucun crédit de mise en avant disponible.","rwErr_active":"Vous avez déjà une mise en avant en cours ; attendez qu'elle se termine.","rwErr_notlive":"Seule une annonce en ligne peut être mise en avant.","rwErr_already":"Cette annonce est déjà mise en avant.","rwErr_off":"La récompense est actuellement désactivée.","rwErr_full":"Les emplacements de la page d'accueil sont complets pour le moment ; votre crédit est conservé, réessayez plus tard.","delR_sold_here":"Vendu / loué via Balkoun","delR_sold_else":"Vendu / loué par un autre moyen","delR_changed":"Je ne vends ou ne loue plus","delR_repost":"Je la republie avec d'autres détails","delR_wrong":"Les informations étaient erronées","delR_noresp":"Pas assez de demandes","delR_other":"Autre raison","vWhatsapp":"WhatsApp","vWhatsappP":"Envoyez un code au WhatsApp de Balkoun ; votre compte est confirmé dès sa réception","vWhatsappResetP":"Envoyez un code au WhatsApp de Balkoun, puis choisissez le mot de passe après notre confirmation","aiSearchBusy":"Un instant…","shareHint":"Avec un entrepreneur pour construire, ou un partenaire pour la propriété ou l'investissement. Précisez les détails dans la description."});   // visitor texts in French (2026-10-17, for Lebanon)
 Object.keys(FR_GX).forEach(function(k){ if(GX_T[k]) GX_T[k].fr=FR_GX[k] });
 Object.assign(GX_T,{ bnVideos:{ar:"فيديو",en:"Videos",de:"Videos",fr:"Vidéos"}, rlMore:{ar:"تفاصيل الإعلان",en:"Listing details",de:"Zur Anzeige",fr:"Voir l’annonce"},
+  likeL:{ar:"إعجاب",en:"Like",de:"Gefällt mir",fr:"J’aime"}, likedL:{ar:"أعجبني",en:"Liked",de:"Gefällt mir",fr:"Aimé"}, ownLikes:{ar:"إعجاب",en:"likes",de:"Likes",fr:"j’aime"},
+  dsLikes:{ar:"الإعجابات (القلب على الإعلانات والفيديو)",en:"Likes (the heart on listings and videos)",de:"Likes (Herz bei Anzeigen und Videos)",fr:"J’aime (le cœur sur les annonces et vidéos)"},
+  dsLikesMin:{ar:"أقل عدد إعجابات يظهر للزوار",en:"Smallest like count shown to visitors",de:"Kleinste Like-Zahl, die Besucher sehen",fr:"Plus petit nombre de j’aime affiché"},
   rlSave:{ar:"حفظ",en:"Save",de:"Merken",fr:"Garder"}, rlShare:{ar:"مشاركة",en:"Share",de:"Teilen",fr:"Partager"}, rlSound:{ar:"الصوت",en:"Sound",de:"Ton",fr:"Son"},
   rlEmpty:{ar:"لا توجد فيديوهات هنا بعد",en:"No videos here yet",de:"Noch keine Videos",fr:"Pas encore de vidéos"}, rlErr:{ar:"تعذّر تحميل الفيديوهات",en:"The videos could not be loaded",de:"Videos konnten nicht geladen werden",fr:"Impossible de charger les vidéos"},
   rlRetry:{ar:"حاول مجدداً",en:"Try again",de:"Erneut versuchen",fr:"Réessayer"},

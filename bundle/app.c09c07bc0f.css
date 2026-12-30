@@ -1198,7 +1198,7 @@ footer{font-size:14px}
 .cbg.gold{background:var(--gold);color:#1A1206}.cbg.ok{background:var(--ok);color:#fff}
 .cfav{position:absolute;top:10px;inset-inline-end:10px;z-index:3;width:34px;height:34px;border-radius:50%;border:none;background:rgba(255,255,255,.92);color:var(--navy);display:grid;place-items:center;cursor:pointer;transition:transform .2s,background .2s}
 .cfav:hover{background:#fff;transform:scale(1.06)}
-.cfav.on{color:#D9463A}.cfav.on svg{fill:#D9463A}
+.cfav.on{color:#C8912A}.cfav.on svg{fill:#C8912A}
 .cfav.pop{animation:favpop .4s}
 @keyframes favpop{0%{transform:scale(1)}40%{transform:scale(1.3)}100%{transform:scale(1)}}
 .cpc{position:absolute;bottom:10px;inset-inline-end:10px;z-index:2;display:flex;align-items:center;gap:4px;background:rgba(9,14,26,.55);color:#fff;font-size:11.5px;font-weight:600;padding:3px 8px;border-radius:999px;backdrop-filter:blur(4px)}
@@ -1357,6 +1357,8 @@ footer{font-size:14px}
 .lacts button svg{color:var(--gold-dk,#8A6522)}
 .lacts button:hover{background:var(--navy-w)}
 .lacts button.danger,.lacts button.danger svg{color:var(--danger)}
+.lacts button.likl.on svg{color:#E5484D;fill:#E5484D}.lacts button.likl.pop svg{animation:likpop .35s}
+@keyframes likpop{40%{transform:scale(1.25)}}
 .lown{margin-top:10px;padding-top:10px;border-top:1px dashed var(--line)}
 /* 2026-12-02 owner panel (own listing) + paused banner + my-ads pause */
 .lcontact.ownwrap{display:block}
