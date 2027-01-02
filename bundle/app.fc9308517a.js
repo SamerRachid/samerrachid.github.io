@@ -1286,9 +1286,9 @@ function rlLoad(){ if(RL.busy) return RL.busy; if(RL.done||!DB) return Promise.r
   RL.busy=(async function(){
     try{
       if(!RL.ids||RL.cc!==COUNTRY){ RL.cc=COUNTRY; RL.items=[]; RL.pos=0; RL.vids={};
-        var ph=await DB.from("listing_photos").select("listing_id,url,thumb_url,sort_order,created_at").eq("kind","video").order("created_at",{ascending:false}).limit(1000);
+        var ph=await DB.from("listing_photos").select("listing_id,url,light_url,thumb_url,sort_order,created_at").eq("kind","video").order("created_at",{ascending:false}).limit(1000);
         if(ph.error) throw ph.error; var ids=[];
-        (ph.data||[]).forEach(function(p){ var id=p.listing_id, o={url:esc(safeUrl(p.url)),poster:p.thumb_url?esc(safeUrl(p.thumb_url)):"",so:+p.sort_order||0}; if(!o.url) return; if(!RL.vids[id]){ RL.vids[id]=[o]; ids.push(id) } else RL.vids[id].push(o) });
+        (ph.data||[]).forEach(function(p){ var id=p.listing_id, o=vMk(p); o.so=+p.sort_order||0; if(!o.url) return; if(!RL.vids[id]){ RL.vids[id]=[o]; ids.push(id) } else RL.vids[id].push(o) });
         ids.forEach(function(id){ RL.vids[id].sort(function(a,b){ return a.so-b.so }) });
         // likes: the numbers on the hearts, and a lift in the order (newest first still, each like moves a listing two places up)
         if(await likeFetch(ids)){ var at={}; ids.forEach(function(id,i){ at[id]=i }); ids=ids.slice().sort(function(a,b){ return (at[a]-2*likeN(a))-(at[b]-2*likeN(b)) || at[a]-at[b] }) }
@@ -1313,17 +1313,24 @@ async function rlDraw(keep){ var tok=++RL.tok;
 function rlWatch(){ var box=document.getElementById("rlBox"); if(RL.io){ RL.io.disconnect(); RL.io=null } if(!box||!("IntersectionObserver" in window)) return;
   RL.io=new IntersectionObserver(function(es){ es.forEach(function(e){ if(e.isIntersecting&&e.intersectionRatio>=0.6) rlActivate(+e.target.dataset.rli) }) },{root:box,threshold:[0.6]});
   [].forEach.call(box.children,function(c){ RL.io.observe(c) }) }
+// a video may have a smaller (360) copy beside the original (listing_photos.light_url): the players open the copy, and if it will not open the original takes its place
+function vMk(p){ var u=esc(safeUrl(p.url)), l=p.light_url?esc(safeUrl(p.light_url)):""; return {url:u, play:l||u, poster:p.thumb_url?esc(safeUrl(p.thumb_url)):""} }
+function vSrc(v){ return (v&&(v.play||v.url))||"" }
+function vOrig(v){ return (v&&v.play&&v.play!==v.url) ? ' data-vorig="'+v.url+'"' : "" }
+document.addEventListener("error",function(e){ var v=e.target; if(!v||v.tagName!=="VIDEO") return; var o=v.getAttribute("data-vorig"); if(!o) return; v.removeAttribute("data-vorig");
+  var tail=(v.getAttribute("src")||"").indexOf("#t=")>-1?"#t=0.5":"", was=v.autoplay||!v.paused||v.classList.contains("rl-vid"); v._vback=1; v.src=o+tail; try{ v.load() }catch(x){}
+  if(was){ var p=v.play(); if(p&&p.catch) p.catch(function(){}) } },true);
 function rlAuto(){ return SXb("reels_autoplay",true) && !(navigator.connection&&navigator.connection.saveData) }
 // only the listing on screen holds a <video>: the one left behind gives its connection and memory back
 function rlActivate(i){ var box=document.getElementById("rlBox"), el=box&&box.children[i]; if(!el||!el.classList.contains("rl")) return;
   if(RL.cur===el) return; rlStop(); RL.cur=el; RL.i=i; rlBg(el); rlBg(el.nextElementSibling);
   var x=RL.shown[i], v=x&&x.videos&&x.videos[0]; if(!v||!v.url) return;
   var vd=document.createElement("video"); vd.className="rl-vid"; vd.setAttribute("playsinline",""); vd.setAttribute("webkit-playsinline",""); vd.loop=true; vd.muted=RL.muted; vd.preload=rlAuto()?"auto":"none";
-  if(v.poster) vd.poster=unesc(v.poster); vd.src=unesc(v.url);
+  if(v.poster) vd.poster=unesc(v.poster); vd.src=unesc(vSrc(v)); if(vSrc(v)!==v.url) vd.setAttribute("data-vorig",unesc(v.url));
   var bar=el.querySelector(".rl-prog i");
   vd.addEventListener("timeupdate",function(){ if(vd.duration&&bar) bar.style.width=(vd.currentTime/vd.duration*100)+"%" });
   vd.addEventListener("playing",function(){ el.classList.remove("paused","wait") }); vd.addEventListener("pause",function(){ el.classList.add("paused"); el.classList.remove("wait") });
-  vd.addEventListener("waiting",function(){ el.classList.add("wait") }); vd.addEventListener("error",function(){ el.classList.add("paused"); el.classList.remove("wait") });
+  vd.addEventListener("waiting",function(){ el.classList.add("wait") }); vd.addEventListener("error",function(){ if(vd._vback){ vd._vback=0; return } el.classList.add("paused"); el.classList.remove("wait") });
   el.querySelector(".rl-media").appendChild(vd);
   if(rlAuto()){ el.classList.add("wait"); var p=vd.play(); if(p&&p.catch) p.catch(function(){ el.classList.add("paused"); el.classList.remove("wait") }) } else el.classList.add("paused");
   if(i>=RL.shown.length-4 && !RL.done) rlAppend() }
@@ -2153,7 +2160,7 @@ function card(x,i,isListView){
  var badges = (showFeatBadge?'<span class="cbg gold">'+featBadgeText+'</span>':'')+(isNew?'<span class="cbg ok">'+t("newBadge")+'</span>':'')+(isShare(x)?'<span class="cbg share">'+GX("shareBadge")+'</span>':'')+(x.videos&&x.videos.length?'<span class="cbg vid">▶ '+GX("videoBadge")+'</span>':'');
  var photo = '<div class="ph">'+
    (closed?'<div class="stamp'+(x.status==="rented"?" stamp-r":"")+'">'+(x.status==="rented"?t("st_rented"):t("st_sold"))+'</div>':'')+
-   (cover ? '<img src="'+cover+'" alt="'+esc(typeName)+'" loading="lazy">' : (x.videos&&x.videos[0]&&x.videos[0].url) ? '<video class="vcover" muted playsinline preload="metadata" src="'+x.videos[0].url+'#t=0.5" data-logo-fallback="1"></video>' : '<div class="nophoto"><img src="/brand/logo-light-s.png" alt="بلكون" loading="lazy"></div>')+
+   (cover ? '<img src="'+cover+'" alt="'+esc(typeName)+'" loading="lazy">' : (x.videos&&x.videos[0]&&x.videos[0].url) ? '<video class="vcover" muted playsinline preload="metadata" src="'+vSrc(x.videos[0])+'#t=0.5"'+vOrig(x.videos[0])+' data-logo-fallback="1"></video>' : '<div class="nophoto"><img src="/brand/logo-light-s.png" alt="بلكون" loading="lazy"></div>')+
    (badges?'<div class="bd">'+badges+'</div>':'')+
    '<button type="button" class="cfav'+(saved?' on':'')+'" data-fav="'+x.id+'" aria-label="'+t("saveL")+'">'+I.bmark+'</button>'+(closed?'':cmpBtn(x))+
    (photos.length>1?'<span class="cpc">'+I.cam+' <span class="ltr">'+photos.length+'</span></span>':'')+
@@ -2844,7 +2851,7 @@ function listing(id){
  var gal='<div class="'+galCls+'">'+
   (n
     ? '<figure class="lg-main'+(onVid?' onvid':'')+'" style="--bg:url(&quot;'+(onVid?(VCUR.poster||""):curImg)+'&quot;)">'+
-      (onVid ? '<video class="main" id="gvideo" controls playsinline preload="metadata"'+wmVideoAttrs()+(VCUR.poster?' poster="'+VCUR.poster+'"':'')+' src="'+VCUR.url+'"></video>'+wmOverlayHtml()+'<button type="button" class="lg-enlarge" id="gVidFull" title="'+esc(GX("videoFull"))+'" aria-label="'+esc(GX("videoFull"))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>'
+      (onVid ? '<video class="main" id="gvideo" controls playsinline preload="metadata"'+wmVideoAttrs()+(VCUR.poster?' poster="'+VCUR.poster+'"':'')+' src="'+vSrc(VCUR)+'"'+vOrig(VCUR)+'></video>'+wmOverlayHtml()+'<button type="button" class="lg-enlarge" id="gVidFull" title="'+esc(GX("videoFull"))+'" aria-label="'+esc(GX("videoFull"))+'"><svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3H3v5M16 3h5v5M8 21H3v-5M16 21h5v-5"/></svg></button>'
              : (curImg ? '<img class="main" id="gmain" src="'+curImg+'" alt="'+esc(typeName)+'">' : '<div class="nophoto lg-none"><img src="/brand/logo-light-s.png" alt="بلكون"></div>'))+
       (n>1 ? '<button class="gnav" id="gPrev" aria-label="'+esc(GX("galPrev"))+'" style="'+(rtlNow()?"right":"left")+':12px">'+galChev(rtlNow())+'</button><button class="gnav" id="gNext" aria-label="'+esc(GX("galNext"))+'" style="'+(rtlNow()?"left":"right")+':12px">'+galChev(!rtlNow())+'</button>' : '')+
       '<div class="gcount"><span class="ltr">'+(GI+1)+' / '+n+'</span></div>'+
@@ -2864,7 +2871,7 @@ function listing(id){
       : '')+
     '<img class="lb-img" id="lbImg" src="'+curImg+'" alt="">'+
    '</div>' : '';
- lb += (VLB_OPEN && VIDS.length) ? '<div class="vlb" id="vlb"><button type="button" class="lb-close" id="vlbClose" aria-label="close">×</button><div class="vlb-box"><video id="vlbVideo" controls autoplay playsinline'+wmVideoAttrs()+(VCUR.poster?' poster="'+VCUR.poster+'"':'')+' src="'+VCUR.url+'"></video>'+wmOverlayHtml()+'</div></div>' : '';
+ lb += (VLB_OPEN && VIDS.length) ? '<div class="vlb" id="vlb"><button type="button" class="lb-close" id="vlbClose" aria-label="close">×</button><div class="vlb-box"><video id="vlbVideo" controls autoplay playsinline'+wmVideoAttrs()+(VCUR.poster?' poster="'+VCUR.poster+'"':'')+' src="'+vSrc(VCUR)+'"'+vOrig(VCUR)+'></video>'+wmOverlayHtml()+'</div></div>' : '';
 
  /* ── title block ── */
  var tags='<div class="ltags"><span class="ltag deal">'+(isRent?t("forrent"):isShare(x)?GX("shareBadge"):t("forsale"))+'</span>'+
@@ -7306,9 +7313,10 @@ function qfSearchRead(raw, geo){
   // a link copied from the site or from a post: «…/listing/933-…» is that listing, «…/agency/13/» that office
   var lk=s.match(/\/listing\/(\d{1,7})(?![0-9])/i); if(lk){ f.intent="code"; f.id=+lk[1]; return f }
   var ak=s.match(/\/agency\/(\d{1,7})(?![0-9])/i); if(ak) return {intent:"agency_id", id:+ak[1]};
+  var bk=s.match(/(^|[^a-z0-9])bk ?-? ?(\d{1,6})(?![0-9])/i); if(bk){ f.intent="code"; f.id=+bk[2]; return f } /* «BK-1113» = the listing's own number, the code inside a listing's WhatsApp message; read before the two-letter country codes, «bk» is not a country (owner 2026-12-31) */
   var cm=s.match(/(^|[^a-z0-9])([a-z]{2}) ?-? ?(w)? ?-? ?(\d{4,6})(?![0-9])/i);
   if(cm){ f.intent="code"; f.ref=(cm[2]+(cm[3]||"")).toUpperCase()+cm[4]; if(cm[3]) f.wanted=true; return f }
-  var bk=s.match(/^\s*bk ?-? ?(\d{1,6})\s*$/i); if(bk){ f.intent="code"; f.id=+bk[1]; return f }
+  /* the «BK-…» rule moved above the country codes */
   var dm=s.match(/^(?:(?:اعلان|إعلان|الاعلان|الإعلان|رقم|كود|ref|code|#)\s*)*(\d{4,6})$/i);
   if(dm){ f.intent="code"; f.digits=dm[1]; return f }
   // the number inside a sentence: «بدي شوف الإعلان 10896», «اعلان رقم 10896 لو سمحت», «listing 10896»
@@ -9813,9 +9821,9 @@ function srvPin(a){ return {id:a[0], lat:a[1], lng:a[2], p:a[3], m2:a[4], t:a[5]
   r:a[12]||0, b:a[13]||0, living:a[14]||0, tb:a[15]||null, rentalPeriod:a[16]||null, pl:(a[17]!=null?+a[17]:null), pcur:a[18]||null, status:"live", photos:null, _pin:true} }
 async function srvPhotos(list){
   var need=list.filter(function(x){ return !x.photos }); if(!need.length) return;
-  try{ var ph=await DB.from("listing_photos").select("listing_id,url,thumb_url,sort_order,kind").in("listing_id",need.map(function(x){ return x.id })).order("sort_order",{ascending:true});
+  try{ var ph=await DB.from("listing_photos").select("listing_id,url,light_url,thumb_url,sort_order,kind").in("listing_id",need.map(function(x){ return x.id })).order("sort_order",{ascending:true});
     if(ph.error||!ph.data) return;
-    var by={}, byT={}, byV={}; ph.data.forEach(function(p){ if(p.kind==="video"){ (byV[p.listing_id]=byV[p.listing_id]||[]).push({url:esc(safeUrl(p.url)),poster:p.thumb_url?esc(safeUrl(p.thumb_url)):""}) } else { (by[p.listing_id]=by[p.listing_id]||[]).push(esc(safeUrl(p.url))); (byT[p.listing_id]=byT[p.listing_id]||[]).push(esc(safeUrl(p.thumb_url||p.url))) } });
+    var by={}, byT={}, byV={}; ph.data.forEach(function(p){ if(p.kind==="video"){ (byV[p.listing_id]=byV[p.listing_id]||[]).push(vMk(p)) } else { (by[p.listing_id]=by[p.listing_id]||[]).push(esc(safeUrl(p.url))); (byT[p.listing_id]=byT[p.listing_id]||[]).push(esc(safeUrl(p.thumb_url||p.url))) } });
     need.forEach(function(x){ if(by[x.id]&&by[x.id].length){ x.photos=by[x.id]; x.thumbs=byT[x.id] } if(byV[x.id]) x.videos=byV[x.id] });
   }catch(e){} }
 // rows fetched from the server join the cache (a newer copy replaces the older one, keeping its photos)
@@ -9981,7 +9989,7 @@ async function _loadListingsImpl(){
   if(mapped.length){
     try{
       var ids = mapped.map(function(x){return x.id});
-      var ph = await DB.from("listing_photos").select("listing_id,url,thumb_url,sort_order,kind")
+      var ph = await DB.from("listing_photos").select("listing_id,url,light_url,thumb_url,sort_order,kind")
                  .in("listing_id", ids).order("sort_order",{ascending:true});
       if(!ph.error && ph.data){
         // x.photos stays full-size strings (the gallery/lightbox/swipe views all index into it directly as
@@ -9989,7 +9997,7 @@ async function _loadListingsImpl(){
         // x.thumbs is a same-order, same-length parallel array of the ~35 KB thumbnails the server already
         // generates (v.s. ~120 KB full photos); card() below uses thumbs[0] for grid covers when present,
         // falling back to the full photo — nothing else needs to know thumbs exists.
-        var by={}, byT={}, byV={}; ph.data.forEach(function(p){ if(p.kind==="video"){ (byV[p.listing_id]=byV[p.listing_id]||[]).push({url:esc(safeUrl(p.url)),poster:p.thumb_url?esc(safeUrl(p.thumb_url)):""}) } else { (by[p.listing_id]=by[p.listing_id]||[]).push(esc(safeUrl(p.url))); (byT[p.listing_id]=byT[p.listing_id]||[]).push(esc(safeUrl(p.thumb_url||p.url))) } });
+        var by={}, byT={}, byV={}; ph.data.forEach(function(p){ if(p.kind==="video"){ (byV[p.listing_id]=byV[p.listing_id]||[]).push(vMk(p)) } else { (by[p.listing_id]=by[p.listing_id]||[]).push(esc(safeUrl(p.url))); (byT[p.listing_id]=byT[p.listing_id]||[]).push(esc(safeUrl(p.thumb_url||p.url))) } });
         mapped.forEach(function(x){ if(by[x.id]&&by[x.id].length){ x.photos=by[x.id]; x.thumbs=byT[x.id] } if(byV[x.id]) x.videos=byV[x.id] });
       }
     }catch(e){ console.warn("photos not loaded:", e.message||e) }
@@ -10009,10 +10017,10 @@ async function loadMyListings(){
     if(mapped.length){
       try{
         var ids = mapped.map(function(x){return x.id});
-        var ph = await DB.from("listing_photos").select("listing_id,url,thumb_url,sort_order,kind")
+        var ph = await DB.from("listing_photos").select("listing_id,url,light_url,thumb_url,sort_order,kind")
                    .in("listing_id", ids).order("sort_order",{ascending:true});
         if(!ph.error && ph.data){
-          var by={}, byT={}, byV={}; ph.data.forEach(function(p){ if(p.kind==="video"){ (byV[p.listing_id]=byV[p.listing_id]||[]).push({url:esc(safeUrl(p.url)),poster:p.thumb_url?esc(safeUrl(p.thumb_url)):""}) } else { (by[p.listing_id]=by[p.listing_id]||[]).push(esc(safeUrl(p.url))); (byT[p.listing_id]=byT[p.listing_id]||[]).push(esc(safeUrl(p.thumb_url||p.url))) } });
+          var by={}, byT={}, byV={}; ph.data.forEach(function(p){ if(p.kind==="video"){ (byV[p.listing_id]=byV[p.listing_id]||[]).push(vMk(p)) } else { (by[p.listing_id]=by[p.listing_id]||[]).push(esc(safeUrl(p.url))); (byT[p.listing_id]=byT[p.listing_id]||[]).push(esc(safeUrl(p.thumb_url||p.url))) } });
           mapped.forEach(function(x){ if(by[x.id]&&by[x.id].length){ x.photos=by[x.id]; x.thumbs=byT[x.id] } if(byV[x.id]) x.videos=byV[x.id] });
         }
       }catch(e){ console.warn("my-listings photos not loaded:", e.message||e) }
@@ -10189,11 +10197,11 @@ async function fetchOne(id){
 async function fetchPhotos(id){
   if(!DB) return null;
   try{
-    var r=await DB.from("listing_photos").select("url,thumb_url,sort_order,kind")
+    var r=await DB.from("listing_photos").select("url,light_url,thumb_url,sort_order,kind")
             .eq("listing_id",id).order("sort_order",{ascending:true});
     if(r.error||!r.data||!r.data.length) return null;
     var out=r.data.filter(function(p){ return p.kind!=="video" }).map(function(p){return esc(safeUrl(p.url))});
-    var vids=r.data.filter(function(p){ return p.kind==="video" }).map(function(p){ return {url:esc(safeUrl(p.url)),poster:p.thumb_url?esc(safeUrl(p.thumb_url)):""} });
+    var vids=r.data.filter(function(p){ return p.kind==="video" }).map(vMk);
     if(vids.length) out.videos=vids;   // an array with a .videos side property, so callers that only want photo URLs keep working
     return out;
   }catch(e){ return null }
@@ -12910,6 +12918,14 @@ actH:{ar:"يظهر في العنوان بعد نوع العقار بين قوس�
   stEgress:{ar:"حد النقل الشهري (تحميل الزوار للصور والفيديو)",en:"Monthly bandwidth (visitors downloading photos and videos)"},
   stEgressNote:{ar:"النقل لا يمكن قراءته من هنا؛ يظهر في لوحة Supabase تحت الاستخدام. الفيديوهات الكبيرة هي ما يستهلكه بسرعة.",en:"Bandwidth cannot be read from here; it shows in the Supabase dashboard under Usage. Large videos are what burn it fastest."},
   stOpenUsage:{ar:"فتح صفحة الاستخدام في Supabase ↗",en:"Open Supabase usage page ↗"},
+  vlH:{ar:"تحويل الفيديوهات",en:"Convert videos"},
+  vlHint:{ar:"الفيديو الكبير يُصنع له هنا نسخة صغيرة (360) تُحفظ بجانب الأصلي، فيفتح أسرع على الإنترنت الضعيف. الأصلي يبقى كما هو. التحويل يجري في هذا المتصفح: أبقِ الصفحة مفتوحة حتى ينتهي.",en:"A large video gets a smaller (360) copy here, saved beside the original, so it opens faster on a weak connection. The original stays as it is. The conversion runs in this browser: keep the page open until it finishes."},
+  vlCount:{ar:"الفيديوهات: {total} · لها نسخة صغيرة: {copy} · تنتظر التحويل: {wait}",en:"Videos: {total} · with a smaller copy: {copy} · waiting: {wait}"},
+  vlStart:{ar:"حوّل الآن",en:"Convert now"}, vlStop:{ar:"أوقف",en:"Stop"}, vlStopping:{ar:"يتوقف بعد هذا الفيديو…",en:"Stopping after this video…"},
+  vlNone:{ar:"لا يوجد فيديو ينتظر",en:"No video is waiting"},
+  vlNeedChrome:{ar:"هذا المتصفح لا يستطيع التحويل. افتح اللوحة من Chrome أو Edge على الكمبيوتر.",en:"This browser cannot convert. Open the panel in Chrome or Edge on a computer."},
+  vlProg:{ar:"الفيديو {i} من {n} · نُسخ صغيرة: {made} · بلا حاجة: {skipped} · تعذّر: {failed}",en:"Video {i} of {n} · copies made: {made} · not needed: {skipped} · failed: {failed}"},
+  vlDone:{ar:"انتهى · نُسخ صغيرة: {made} · بلا حاجة: {skipped} · تعذّر: {failed} · وُفِّر: {saved}",en:"Finished · copies made: {made} · not needed: {skipped} · failed: {failed} · saved: {saved}"},
   stUsageH:{ar:"الاستخدام الحالي",en:"Current usage"},
   stRefresh:{ar:"تحديث الأرقام",en:"Refresh numbers"},
   stByKindH:{ar:"التفاصيل حسب النوع",en:"Breakdown by kind"},

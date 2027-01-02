@@ -1984,6 +1984,7 @@ function wireAdmin(){
   if($("#uActPick")) $("#uActPick").onchange=function(){ ADM.userActFilter=this.value; render() };
   if(ADM.tab==="audit" && !ADM._auditLoaded){ ADM._auditLoaded=true; ADM.audit=undefined;
     rpcScoped("bk_admin_audit",{p_token:ADM.token,p_country:admScope(),p_limit:1000}).then(function(r){ ADM.audit=Array.isArray(r)?r:[]; render() }).catch(function(e){ ADM.audit={error:e.message||"error"}; render() }) }
+  if(ADM.tab==="storage"){ vlWire(); if(!ADM._vlLoaded){ ADM._vlLoaded=true; vlLoad() } }
   if(ADM.tab==="storage" && !ADM._storageReportLoaded){
     ADM._storageReportLoaded=true;
     rpc("bk_admin_storage_report",{p_token:ADM.token}).then(function(r){ ADM.storageReport=r; render() }).catch(function(e){ ADM.storageReport={error:e.message||"error"}; render() });
@@ -4397,7 +4398,7 @@ function adminStorageBody(limitBlock){
     '<div style="display:flex;gap:8px;flex-wrap:wrap"><a class="ab" href="'+usageUrl+'" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">'+GX("stOpenUsage")+'</a>'+
     '<a class="ab" href="https://supabase.com/dashboard/project/coajrqynjrptujmzjjdh/reports/storage" target="_blank" rel="noopener" style="display:inline-block;text-decoration:none">'+GX("stOpenEgress")+'</a></div>');
   var usage='<div class="blk" style="margin-top:16px"><h3>'+GX("stUsageH")+'<button class="ab" id="stRefresh" style="margin-inline-start:auto">'+AICO.refresh+' '+GX("stRefresh")+'</button></h3><div class="in">'+storageUsageCardBody()+'</div></div>';
-  if(!r) return planCard+usage+limitBlock+'<div class="blk" style="margin-top:16px"><div class="in adashempty">'+t("loading")+'</div></div>';
+  if(!r) return planCard+usage+vlCardHtml()+limitBlock+'<div class="blk" style="margin-top:16px"><div class="in adashempty">'+t("loading")+'</div></div>';
   var total=+r.total_bytes||1;
   var kinds='<div class="blk" style="margin-top:16px"><h3>'+GX("stByKindH")+'</h3><div class="atable"><table><thead><tr><th>'+GX("stKind")+'</th><th>'+GX("stFiles")+'</th><th>'+GX("stSize")+'</th><th style="width:40%">'+GX("stShare")+'</th></tr></thead><tbody>'+
     (r.groups||[]).map(function(g){ var pct=Math.round(g.bytes/total*100); return '<tr><td>'+(GX_T["k_"+g.kind]?GX("k_"+g.kind):g.kind)+'</td><td class="ltr">'+g.files+'</td><td class="ltr"><b>'+stSize(g.bytes)+'</b></td>'+
@@ -4455,7 +4456,7 @@ function adminStorageBody(limitBlock){
   var byCountry='<div class="blk" style="margin-top:16px"><h3>'+GX("stByCountryH")+'</h3><div class="in" style="padding-bottom:0"><div class="hintx">'+GX("stByCountryHint")+'</div></div><div class="atable"><table><thead><tr><th>'+GX("cCountry")+'</th><th>'+GX("stFiles")+'</th><th>'+GX("stSize")+'</th><th style="width:40%">'+GX("stShare")+'</th></tr></thead><tbody>'+
     ccs.sort(function(a,b){ return ((bc[b]||{}).bytes||0)-((bc[a]||{}).bytes||0) }).map(function(cc){ var c=countryOf(cc); return ccRow((c?flagSvg(cc)+" "+esc(countryName(c)):esc(cc)),bc[cc],"var(--navy)") }).join("")+
     ccRow(GX("stShared"),bc._shared,"var(--gold)")+'</tbody></table></div></div>';
-  return planCard+usage+limitBlock+byCountry+kinds+topListings+stale+trash+orphans+top+tips;
+  return planCard+usage+vlCardHtml()+limitBlock+byCountry+kinds+topListings+stale+trash+orphans+top+tips;
 }
 function geoAdminBody(){
   var G=ADM.geo; if(!G) return '<div class="done2"><b>'+t("loading")+'</b></div>';
@@ -7517,6 +7518,66 @@ function wireServicesAdm(){ var S=saState(), D=S.data; if(!D) return;
     try{ var r=await rpc("bk_admin_service_cat_save",{p_token:ADM.token,p_slug:slug,p_data:{name_ar:nm,name_en:($("#saCatEn").value||"").trim()}}); if(r&&r.error){ admAlert(r.error); return } S.catNew=false; saLoad() }catch(e){ admAlert(e.message) } };
 }
 
+/* «تحويل الفيديوهات» (owner 2027-01-01): a video that came up large gets a smaller (360) copy beside it, made here in this browser
+   (WebCodecs through the mediabunny library, loaded only when the button is pressed). The original is never touched or replaced:
+   the copy goes up as <same path>-s.mp4 and the server writes its address in listing_photos.light_url; the site and the app play
+   the copy and fall back to the original. A video that is already small, or whose copy would not be at least 15 % smaller, is
+   only marked as looked at. A video that could not be fetched stays waiting for the next press. */
+var VL_SIDE=360, VL_RATE=450000, VL_SMALL_RATE=700000, VL_KEEP=0.85;
+function vlSt(){ return ADM.vl||(ADM.vl={info:null,err:"",running:false,stop:false,i:0,n:0,made:0,skipped:0,failed:0,before:0,after:0,pct:0,done:false}) }
+function vlCan(){ return typeof window.VideoEncoder==="function" && typeof window.VideoDecoder==="function" }
+function vlTxt(k,o){ var s=GX(k); for(var x in (o||{})) s=s.split("{"+x+"}").join(o[x]); return s }
+function vlLoad(){ var st=vlSt(); st.err=""; rpc("bk_admin_video_light_todo",{p_token:ADM.token}).then(function(r){ st.info=r&&r.waiting?r:{waiting:[],total:0,with_copy:0}; vlPaint() }).catch(function(e){ st.info=null; st.err=String(e&&e.message||e||"error"); vlPaint() }) }
+function vlInner(){ var st=vlSt(), w=st.info?(st.info.waiting||[]).length:0;
+  var line = st.err ? '<div class="hintx" style="color:var(--danger)">'+GX("loadFailed")+' — '+esc(st.err)+'</div>'
+    : !st.info ? '<div class="hintx">'+t("loading")+'</div>'
+    : '<div style="font-size:14px;line-height:1.9">'+vlTxt("vlCount",{total:'<b class="ltr">'+(+st.info.total||0)+'</b>',copy:'<b class="ltr">'+(+st.info.with_copy||0)+'</b>',wait:'<b class="ltr">'+w+'</b>'})+'</div>';
+  var prog = (st.running||st.done) ? '<div class="stbar" style="margin:10px 0 6px"><i style="width:'+(st.n?Math.round((st.i+(st.running?st.pct:0))/st.n*100):100)+'%;background:var(--gold)"></i></div>'+
+      '<div class="hintx" id="vlLine">'+vlTxt(st.running?"vlProg":"vlDone",{i:'<span class="ltr">'+Math.min(st.i+(st.running?1:0),st.n)+'</span>',n:'<span class="ltr">'+st.n+'</span>',made:'<span class="ltr">'+st.made+'</span>',skipped:'<span class="ltr">'+st.skipped+'</span>',failed:'<span class="ltr">'+st.failed+'</span>',saved:'<span class="ltr">'+stSize(Math.max(0,st.before-st.after))+'</span>'})+'</div>' : '';
+  var btn = !vlCan() ? '<div class="hintx" style="color:var(--warn)">'+GX("vlNeedChrome")+'</div>'
+    : st.running ? '<button type="button" class="ab bad" id="vlStop"'+(st.stop?' disabled':'')+'>'+GX(st.stop?"vlStopping":"vlStop")+'</button>'
+    : '<button type="button" class="ab ok" id="vlStart"'+((!st.info||!w)?' disabled':'')+'>'+GX("vlStart")+'</button>';
+  return '<div class="hintx" style="margin-bottom:10px">'+GX("vlHint")+'</div>'+line+prog+'<div class="xactions" style="margin-top:10px">'+btn+(st.info&&!w&&!st.running?'<span class="xmsg" style="color:var(--ok)">✓ '+GX("vlNone")+'</span>':'')+'</div>' }
+function vlCardHtml(){ return '<div class="blk" style="margin-top:16px"><h3>'+GX("vlH")+'</h3><div class="in" id="vlBox">'+vlInner()+'</div></div>' }
+function vlPaint(){ var b=document.getElementById("vlBox"); if(b){ b.innerHTML=vlInner(); vlWire() } }
+function vlWire(){ var a=document.getElementById("vlStart"), z=document.getElementById("vlStop"); if(a) a.onclick=function(){ vlRun() }; if(z) z.onclick=function(){ vlSt().stop=true; vlPaint() } }
+window.addEventListener("beforeunload",function(e){ if(ADM.vl&&ADM.vl.running){ e.preventDefault(); e.returnValue="" } });
+// one video: {has:true,before,after} a copy went up · {has:false} looked at, no copy · throws = try again another time
+async function vlOne(mb,r,onPct){
+  var res=await fetch(r.url,{cache:"no-store"}); if(!res.ok) throw new Error("fetch "+res.status);
+  var blob=await res.blob(); if(!blob.size) throw new Error("empty");
+  var input=new mb.Input({source:new mb.BlobSource(blob),formats:mb.ALL_FORMATS}), vt=null, dur=0;
+  try{ vt=await input.getPrimaryVideoTrack(); dur=await input.computeDuration() }catch(e){ return {has:false,why:"unreadable"} }
+  if(!vt) return {has:false,why:"novideo"};
+  var w=vt.displayWidth, h=vt.displayHeight, side=Math.min(w,h), rate=dur>0?blob.size*8/dur:0;
+  if(side<=VL_SIDE && rate<=VL_SMALL_RATE) return {has:false,why:"small"};
+  var k=Math.min(1,VL_SIDE/side), even=function(n){ return Math.max(2,Math.round(n*k/2)*2) };
+  var output=new mb.Output({format:new mb.Mp4OutputFormat({fastStart:"in-memory"}),target:new mb.BufferTarget()});
+  var conv=await mb.Conversion.init({input:input,output:output,video:{width:even(w),height:even(h),fit:"fill",codec:"avc",bitrate:VL_RATE,keyFrameInterval:4,forceTranscode:true}});
+  // a track the browser cannot carry over (the sound, say) would be dropped without a word: then no copy is made
+  if(!conv.isValid || (conv.discardedTracks||[]).length) return {has:false,why:"cannot"};
+  conv.onProgress=function(p){ try{ onPct(p) }catch(e){} };
+  await conv.execute();
+  var buf=output.target.buffer; if(!buf||!buf.byteLength) return {has:false,why:"cannot"};
+  if(buf.byteLength>blob.size*VL_KEEP) return {has:false,why:"nogain"};
+  var op=storagePathFromUrl(r.url); if(!op) throw new Error("path");
+  var path=op.replace(/\.[A-Za-z0-9]+$/,"-s.mp4"); if(path===op) throw new Error("path");
+  var up=await storageUpload(path,new Blob([buf],{type:"video/mp4"}),{contentType:"video/mp4",upsert:false});
+  if(up&&up.error && !/exist|duplicate/i.test(String(up.error.message||up.error.error||up.error))) throw new Error("upload "+String(up.error.message||up.error));
+  var pub=DB.storage.from("photos").getPublicUrl(path).data.publicUrl, hd=await fetch(pub,{method:"HEAD",cache:"no-store"});
+  if(!hd.ok) throw new Error("copy "+hd.status);
+  var got=+hd.headers.get("content-length")||0; if(got && got!==buf.byteLength && !(up&&up.error)) throw new Error("size");
+  return {has:true,before:blob.size,after:got||buf.byteLength} }
+async function vlRun(){ var st=vlSt(); if(st.running||!st.info||!vlCan()) return;
+  var rows=(st.info.waiting||[]).slice(); if(!rows.length) return;
+  st.running=true; st.stop=false; st.done=false; st.i=0; st.n=rows.length; st.made=0; st.skipped=0; st.failed=0; st.before=0; st.after=0; st.pct=0; vlPaint();
+  var mb=null; try{ mb=window._vlLib||(window._vlLib=await import("/vendor/mediabunny-1.66.8/mediabunny.min.mjs")) }catch(e){ st.running=false; st.err=String(e&&e.message||e); vlPaint(); return }
+  for(var i=0;i<rows.length && !st.stop;i++){ var r=rows[i]; st.i=i; st.pct=0; vlPaint();
+    try{ var last=0, o=await vlOne(mb,r,function(p){ st.pct=p; var now=Date.now(); if(now-last>700){ last=now; vlPaint() } });
+      var s=await rpc("bk_admin_video_light_set",{p_token:ADM.token,p_photo:r.id,p_has:!!o.has}); if(s&&s.error) throw new Error(String(s.error.message||s.error));
+      if(o.has){ st.made++; st.before+=o.before; st.after+=o.after } else st.skipped++;
+    }catch(e){ st.failed++; try{ console.warn("video copy "+r.id+": "+(e&&e.message||e)) }catch(x){} } }
+  st.i=Math.min(i,rows.length); st.running=false; st.done=true; st.stop=false; st.pct=0; vlPaint(); vlLoad() }
 /* blurry video posters (owner 2026-10-31): a video that came by WhatsApp carries the tiny preview WhatsApp sends (~500 bytes, a few
    dozen pixels wide) as its poster. While the panel is open, this browser swaps such posters — and missing ones — for the sharpest
    frame of the video itself (videoSharpFrame), up to 40 per visit (~2 s each), at most every 10 minutes, one at a time in the background.
